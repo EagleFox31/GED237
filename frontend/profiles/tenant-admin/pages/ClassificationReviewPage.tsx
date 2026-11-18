@@ -7,6 +7,13 @@ import {
   documentStatusLabel,
   processingModeLabel,
 } from '../../../lib/reviewLabels';
+import {
+  REUSE_PREVIOUS_CLASSIFICATION_LABEL,
+  applyPreviousClassification,
+  canReusePreviousClassification,
+  extractPreviousClassification,
+  type PreviousClassification,
+} from '../../../lib/classificationSeries';
 import { categoriesApi, type DocumentCategory } from '../../../services/categories.api';
 import type {
   AuditLogEntry,
@@ -90,6 +97,7 @@ const ClassificationReviewPage: React.FC = () => {
   const [domains, setDomains] = useState<ClassificationDomainOption[]>([]);
   const [activities, setActivities] = useState<ClassificationActivityOption[]>([]);
   const [form, setForm] = useState<ReviewFormState>(defaultFormState);
+  const [previousClassification, setPreviousClassification] = useState<PreviousClassification | null>(null);
   const [loadingReviews, setLoadingReviews] = useState(false);
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -322,6 +330,7 @@ const ClassificationReviewPage: React.FC = () => {
     setSubmitting(true);
     try {
       const response = await api.resolveClassificationReview(selectedReview.id, payload);
+      setPreviousClassification(extractPreviousClassification(form));
       showToast({
         tone: 'success',
         message: response.workflow_relaunched
@@ -497,6 +506,18 @@ const ClassificationReviewPage: React.FC = () => {
                   <span className="material-symbols-outlined text-rdpc-blue">task_alt</span>
                   Classer et relancer
                 </h3>
+
+                {canReusePreviousClassification(selectedReview, previousClassification) && (
+                  <button
+                    type="button"
+                    data-testid="reuse-previous-classification"
+                    onClick={() => setForm((current) => applyPreviousClassification(current, previousClassification))}
+                    className="w-full py-2.5 px-3 rounded-xl border border-rdpc-blue/30 bg-blue-50/70 hover:bg-blue-100/80 text-rdpc-blue text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rdpc-blue/40"
+                  >
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">history</span>
+                    {REUSE_PREVIOUS_CLASSIFICATION_LABEL}
+                  </button>
+                )}
 
                 <div>
                   <label className="text-[10px] font-black uppercase text-slate-400 block mb-1">Domaine</label>
