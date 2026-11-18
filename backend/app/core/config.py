@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     # Each path must sit under INGEST_ALLOWED_ROOTS. Empty list: nothing is watched.
     INGEST_WATCH_FOLDERS_STR: str = Field(default="[]", alias="INGEST_WATCH_FOLDERS")
     INGEST_WATCH_INTERVAL_SECONDS: int = 60  # 0 disables the periodic pass
+    # Alerts on the documentary quality indicators (V1.2, item 9): off by default.
+    # When on, the worker beat evaluates every active rule at each interval.
+    QUALITY_ALERTS_ENABLED: bool = False
+    QUALITY_ALERTS_INTERVAL_SECONDS: int = 3600
     # A file modified more recently than this is still being copied: next pass.
     INGEST_WATCH_SETTLE_SECONDS: int = 10
     # Folders imported by hand (demo live import): a watched folder that is, contains or

@@ -613,6 +613,19 @@ première requête utilisateur.
 **Prévention** — Vérifié sur une pile isolée : smoke (48), `validation-cycle` deux fois (5 + 5), `seed` (3) et `responsive` (13), tous verts dans cet ordre sur la même base ; puis reset démo et `--project=demo` 8/8. Convention déjà écrite pour le projet `uat` (« chaque spec crée ses données par l'API ») et désormais appliquée à la seule spec qui la contournait.
 **Leçon généralisée** — Les données d'un seed se lisent ; elles ne se consomment pas. Une spec qui change l'état crée ses propres données, avec un identifiant de passage. Un test rejoué deux fois de suite sur la même base est la preuve la moins chère de cette indépendance.
 
+### LESSON-2026-043 — Drapeau transmis au seul worker : la route de l'API restait fermée
+
+- **Date :** 2026-11-17
+- **Catégorie :** config / compose / testing
+- **Statut :** prevention-added
+- **Liens :** `docker-compose.yml` (environnements `api` et `worker`), `backend/app/api/v1/endpoints/reports.py` (`SCHEDULED_REPORTS_ENABLED`), `backend/app/api/v1/endpoints/quality.py` (`QUALITY_ALERTS_ENABLED`, #183), `backend/tests/test_compose_shared_settings.py`
+
+**Contexte** — L'api et le worker exécutent le même code, mais chacun reçoit son propre bloc `environment` dans `docker-compose.yml`. Les lots 9 (rapports programmés, #180) et alertes qualité (#183) sont désactivés par défaut. Ils s'activent par un drapeau lu par le worker (tâche planifiée) et par l'api (la route refuse par 409 quand le drapeau est faux).
+**Échec / near miss** — Dans les deux PR, le drapeau et son intervalle n'étaient transmis qu'au worker. En activant la fonction dans `.env`, le worker tournait, mais l'api gardait la valeur par défaut `false` : `POST /reports/schedules` et `POST /analytics/quality/alerts` répondaient toujours 409. La relecture QA l'a trouvé, pas les tests. La même erreur s'est répétée d'une PR à l'autre.
+**Cause racine** — Les deux environnements sont deux listes séparées, sans contrôle qui les relie. Les tests de l'API modifient `settings` directement et ne passent jamais par le compose.
+**Résolution** — `SCHEDULED_REPORTS_ENABLED` est transmis aussi à l'api, avec la même valeur par défaut (#180). Même correction pour `QUALITY_ALERTS_ENABLED` dans #183.
+**Prévention** — `test_compose_shared_settings.py` (pytest backend, CI des PR) déduit du code les réglages lus à la fois sous `app/workers/` et ailleurs sous `app/` (`settings.NOM`). Il échoue si l'un d'eux est transmis à un seul des deux services, ou avec des valeurs différentes. Un nouveau drapeau partagé est contrôlé sans modifier le test.
+**Leçon généralisée** — Quand deux processus partagent un code mais pas leur configuration, la liste de ce qu'ils doivent recevoir en commun se déduit du code, pas d'une liste tenue à la main. Une erreur répétée appelle un contrôle automatique plutôt qu'un point de relecture.
 ### LESSON-2026-051 — Clé de stockage dérivée du nom de fichier : un dépôt de même nom écrasait un autre fichier
 
 - **Date :** 2026-11-18
