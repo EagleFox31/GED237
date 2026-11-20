@@ -13,13 +13,13 @@ RUN apt-get update && apt-get install -y \
     poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements
-COPY requirements.txt .
-
 # Install CPU-only PyTorch wheels first. EasyOCR needs torch/torchvision, but
 # the default Linux wheels pull large CUDA libraries that are unused in this
 # CPU container and can exhaust GitHub-hosted runner disk space during Trivy
 # image export/scanning. Keep the versions aligned with requirements.txt.
+# Own layer, BEFORE `COPY requirements.txt`: a change to requirements.txt (a
+# branch adding a package) reuses the cached torch layer instead of downloading
+# and storing it again (~2 GB of build cache per rebuild).
 # Up to 3 attempts: a wheel truncated in transit (torch is ~180 MB) fails pip's
 # sha256 check against the index ("THESE PACKAGES DO NOT MATCH THE HASHES"), and
 # a new download is safe because pip installs nothing from a rejected file.
@@ -31,8 +31,10 @@ RUN for attempt in 1 2 3; do \
         torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 && break; \
       if [ "$attempt" = 3 ]; then exit 1; fi; \
       echo "torch install failed (attempt $attempt/3), retrying" >&2; sleep 10; \
-    done \
-    && pip install --no-cache-dir -r requirements.txt
+    done
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 # EasyOCR models (fr + en, the engine's default languages) baked into the image:
 # the container never downloads at runtime (offline-safe). Own cached layer, placed
