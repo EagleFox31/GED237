@@ -78,12 +78,12 @@ const WorkflowTasks: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6">
         {tasks.map((task) => (
-          <div key={task.id} className="glass p-6 rounded-[2rem] border-white group hover:shadow-2xl hover:bg-white transition-all flex items-center gap-6">
+          <div key={task.id} className="glass p-6 rounded-[2rem] border-white group hover:shadow-2xl hover:bg-white transition-all flex flex-col sm:flex-row sm:items-center gap-6">
             <div className="w-16 h-16 rounded-[1.5rem] flex items-center justify-center shrink-0 bg-blue-50 text-blue-500 shadow-blue-100 shadow-inner">
               <Icons.CheckCircle className="w-8 h-8" />
             </div>
 
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 mb-1">
                 <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest bg-blue-500 text-white">
                   Étape {task.step_order}
@@ -95,7 +95,7 @@ const WorkflowTasks: React.FC = () => {
               <div className="mt-2"><ViewDocumentButton documentId={task.document_id} /></div>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <button
                 onClick={() => decide(task, 'accept')}
                 disabled={processingId === task.id}

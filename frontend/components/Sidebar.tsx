@@ -13,7 +13,7 @@ interface SidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   userProfile?: any;
-  /** Écrans étroits : tiroir ouvert ou replié (ignoré dès 768 px). */
+  /** Écrans étroits : tiroir ouvert ou replié (ignoré dès 1024 px). */
   open?: boolean;
   onClose?: () => void;
 }
@@ -162,12 +162,12 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, userProfile, 
         data-testid="sidebar-overlay"
         aria-hidden="true"
         onClick={onClose}
-        className="md:hidden fixed inset-0 z-40 bg-slate-950/35"
+        className="lg:hidden fixed inset-0 z-40 bg-slate-950/35"
       />
     )}
     <div
       id="app-sidebar"
-      className={`w-72 max-w-[85vw] h-screen glass border-r border-slate-200/50 flex flex-col fixed left-0 top-0 z-50 transition-transform duration-300 md:translate-x-0 ${
+      className={`w-72 max-w-[85vw] h-screen glass border-r border-slate-200/50 flex flex-col fixed left-0 top-0 z-50 transition-transform duration-300 lg:translate-x-0 ${
         open ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
