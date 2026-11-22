@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { API_URL } from '../constants';
-import { subscribeToNotifications } from '../lib/notificationsSocket';
 import { api } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 
@@ -19,8 +17,8 @@ export interface Notification {
 export const useNotifications = () => {
     // La liste passe par le cookie de session : il suffit qu'un utilisateur soit connecté.
     const userKey = useAuthStore((s) => s.userProfile?.matricule ?? null);
-    // Jeton legacy : plus écrit depuis les cookies HttpOnly, donc pas de WebSocket (V1.1).
-    const token = sessionStorage.getItem('token');
+    // Pas de WebSocket en 1.0 : son authentification passe le jeton dans l'URL, qui finit dans
+    // les journaux d'accès. La liste se rafraîchit par l'API (temps réel en V1.1).
     const [notifications, setNotifications] = useState<Notification[]>([]);
     // Utilisateur courant : une réponse arrivée après déconnexion ou changement de compte est ignorée.
     const currentUser = useRef<string | null>(null);
@@ -59,15 +57,6 @@ export const useNotifications = () => {
             window.removeEventListener('focus', refreshIfVisible);
         };
     }, [userKey, loadNotifications]);
-
-    // API_URL : VITE_API_URL (relatif /api/v1 en image Docker). Son repli localhost:8000 ne sert qu'au dev.
-    // Nouvelle notification reçue en temps réel : ajoutée en tête de liste.
-    useEffect(
-        () => subscribeToNotifications(API_URL, window.location.href, token, (data) => {
-            setNotifications((prev) => [data as Notification, ...prev]);
-        }),
-        [token],
-    );
 
     const markAsRead = async (id: string) => {
         try {
