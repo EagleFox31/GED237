@@ -68,6 +68,8 @@ ROUTING_DELAY = timedelta(minutes=1)
 PAST_MARGIN = timedelta(hours=1)
 OPEN_STEP_STATUSES = ("current", "pending", "pending_assignment")
 ASSIGNED = "WORKFLOW_ASSIGNED"
+# The seed's key on a document (extra_data), repeated in the batch's notifications (meta_data).
+SEED_KEY = "e2e_seed"
 OUTCOMES = {"accepted": OutcomeType.accepted, "rejected": OutcomeType.rejected}
 
 
@@ -134,12 +136,13 @@ async def _route_quietly(db, document_id) -> None:
     await db.commit()
 
 
-async def _notification_of(db, step_id) -> Notification | None:
+async def _notification_of(db, code: str, step_id) -> Notification | None:
     return (
         await db.execute(
             select(Notification)
             .where(
                 Notification.event_type == ASSIGNED,
+                Notification.meta_data[SEED_KEY].astext == code,
                 Notification.meta_data["step_id"].astext == str(step_id),
             )
             .execution_options(populate_existing=True)
@@ -175,14 +178,16 @@ class VideoBatch:
 
     async def _announce(self, document: Document) -> None:
         """The "new task" notification of each current step, as the application sends it."""
+        code = document.extra_data[SEED_KEY]
         for step in await self._steps(document.id):
             if step.status != "current" or step.assigned_to is None:
                 continue
-            if await _notification_of(self.db, step.id) is not None:
+            if await _notification_of(self.db, code, step.id) is not None:
                 self.seeder._log("unchanged", f"notification {document.title!r}")
                 continue
             # The application's payload (gedrules_listeners._announce_first_step), plus the
-            # document, so the bell opens it, and the step, the key of this batch's rows.
+            # document, so the bell opens it, the step, and the document's code: the batch owns
+            # only the notifications that carry one of its codes.
             await on_workflow_assigned(
                 {
                     "user_id": str(step.assigned_to),
@@ -191,9 +196,10 @@ class VideoBatch:
                     "step_name": step.label,
                     "document_id": str(document.id),
                     "step_id": str(step.id),
+                    SEED_KEY: code,
                 }
             )
-            notification = await _notification_of(self.db, step.id)
+            notification = await _notification_of(self.db, code, step.id)
             if notification is None:
                 raise ManifestError(f"{document.title!r}: notification not saved")
             # A step's last write is the moment it became current (_backdate).
@@ -210,7 +216,7 @@ class VideoBatch:
             await self.db.execute(
                 select(Document).where(
                     Document.tenant_id == self.tenant.id,
-                    Document.extra_data["e2e_seed"].astext == code,
+                    Document.extra_data[SEED_KEY].astext == code,
                 )
             )
         ).scalar_one_or_none()
@@ -330,7 +336,7 @@ async def verify(db, tenant: Tenant, manifest: dict, now: datetime) -> list[str]
                 select(Document).where(
                     Document.tenant_id == tenant.id,
                     Document.deleted_at.is_(None),
-                    Document.extra_data["e2e_seed"].astext.in_(codes),
+                    Document.extra_data[SEED_KEY].astext.in_(codes),
                 )
             )
         ).scalars()
@@ -381,12 +387,18 @@ async def verify(db, tenant: Tenant, manifest: dict, now: datetime) -> list[str]
         errors.append(f"delayed: {len(delayed)} != {expected['delayed']}")
 
     errors += await _date_errors(db, documents, steps, _naive(now - PAST_MARGIN))
-    errors += await _notification_errors(db, tenant, steps)
+    errors += await _notification_errors(db, tenant, steps, codes)
     return errors
 
 
-async def _notification_errors(db, tenant: Tenant, steps) -> list[str]:
-    """One unread "new task" per current step, dated when it became current; no other one."""
+async def _notification_errors(
+    db, tenant: Tenant, steps, codes: list[str]
+) -> list[str]:
+    """One unread "new task" per current step, dated when it became current; no other one.
+
+    Only the batch's notifications (one of its codes) are judged: another profile's tasks,
+    such as the P8 slips of `demo`, are not this batch's to count.
+    """
     errors: list[str] = []
     notifications = list(
         (
@@ -394,14 +406,16 @@ async def _notification_errors(db, tenant: Tenant, steps) -> list[str]:
                 select(Notification).where(
                     Notification.tenant_id == tenant.id,
                     Notification.event_type == ASSIGNED,
-                    Notification.meta_data.has_key("step_id"),
+                    Notification.meta_data[SEED_KEY].astext.in_(codes),
                 )
             )
         ).scalars()
     )
     by_step: dict[str, list[Notification]] = {}
     for notification in notifications:
-        by_step.setdefault(notification.meta_data["step_id"], []).append(notification)
+        by_step.setdefault(str(notification.meta_data.get("step_id")), []).append(
+            notification
+        )
     current = {str(s.id): s for s in steps if s.status == "current"}
     for step_id, step in current.items():
         found = by_step.get(step_id, [])
