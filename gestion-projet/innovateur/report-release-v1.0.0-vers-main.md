@@ -66,8 +66,9 @@ B recommande un ticket court :
 Effort estimé, en heures de session :
 - B : environ 1,5 h ;
 - F : de 0,5 à 1 h ;
-- proxy et test de bout en bout : environ 0,5 h ;
-- au total, de 2,5 à 3 h.
+- au total, de 2 à 2,5 h.
+
+Le proxy n'est pas en cause (vérification de B sur rec10, 22/11) : le bloc `/api/` de `nginx/app-locations.conf` transmet la poignée de main, et l'endpoint répond 403 à un faux jeton. Le blocage est à chercher côté client, dans l'adresse construite à partir d'un `VITE_API_URL` relatif, ce que corrige #530.
 
 Ce travail ne fait partie d'aucun lot V1.1 à ce jour : c'est la question posée au PO ci-dessous.
 
@@ -75,7 +76,7 @@ Ce travail ne fait partie d'aucun lot V1.1 à ce jour : c'est la question posée
 
 En V1.0, la cloche se met à jour toutes les minutes, sans connexion permanente (votre décision REC-03). Les notes de version annoncent le retour du temps réel en V1.1.
 Le code de `main` peut le rétablir tel qu'il est, mais il transmet alors le jeton de connexion dans l'adresse. Ce jeton finit dans les journaux du serveur, et le masquage prévu ne couvre que nginx.
-L'équipe propose de remplacer ce jeton par un ticket à usage unique valable 30 secondes, pour environ 3 heures de travail, en V1.1.
+L'équipe propose de remplacer ce jeton par un ticket à usage unique valable 30 secondes, pour environ 2 heures et demie de travail, en V1.1.
 Acceptez-vous d'inscrire ce ticket au périmètre de la V1.1, comme condition du retour du temps réel ? Sinon, préférez-vous garder la mise à jour toutes les minutes en V1.1 et retirer l'annonce du temps réel des notes de version ?
 
 ## Remarque pour l'adoption de Release Please (après le 30/11)
