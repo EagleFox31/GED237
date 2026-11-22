@@ -27,7 +27,7 @@
 
 - [ ] **O** — Poste principal : Docker Desktop (ou Engine) démarré, ≥ 16 Go RAM, ≥ 20 Go libres, mode avion testé (la démo ne dépend d'aucun accès réseau : vérifier qu'aucune image ne se re-télécharge, `docker compose up` avec `--pull never`).
 - [ ] **O** — Poste de secours préparé **à l'identique** depuis la clé USB (`docker load`, même `.env`, même jeu de données), démarré une fois, parcours P1 joué, puis éteint ; câble HDMI/USB-C et adaptateur dans le sac.
-- [ ] **O** — Navigateur : profil dédié, zoom 110–125 %, favoris des 7 routes (`/login`, `/ingestion`, `/rules`, `/needs-review`, `/spaces`, `/documents`, `/audit`), notifications et mises à jour désactivées, onglets fermés.
+- [ ] **O** — Navigateur : profil dédié, zoom 110–125 %, favoris des 8 routes (`/login`, `/ingestion`, `/classement` (règles de classement, export, import et simulateur, révision du 22/11), `/rules`, `/needs-review`, `/spaces`, `/documents`, `/audit`), notifications et mises à jour désactivées, onglets fermés.
 - [ ] **O** — Alimentation secteur + batterie chargée sur les deux postes ; veille et économiseur d'écran désactivés.
 
 ### Données
@@ -36,7 +36,7 @@
 - [ ] **Q** — Dossier `demo-import/live/` (30 fichiers, dont 2 doublons volontaires) monté **en lecture seule** dans le conteneur api à **`/data/ingest`** (seul chemin conteneur, identique en e2e et en démo ; `INGEST_ALLOWED_ROOTS=/data/ingest`, tranché O 09/11, `spec-limite-upload.md` § 5) ; **non importé**. Dossiers surveillés : exigent `INGEST_WATCH_FOLDERS` (`docker-compose.yml`) **et** le corpus monté sur `/data/ingest` ; chemin live `/data/ingest/live`.
 - [ ] **Q** — Pré-OCRisation complète du corpus (worker actif jusqu'à file vide : `celery inspect active` vide, `ocr_content` non nul sur les PDF image) ; recherche P5 testée sur le mot-clé prévu (résultat attendu noté).
 - [ ] **Q** — Règle 10 « Rapports financiers » **créée inactive** ; les documents cibles sont bien « à revoir » (P6 : 51 à revoir au total, `expected.toReview` du manifeste, et non ≈ 15).
-- [ ] **Q** — *(lot 2, si fusionné au relevé du 19)* Les 9 règles actives du seed + la règle 10 visibles sur `/rules` ; **export** du fichier de règles puis **réimport à blanc** du même fichier : résultat « 0 créée, 0 mise à jour » (zéro écriture, `updated_at` inchangé) ; le fichier exporté est gardé dans la pochette (reprise des règles sur le poste de secours).
+- [ ] **Q** — *(lot 2, si fusionné au relevé du 19)* Les 9 règles actives du seed + la règle 10 visibles sur `/classement`, onglet « Règles de classement » (révision du 22/11 : pas `/rules`) ; **export** du fichier de règles puis **réimport à blanc** du même fichier : résultat « 0 créée, 0 mise à jour » (zéro écriture, `updated_at` inchangé) ; le fichier exporté est gardé dans la pochette (reprise des règles sur le poste de secours).
 - [ ] **Q** — *(lot 1, si fusionné)* Tuile « Doublons refusés » du tableau de bord = **12** après le reset (valeur `expected` du jeu D1) ; elle passera à **14** après l'import P2 (2 doublons volontaires) : les deux valeurs notées sur la fiche de P.
 - [ ] **Q** — *(lot 3a, si fusionné)* Export CSV du journal d'audit téléchargé sur le poste principal et **ouvert dans Excel** (accents lisibles, colonnes séparées, dates au bon format) ; Excel installé et testé **sur les deux postes**.
 - [ ] **Q** — *(lot 4, si fusionné)* Un fichier de `demo-import/live/` dont le **nom contient l'année** (ex. `…_2025.pdf`) désigné pour le moment lot 4, nom noté sur la fiche ; la règle « contenu + année » le prend après reconnaissance (vérifié une fois la veille, puis le document remis dans `live/` par le reset).
@@ -70,7 +70,7 @@
 
 ### H-30 min
 
-- [ ] **O** — Vérification des 4 écrans « sensibles » : `/rules` (règle 10 inactive visible), `/needs-review` (compteur), `/spaces` DAF (pagination), `/audit` (filtre date prêt) ; *(lots fusionnés)* tableau de bord (tuile doublons = 12), `/rules` (bouton export/import visible), `/audit` (bouton CSV visible).
+- [ ] **O** — Vérification des 4 écrans « sensibles » : `/classement` (règle 10 inactive visible, révision du 22/11), `/needs-review` (compteur), `/spaces` DAF (pagination), `/audit` (filtre date prêt) ; *(lots fusionnés)* tableau de bord (tuile doublons = 12), `/classement` (boutons export et import visibles), `/audit` (bouton CSV visible).
 - [ ] **O** — `redis-cli --scan --pattern 'lock:*'` sans résultat (aucun compte verrouillé par la chauffe H-90) ; sinon purge ci-dessus (§ B « Comptes et accès »).
 - [ ] **O** — *(lot 5 fusionné, #101)* Dossiers surveillés : **un seul** service `worker` porte `-B` (`docker compose ps` : un seul conteneur worker ; deux beat = passages en double, le verrou Redis n'évite que la simultanéité) ; le worker monte `/data/ingest` **en lecture-écriture** (il déplace les fichiers traités vers `_traites/` et `_erreurs/`), l'API le garde en lecture seule ; `docker compose exec worker printenv INGEST_WATCH_FOLDERS` **ne contient pas** `/data/ingest/live` (sinon le worker vide le dossier de l'import en direct avant P2) — vide `[]` si le lot 5 n'est pas montré.
 - [ ] **O** — Seed vérifié : connexion `MGR001` réussie après le seed explicite (le compose ne seed pas ; `jeu-donnees-demo.md` § 2), puis déconnexion.

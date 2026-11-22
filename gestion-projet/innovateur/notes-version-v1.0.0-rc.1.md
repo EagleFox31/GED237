@@ -105,6 +105,8 @@ Limites hors `fixme` :
 - Renommer ou reclasser un document ne laisse pas encore de trace dans le journal d'audit. Correction prévue en V1.1 (#250).
 - Un administrateur peut désigner comme dossier de classement, à la résolution d'une revue, un dossier qui n'est pas vérifié comme appartenant à son institution. Correction prévue en V1.1 (#242).
 - Pour un manager ou un lecteur, un document hors de son service répond « accès refusé » au lieu de « introuvable » : la réponse confirme que le document existe. Correction prévue en V1.1 (#247).
+- Le simulateur du « Plan de classement » n'examine que les règles déjà actives (décision du PO du 22/11, SC-ADM-06 réduit en V1.0). Pour essayer une nouvelle règle : l'activer, simuler, puis la désactiver si besoin. Simuler une règle avant de l'activer est prévu en V1.1 (#547).
+- Notifications sans temps réel (décision du PO, REC-03, #544) : la cloche se met à jour toutes les 60 secondes quand l'onglet est affiché, au retour sur l'onglet et à son ouverture. Une nouvelle notification peut donc mettre jusqu'à une minute à apparaître. Le temps réel revient en V1.1, avec une connexion qui ne fait plus passer le jeton d'accès dans l'adresse.
 - Navigateurs pris en charge : Chrome 109 et plus, Firefox 115 et plus, Edge. Internet Explorer affiche une page blanche ; avant Chrome 108 et Firefox 101, la fenêtre de dépôt est coupée à 1366×768. Sur un autre poste en HTTP (port 8080), le bouton « Copier » ne fait rien, car le navigateur réserve le presse-papiers aux connexions chiffrées : copier l'adresse à la main, ou passer en HTTPS. Correction proposée en V1.1 (#523).
 - Écran « Gestion AuthZ », onglet des règles : il ne montre pas les droits et indique qu'ils ne sont pas modifiables sur cette installation. Le serveur garde les droits dans un fichier (`AUTHZ_BACKEND=csv`) ; c'est la personne qui installe qui les règle. En V1.1, la grille s'affiche en lecture seule tant que le serveur reste dans ce mode, puis devient modifiable par le seul super admin quand il passe en base de données.
 - Reporté en V1.2 (décision du 17/11) : désigner un lecteur d'un autre service sans lancer de circuit ; alertes de qualité et onglet « Qualité » des rapports ; accès public en HTTPS sur un serveur distant.
@@ -126,7 +128,15 @@ Limites hors `fixme` :
 - **Disponibilité (item CDC 29)** : mesurée par `scripts/probe_c6.sh` (#106) du 17 au 21/11 ; relevés bruts, sans arrondi. Mesuré à ce jour :
   - **19/11, C6 verte** : 7 relevés verts consécutifs, de 21:35:19Z à 22:05:27Z, sans échec ni trou. Ils portent sur une pile construite depuis le SHA de coupe `a1c15f61`, provenance vérifiée par le contenu. Les séries lues plus tôt dans la journée mesuraient la pile de démonstration du 16/11 (`7898387b`) : elles ne sont pas retenues.
   - **20/11, trou de sonde** : aucun relevé de 06:29:52Z à 12:40:26Z sur la pile de démonstration (Docker arrêté, disque plein). Ce trou est compté comme un trou, pas comme un succès.
-  - **21/11** : lecture à venir.
+  - **20/11, ajout du 22/11** : deux autres interruptions le même jour sur la pile de démonstration.
+    - Une coupure de 16:24:42Z à 16:30:21Z (compactage du disque Docker, accord du PO), avec un relevé en échec à 16:28:48Z (`health=000`).
+    - Un trou de veille de la machine, de 16:34:35Z au 21/11 01:33:05Z (environ 9 h).
+  - **21/11** : 139 relevés, tous verts (`health=200`), de 01:33:05Z à 13:18:27Z.
+    - Ils portent sur la pile de démonstration du 16/11 (`7898387b`, conteneurs créés le 16/11 à 22:05Z), pas sur une pile construite depuis la coupe.
+    - Le conteneur frontend a redémarré entre 11:03:05Z et 11:08:05Z, sans relevé en échec.
+    - Deux trous : de 04:09:06Z à 04:22:07Z (13 min, cause non identifiée), puis de 13:18:27Z au 22/11 10:30:28Z (1 272 min, machine en veille).
+    - Les trous sont comptés comme des trous, pas comme des succès.
+  - **Pile mesurée pour le tag** : la pile de démonstration passe sur la release après le verdict de la recette. Cette bascule ajoute une coupure, et les relevés retenus pour le tag sont ceux de la pile basculée.
 - **Déploiement sur serveur distant (item CDC 28)** : non livré dans la rc.1, décision du PO du 9/11 (démonstration sur place, mêmes conteneurs). La preuve d'installation retenue est l'essai d'installation sans Internet du 25/11. La mise en service sur le serveur distant vient en V1.1, avec un accès par VPN seulement (#288) ; l'accès public en HTTPS suit en V1.2.
 - **Volumétrie (item CDC 8)** : 420 documents mesurés ; les 100 000 fichiers du cahier des charges sont mesurés en décembre.
 
