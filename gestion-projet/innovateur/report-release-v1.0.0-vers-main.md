@@ -24,7 +24,8 @@ Depuis la coupe a1c15f61 (19/11), `main` n'a modifié ni `useNotifications.ts`, 
 | #539 | REC-02 (10 identiques au réimport) | **Reporter** | `cherry-pick -x 38e96f0f`, sans conflit. |
 | #543 | REC-05 (lecture des domaines et activités) | **Reporter** | `cherry-pick -x -m 1 040bfaf7` (commit de fusion), sans conflit. Avis de B ci-dessous. |
 | #544 | REC-03 (cloche sans WebSocket en 1.0) | **Ne pas reporter** | Correctif propre à la 1.0 (exception du § 6.4). Les notes de version annoncent le retour du temps réel en V1.1, et #544 retirerait de `main` l'abonnement dont la V1.1 aura besoin. Il n'y a rien à perdre : le rafraîchissement toutes les 60 s et au retour sur l'onglet existe déjà sur `main`. Seule, la PR entre de plus en conflit (modify/delete sur `notifications-hook.spec.ts`). |
-| #545 | REC-07 (doublons en revue) | **Reporter après fusion** | Sans conflit sur la tête ddef6688. Avis de B ci-dessous. |
+| #545 | REC-07 (doublons en revue) | **Reporter** | `cherry-pick -x -m 1 9b53fa32` (commit de fusion), sans conflit sur la tête ddef6688. Avis de B ci-dessous. |
+| #550 | Cloche sans socket dans `https-local.md` | **Ne pas reporter** | Elle décrit le comportement de la 1.0. Sur `main`, la cloche reste connectée tant que le PO n'a pas tranché la question ci-dessous. |
 | #546 | REC-04 (Manager sur son service) | **Adapter** | Un seul conflit, en fin de `DOCS/engineering/lessons-learned.md` : garder les deux blocs. `main` s'arrête à LESSON-2026-083 et la leçon de F porte le 084. Avant de résoudre, lancer `git grep -c "LESSON-2026-084" origin/main` : si le résultat n'est pas vide, renuméroter la leçon. |
 | #548 | REC-14 (libellé du fichier en attente) | **Reporter après fusion** | Sans conflit sur la tête a5325e71. |
 | #549 | Recette manuelle de B | **Reporter après fusion** | Sans conflit. |
