@@ -144,7 +144,7 @@ const Documents: React.FC = () => {
   return (
     <div className="p-8 space-y-6 animate-in slide-in-from-bottom duration-500">
       <div className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-3xl font-black text-slate-900 tracking-tighter italic uppercase">Explorateur <span className="text-rdpc-blue">GED</span></h2>
           {canCreate && (
           <button
@@ -174,7 +174,7 @@ const Documents: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-center gap-3 overflow-x-auto pb-1 scrollbar-hide">
+          <div className="flex min-w-0 max-w-full items-center gap-3 overflow-x-auto pb-1 scrollbar-hide">
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
