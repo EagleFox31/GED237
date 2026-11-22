@@ -124,14 +124,10 @@ export function buildReportsViewModel(params: {
   const servicesTracked = serviceActivity?.total_services ?? 0;
   const overloadedServices = serviceActivity?.overloaded_services ?? 0;
   const servicesWithReviews = serviceActivity?.services_with_reviews ?? 0;
-  const servicesDocumentsInProgress = (serviceActivity?.services ?? []).reduce(
-    (sum, service) => sum + service.documents_in_progress,
-    0,
-  );
-  const servicesEstimatedDelays = (serviceActivity?.services ?? []).reduce(
-    (sum, service) => sum + service.estimated_delays,
-    0,
-  );
+  // Totals from the server: a parent unit's row already includes its
+  // sub-units, so adding the rows would count those documents twice.
+  const servicesDocumentsInProgress = serviceActivity?.documents_in_progress_total ?? 0;
+  const servicesEstimatedDelays = serviceActivity?.estimated_delays_total ?? 0;
 
   const reviewCounts = classifyReviewCounts(classificationReviews);
   const autoClassified = Number(byStatus.archived ?? 0) + Number(byStatus.signed ?? 0) + Number(byStatus.validated ?? 0);
@@ -147,7 +143,9 @@ export function buildReportsViewModel(params: {
       + Number(byStatus.returned ?? 0),
   );
   const processingRate = docsTotal > 0 ? Math.round((processedDocs / docsTotal) * 100) : 0;
-  const estimatedDelayPressure = reviewCounts.open + workflowPending;
+  // Same measure as the Circuits and Services tabs: open steps older than 5 days.
+  // Open reviews stay visible in the « Alerte importante » card.
+  const estimatedDelayPressure = workflowBlockedEstimated;
   const mainBlockage = reviewCounts.open > 0
     ? 'Décisions manuelles en attente'
     : workflowPending > 0
@@ -294,8 +292,8 @@ export function buildReportsViewModel(params: {
       id: 'estimated_delay_pressure',
       label: 'Retards estimés',
       value: String(estimatedDelayPressure),
-      helper: 'Estimation fondée sur les reprises manuelles et les circuits encore ouverts.',
-      shortHelper: 'Reprises et circuits ouverts',
+      helper: 'Documents dont une étape de validation attend depuis plus de 5 jours.',
+      shortHelper: 'En attente depuis plus de 5 jours',
       tone: toneFromRatio(estimatedDelayPressure, 1),
       estimated: true,
     },
@@ -376,7 +374,7 @@ export function buildReportsViewModel(params: {
       family: 'Retards',
       indicator: 'Retards estimés',
       value: estimatedDelayPressure,
-      detail: 'Estimation fondée sur les reprises manuelles et les circuits encore ouverts.',
+      detail: 'Documents dont une étape de validation attend depuis plus de 5 jours.',
       status: estimatedDelayPressure > 0 ? 'attention' : 'stable',
       actionHint: 'Confirmer les vrais retards avec les vues de circuits et de reprise.',
     },

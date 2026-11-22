@@ -159,6 +159,8 @@ export interface ReportsServiceActivityResponse {
     total_services: number;
     overloaded_services: number;
     services_with_reviews: number;
+    documents_in_progress_total: number;
+    estimated_delays_total: number;
     availability: Record<string, boolean>;
 }
 
