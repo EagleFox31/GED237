@@ -30,13 +30,17 @@ Depuis la coupe a1c15f61 (19/11), `main` n'a modifié ni `useNotifications.ts`, 
 | #548 | REC-14 (libellé du fichier en attente) | **Reporter après fusion** | Sans conflit sur la tête a5325e71. |
 | #549 | Recette manuelle de B | **Reporter après fusion** | Sans conflit. |
 | #551 | REC-11 (`[]` et `null` à l'import des règles) | **Reporter après fusion** | Sans conflit sur sa tête. Avis de B ci-dessous. |
+| #557 | Titre et description de la page (`index.html`), ajout validé par le PO | **Reporter après fusion** | Simuler sur le commit de fusion. |
+| Correctif de B | Notifications du circuit de validation : premier valideur prévenu au lancement par règle, déposant prévenu à la validation, au rejet et au renvoi | **Adapter** | Il reprend une partie de #331, ouverte sur `main`. Un conflit est attendu sur `workflow_service.py` au report : le résoudre avec B, et décider alors si #331 garde le reste ou se ferme. |
 | #542 | Déroulé de démo corrigé | **Reporter en dernier** | Le report n'est sans conflit qu'après #537 et #539 (simulation en chaîne). Seule, la PR entre en conflit sur `deroule-demo.md`, `checklist-demo.md` et les notes de version. |
 
 ## Ordre
 
 1. #530 sur `main` (fusion par O, après sa sortie du brouillon).
-2. Les correctifs, dans l'ordre de leur fusion dans la release : #538, #543, #545, #546, #551, #548.
+2. Les correctifs, dans l'ordre de leur fusion dans la release : #538, #543, #545, #546, #551, #548, #557, puis le correctif de B sur les notifications du circuit.
 3. La documentation : #537, #539, #549, puis #542 en dernier.
+
+Ordre de fusion dans la release annoncé par O le 22/11, après #546 (5ff70247) : #557, #549, le correctif de B, puis #542.
 
 Après chaque recopie, `git log origin/main --oneline --grep "cherry picked from commit <sha>"` doit renvoyer une ligne et une seule.
 
