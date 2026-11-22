@@ -8,6 +8,7 @@
 - **Preuves** : captures dans `recette/preuves-B-2026-11-21/`.
 - **Convention** : `[x]` conforme avec preuve, `[~]` écart noté, `[!]` anomalie, `[-]` sans objet (raison).
 - **Interruption** : la machine a été en veille du 21/11 14:18 au 22/11 11:30. L2 à L4 ont été joués le 22/11 au matin, sur la même pile.
+- **Reconstruction du 22/11 vers 14:00** : `rec10` est reconstruite sur `release/v1.0.0` **051dadfe**, qui contient #543, #544, #545 et #548, mais pas encore #546 ni #551. Le jeu de démo est rechargé : rc 0, 408 / 357 / 51, 10 règles. Les gestes ci-dessous ont été joués sur bcb46e4c. Ceux qui sont rejoués sur 051dadfe ou sur une tête plus récente le disent dans leur ligne.
 
 ## Résultats
 
@@ -33,6 +34,8 @@
 |---|---|---|---|
 | REC-04 | P4 | `/spaces` du manager : 403 sur la liste des utilisateurs, bandeau anglais, ouverture sur MINFI-CAB | correctif F ; rejouer P4 après fusion |
 | REC-05 | P4 | lecture des domaines et activités refusée au manager | #543 (aide-api), relue par B (150 passed), fusionnée le 22/11 |
+| REC-07 | L5 (préalable) | un fichier en attente de classement n'était pas reconnu comme doublon lors d'un nouvel import | #545 (aide-api), relue par B (82 passed, contre-test et mutation), fusionnée le 22/11 |
+| REC-11 | L4 | réimport : une liste vide et une valeur nulle étaient comptées comme une mise à jour | #551 (aide-api), relue par B (61 passed, contre-test) ; verdict de Q attendu, puis rejeu de L4 |
 | REC-08 | P5 | un collaborateur ne trouve que ses propres documents | confirmé par O |
 | REC-09 | P5 | délai de recherche non affiché à l'écran | confirmé par O |
 | REC-10 | P5 | fichier de requêtes `c3-queries.txt` absent ; requête « lettre » retenue | confirmé par O |
@@ -41,5 +44,20 @@
 ## Reste à faire
 
 1. L5 après l'heure du PO, puis rechargement du jeu de démo.
-2. Rejeu de P4 après la fusion de REC-04.
-3. Recompter les règles après le prochain rechargement (10 attendues).
+2. Rejeu de P4 après la fusion de REC-04 (#546).
+3. Rejeu de L4 après la fusion de #551 : 10 identiques et 0 mise à jour attendus.
+4. ~~Recompter les règles après le prochain rechargement~~ : 10 règles après le rechargement du 22/11 sur 051dadfe.
+
+## Reconstruction de la pile `rec10`
+
+Les commandes se lancent depuis le worktree de la pile. `<S>` est le dossier qui contient `rec10.env` et `compose.rec10.yml`. `<D>` est `frontend/e2e/data` du worktree, en chemin Windows (`C:/…`).
+
+1. Contrôler la mémoire disponible : il faut au moins 2 Go. Faire un seul build à la fois.
+2. Placer le worktree sur la tête voulue : `git checkout --detach origin/release/v1.0.0`, puis `git rev-parse HEAD` pour noter le SHA.
+3. Reconstruire : `docker compose -p rec10 --env-file <S>/rec10.env -f docker-compose.yml -f <S>/compose.rec10.yml up -d --build`.
+4. **Recharger nginx** : `docker exec rec10-nginx-1 nginx -s reload`. Sans ce rechargement, nginx garde l'ancienne adresse IP de l'api recréée et `/health` répond 502.
+5. Copier les manifestes dans l'api : `docker cp <D>/demo-manifest.json rec10-api-1:/tmp/` et de même pour `demo-p8-manifest.json`.
+6. Recharger le jeu de démo : `docker compose -p rec10 … exec -T -e E2E_MANIFEST=/tmp/demo-manifest.json api sh scripts/e2e_reset.sh demo`.
+7. Contrôler :
+   - le résumé affiche `408 / 357 / 51` et `rules: 10 created` ;
+   - `/health` et `/edossier/` répondent 200.
