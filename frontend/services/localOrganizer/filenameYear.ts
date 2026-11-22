@@ -7,7 +7,12 @@ import { SANS_DATE } from './constants';
  */
 export const yearFromFilename = (filename: string): number | null => {
   const match = filename.match(/(?<!\d)(?:19|20)\d{2}(?!\d)/);
-  return match ? Number.parseInt(match[0], 10) : null;
+  if (match) return Number.parseInt(match[0], 10);
+  // Date compacte AAAAMMJJ des photos et des scans (« IMG_20250312_101523.jpg ») : mois et jour valides exigés,
+  // pour qu'un numéro de 8 chiffres quelconque ne passe pas pour une date.
+  const compact = filename.match(/(?<!\d)((?:19|20)\d{2})(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?!\d)/);
+  const compactYear = compact?.[1];
+  return compactYear ? Number.parseInt(compactYear, 10) : null;
 };
 
 /** Origine du segment année utilisé dans les chemins. */

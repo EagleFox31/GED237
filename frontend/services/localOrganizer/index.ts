@@ -56,5 +56,5 @@ export { prepareBusinessRulesForLocalMatching } from './businessRulesPrep';
 export type { BusinessRuleMatch } from './businessRulePaths';
 export { bestScoredBusinessRuleMatch, folderPathFromClassificationRule } from './businessRulePaths';
 export type { LocalWriteProgress, LocalWriteResult } from './fsAccess';
-export { pickLocalDirectory, writeArrangedToDirectory, writeManifestToDirectory } from './fsAccess';
+export { pickLocalDirectory, writeArrangedToDirectory } from './fsAccess';
 export { downloadArrangedAsZip } from './zipExport';
