@@ -8,8 +8,9 @@ import { Tooltip } from '../../../components/ui/Tooltip';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { IngestWatchNotice } from './IngestWatchNotice';
 import { UI_TOOLTIPS } from '../../../content/uiTooltips';
+// Tailles en français (Ko, Mo, Go) ; le formateur de `types` écrit KB et MB.
+import { formatFileSize } from '../../../lib/uploadFeedback';
 import {
-  formatFileSize,
   ImportCommitResponse,
   ImportJobItem,
   ImportJobItemStatus,
@@ -33,9 +34,7 @@ import {
   prepareBusinessRulesForLocalMatching,
   supportsFileSystemAccess,
   writeArrangedToDirectory,
-  writeManifestToDirectory,
 } from '../../../services/localOrganizer';
-import { SANS_DATE } from '../../../services/localOrganizer/constants';
 import {
   getLibraryDestinationHandle,
   getLibraryRun,
@@ -731,9 +730,11 @@ const DirectoryIngestion: React.FC = () => {
   // Chargement paresseux : règles métier + référentiel domaines / activités
   // (plan de classement) pour la stratégie « intelligent » — tout reste
   // évalué localement après coup ; seul ce fetch touche le réseau.
+  // `isLoadingLocalReference` n'est pas une dépendance : le passer à true relançait l'effet, dont le
+  // nettoyage annulait l'appel en cours ; la réponse était ignorée et « Chargement… » restait affiché.
+  // Une seule demande par entrée en mode local ; `localRules` renseigné clôt le chargement.
   useEffect(() => {
-    if (goal !== 'local') return;
-    if (localRules !== null || isLoadingLocalReference) return;
+    if (goal !== 'local' || localRules !== null) return;
     let cancelled = false;
     setIsLoadingLocalReference(true);
     Promise.allSettled([
@@ -768,9 +769,11 @@ const DirectoryIngestion: React.FC = () => {
         if (!cancelled) setIsLoadingLocalReference(false);
       });
     return () => {
+      // Sortie du mode local avant la réponse : la demande sera refaite au retour.
       cancelled = true;
+      setIsLoadingLocalReference(false);
     };
-  }, [goal, localRules, isLoadingLocalReference]);
+  }, [goal, localRules]);
 
   // Aperçu de l'arborescence proposée (recalculé quand la sélection, la
   // stratégie ou les règles changent). Mémoïsé pour éviter de retrier à
@@ -861,10 +864,8 @@ const DirectoryIngestion: React.FC = () => {
             writeRoot = await localDirHandle.getDirectoryHandle(safeWrapper, { create: true });
           }
         }
+        // Pas de fichier technique dans le dossier de l'utilisateur : la liste reste disponible dans la Bibliothèque.
         const result = await writeArrangedToDirectory(writeRoot, treeToWrite, (p) => setLocalProgress(p));
-        writeManifestToDirectory(writeRoot, treeToWrite, 'json').catch((manifestErr) => {
-          console.warn('Manifest rangement local non écrit :', manifestErr);
-        });
         setLocalResult(result);
         setLocalResultMode('fsa');
         mode = 'fsa';
@@ -1214,16 +1215,21 @@ const DirectoryIngestion: React.FC = () => {
             <span className="material-symbols-outlined text-base text-slate-400">inventory_2</span>
             {selectedFiles.length > 0 ? `${selectedFiles.length} fichier(s) • ${formatFileSize(totalSelectedSize)}` : 'Aucun fichier prêt'}
           </span>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-2 text-slate-600">
-            <span className="material-symbols-outlined text-base text-slate-400">place_item</span>
-            {SOURCE_SCOPE_OPTIONS.find((option) => option.value === sourceScope)?.label || sourceScope}
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-2 text-slate-600">
-            <span className="material-symbols-outlined text-base text-slate-400">domain</span>
-            {sourceScope === 'person'
-              ? (selectedUser?.full_name || 'Agent à choisir')
-              : (orgUnitsById.get(resolvedTargetOrgUnitId) || (requiresTargetOrgUnit ? 'Service à choisir' : 'Service de votre profil'))}
-          </span>
+          {/* Portée et service ne concernent que l'envoi au serveur : rien n'est envoyé en rangement local. */}
+          {goal !== 'local' && (
+            <>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-2 text-slate-600">
+                <span className="material-symbols-outlined text-base text-slate-400">place_item</span>
+                {SOURCE_SCOPE_OPTIONS.find((option) => option.value === sourceScope)?.label || sourceScope}
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-2 text-slate-600">
+                <span className="material-symbols-outlined text-base text-slate-400">domain</span>
+                {sourceScope === 'person'
+                  ? (selectedUser?.full_name || 'Agent à choisir')
+                  : (orgUnitsById.get(resolvedTargetOrgUnitId) || (requiresTargetOrgUnit ? 'Service à choisir' : 'Service de votre profil'))}
+              </span>
+            </>
+          )}
           {previewJob && (
             <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 border border-blue-100 px-3 py-2 text-blue-700">
               <span className="material-symbols-outlined text-base">rule</span>
@@ -2148,7 +2154,7 @@ const DirectoryIngestion: React.FC = () => {
                   </p>
                   <p className={`mt-1 text-xs ${effectiveLocalTree.filesUnranged > 0 ? 'text-amber-700' : 'text-slate-500'}`}>
                     {effectiveLocalTree.filesUnranged > 0
-                      ? 'Fichiers rangés dans « Autres » ou dossier année « Sans date » (segment Sans_date).'
+                      ? 'Fichiers placés dans les dossiers à vérifier, listés ci-dessous.'
                       : 'Aucun fichier en attente d\u2019arbitrage. '}
                   </p>
                 </div>
@@ -2162,16 +2168,10 @@ const DirectoryIngestion: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-black uppercase tracking-wide text-amber-800">À vous d&apos;arbitrer</p>
                       <p className="mt-1 text-sm text-amber-800">
-                        <span className="font-bold">{effectiveLocalTree.filesUnranged}</span> fichier(s) que le système n&apos;a pas su classer avec confiance se trouvent dans
-                        <span className="font-bold"> &laquo;&nbsp;Autres&nbsp;&raquo;</span>
-                        {effectiveLocalTree.folders.some((f) => f.path.includes(SANS_DATE)) ? ' ou ' : ''}
-                        {effectiveLocalTree.folders.some((f) => f.path.includes(SANS_DATE)) && (
-                          <span className="font-bold">&laquo;&nbsp;Sans date&nbsp;&raquo; ({SANS_DATE})</span>
-                        )}
-                        . Vous pouvez :
+                        <span className="font-bold">{effectiveLocalTree.filesUnranged}</span> fichier(s) que le système n&apos;a pas su classer avec confiance se trouvent dans les dossiers ci-dessous. Vous pouvez :
                       </p>
                       <ul className="mt-2 space-y-1 text-xs text-amber-800 list-disc pl-5">
-                        <li>les <span className="font-bold">déplacer</span> dans un des dossiers déjà créés (PDF, Tableurs, Images, etc.) ;</li>
+                        <li>les <span className="font-bold">déplacer</span> dans un des dossiers déjà créés ;</li>
                         <li>ou <span className="font-bold">créer un nouveau dossier</span> de votre choix sur votre poste et y déplacer les fichiers.</li>
                       </ul>
                       {effectiveLocalTree.folders.filter((f) => f.catchAll).length > 0 && (

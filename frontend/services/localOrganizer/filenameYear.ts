@@ -1,7 +1,12 @@
 import { SANS_DATE } from './constants';
 
+/**
+ * Première année 19xx ou 20xx du nom, quel que soit le séparateur (tiret bas, tiret, espace, point).
+ * Pas de `\b` : le tiret bas compte comme une lettre pour `\b`, et « facture_2025_03 » tombait dans l'année du fichier.
+ * Les chiffres voisins sont exclus pour qu'une référence comme « 120245 » ne donne pas 2024.
+ */
 export const yearFromFilename = (filename: string): number | null => {
-  const match = filename.match(/\b(?:19|20)\d{2}\b/);
+  const match = filename.match(/(?<!\d)(?:19|20)\d{2}(?!\d)/);
   return match ? Number.parseInt(match[0], 10) : null;
 };
 
