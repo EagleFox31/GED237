@@ -25,19 +25,20 @@ const captureConsole = <T>(run: () => T): { result: T; logs: Log[] } => {
   }
 };
 
-const fakeSocket = () => {
-  const socket = { closed: 0, close() { socket.closed += 1; } } as unknown as WebSocket & { closed: number };
+// `protocol` : sous-protocole retenu par le serveur à l'acceptation (vide tant que la socket n'est pas ouverte).
+const fakeSocket = (protocol = 'ged.bearer') => {
+  const socket = { protocol, closed: 0, close() { socket.closed += 1; } } as unknown as WebSocket & { closed: number };
   return socket;
 };
 
 test.describe('subscribeToNotifications (effet de useNotifications)', () => {
   test('ouvre une fois via le helper, ajoute les messages, ferme au nettoyage', () => {
     const socket = fakeSocket();
-    const urls: string[] = [];
+    const opened: { url: string; protocols: string[] }[] = [];
     const received: unknown[] = [];
     const { result: cleanup, logs } = captureConsole(() => {
-      const stop = subscribeToNotifications('/api/v1', 'http://ged.local/edossier/', 'secret-jeton', (d) => received.push(d), (url) => {
-        urls.push(url);
+      const stop = subscribeToNotifications('/api/v1', 'http://ged.local/edossier/', 'secret-jeton', (d) => received.push(d), (url, protocols) => {
+        opened.push({ url, protocols });
         return socket;
       });
       socket.onopen?.(new Event('open'));
@@ -46,13 +47,26 @@ test.describe('subscribeToNotifications (effet de useNotifications)', () => {
       socket.onclose?.({} as CloseEvent);
       return stop;
     });
-    expect(urls).toEqual(['ws://ged.local/api/v1/notifications/ws?token=secret-jeton']);
+    expect(opened).toEqual([{ url: 'ws://ged.local/api/v1/notifications/ws', protocols: ['ged.bearer', 'secret-jeton'] }]);
     expect(received).toEqual([{ id: 'n1' }]);
     expect(logs.filter((l) => l.level === 'error')).toHaveLength(1);
+    expect(logs.filter((l) => l.level === 'warn')).toHaveLength(0);
+    expect(socket.closed).toBe(0);
     expect(JSON.stringify(logs.map((l) => l.args.map(String)))).not.toContain('secret-jeton');
     expect(cleanup).toBeInstanceOf(Function);
     cleanup?.();
     expect(socket.closed).toBe(1);
+  });
+
+  test('serveur acceptant un autre sous-protocole : socket fermée, un avertissement sans jeton', () => {
+    const socket = fakeSocket('');
+    const { logs } = captureConsole(() => {
+      subscribeToNotifications('/api/v1', 'http://ged.local/', 'secret-jeton', () => undefined, () => socket);
+      socket.onopen?.(new Event('open'));
+    });
+    expect(socket.closed).toBe(1);
+    expect(logs.filter((l) => l.level === 'warn')).toHaveLength(1);
+    expect(JSON.stringify(logs.map((l) => l.args.map(String)))).not.toContain('secret-jeton');
   });
 
   test('sans jeton : aucune ouverture', () => {

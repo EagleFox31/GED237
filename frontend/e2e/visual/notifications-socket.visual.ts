@@ -18,10 +18,12 @@ const openDashboard = async (page: Page) => {
 const lockWebSocket = (page: Page, mode: 'old-browser' | 'always-throws') =>
   page.addInitScript((m) => {
     const seen: string[] = [];
-    (window as unknown as { __wsUrls: string[] }).__wsUrls = seen;
-    const Substitute = function SubstituteWebSocket(url: string | URL) {
+    const protocols: unknown[] = [];
+    Object.assign(window, { __wsUrls: seen, __wsProtocols: protocols });
+    const Substitute = function SubstituteWebSocket(url: string | URL, offered?: string | string[]) {
       const href = String(url);
       seen.push(href);
+      protocols.push(offered);
       if (m === 'always-throws') throw new SyntaxError('WebSocket indisponible');
       // Comme Chrome < 125 : une adresse sans ws:// ou wss:// lève une SyntaxError.
       if (!/^wss?:\/\//.test(href)) throw new SyntaxError(`The URL '${href}' is invalid.`);
@@ -35,9 +37,11 @@ test('API relative : le WebSocket reçoit une adresse absolue (navigateur ancien
   await lockWebSocket(page, 'old-browser');
   await openDashboard(page);
 
-  // Hôte et port de la page ; le basename /edossier n'entre pas dans l'adresse de l'API.
+  // Hôte et port de la page ; le basename /edossier n'entre pas dans l'adresse de l'API. Jeton hors de l'adresse.
   const urls = await page.evaluate(() => (window as unknown as { __wsUrls: string[] }).__wsUrls);
-  expect(urls).toEqual(['ws://127.0.0.1:4173/api/v1/notifications/ws?token=visual-capture-token']);
+  expect(urls).toEqual(['ws://127.0.0.1:4173/api/v1/notifications/ws']);
+  const offered = await page.evaluate(() => (window as unknown as { __wsProtocols: unknown[] }).__wsProtocols);
+  expect(offered).toEqual([['ged.bearer', 'visual-capture-token']]);
 });
 
 test('WebSocket refusé par le navigateur : la page reste affichée', async ({ page }) => {
