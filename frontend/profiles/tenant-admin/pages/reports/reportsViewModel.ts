@@ -39,6 +39,12 @@ export interface ReportsTableRow {
   actionHref?: string;
 }
 
+/** Bas de tableau des exports : total fourni par le serveur et note de lecture. */
+export interface ReportsExportFooter {
+  total: Pick<ReportsTableRow, 'family' | 'indicator' | 'value'> & { detail?: string; actionHint?: string };
+  note: string;
+}
+
 // --- Synthèse opérationnelle (Eckerson : Monitor → Analyze → Act) -------
 
 /**
@@ -72,6 +78,8 @@ export interface ReportsViewModel {
   serviceKpis: ReportsKpiItem[];
   insights: ReportsInsightItem[];
   rowsByMode: Record<ReportsViewMode, ReportsTableRow[]>;
+  /** Total et note ajoutés sous les lignes exportées, quand additionner les lignes serait faux. */
+  exportFooterByMode: Partial<Record<ReportsViewMode, ReportsExportFooter>>;
   summaryStatus: ReportsSummaryStatus;
   summaryActions: ReportsPriorityAction[];
 }
@@ -669,6 +677,20 @@ export function buildReportsViewModel(params: {
       workflows: workflowRows,
       services: servicesRows,
     },
+    exportFooterByMode: servicesRows.length > 0
+      ? {
+          services: {
+            // Totaux du serveur, ceux de l'écran ; « Détail » n'a pas de total fiable : laissé vide.
+            total: {
+              family: 'Services',
+              indicator: 'Total',
+              value: `${servicesDocumentsInProgress} en cours`,
+              actionHint: `${servicesEstimatedDelays} retard(s) estimé(s)`,
+            },
+            note: "Un service compte aussi les services qui lui sont rattachés : n'additionnez pas les lignes. Le total est celui affiché à l'écran.",
+          },
+        }
+      : {},
     summaryStatus,
     summaryActions,
   };
