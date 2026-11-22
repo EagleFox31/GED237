@@ -1,4 +1,4 @@
-import { test, expect } from '../../fixtures/uat.fixture';
+import { test, expect, API_URL, apiLogin } from '../../fixtures/uat.fixture';
 
 /**
  * REC-04 — Espaces documentaires vus par un Manager (aucun test ne jouait /spaces avec un autre rôle que l'admin).
@@ -7,6 +7,16 @@ import { test, expect } from '../../fixtures/uat.fixture';
  * L'arbre montre toute l'institution, mais un Manager ne lit que les documents de son service.
  */
 const SPACES_API = /\/api\/v1\/spaces\//;
+const FILTERS_API = /\/api\/v1\/(spaces|classification-rules)\//;
+
+type Named = { id: string; name: string };
+type Unit = { id: string; code?: string | null; children?: Unit[] };
+type Doc = {
+  classification_domain_id?: string | null;
+  classification_activity_id?: string | null;
+  classification_year?: number | null;
+};
+const flatten = (units: Unit[]): Unit[] => units.flatMap((u) => [u, ...flatten(u.children ?? [])]);
 
 test.describe('REC-04 — Espaces, profil Manager', () => {
   test('arrive sur son service, sans erreur ; un autre service est refusé en français', async ({ page, loginAs }) => {
@@ -46,6 +56,71 @@ test.describe('REC-04 — Espaces, profil Manager', () => {
     // Seul refus attendu : les documents du service parent (le double montage du mode dev peut le répéter).
     expect(spacesErrors.length).toBeGreaterThan(0);
     expect(spacesErrors.filter((e) => e !== '403 /api/v1/spaces/documents')).toEqual([]);
+  });
+
+  // Étape 2 de la démo (P4) : Domaine, puis Activité, puis année. Les domaines et activités sont lisibles par le
+  // Manager depuis REC-05 (#543). Aucune donnée créée : le cas part d'un document déjà classé de la DAF.
+  test('filtres Domaine, Activité, année : des documents, sans erreur', async ({ page, loginAs, request }) => {
+    const headers = { Authorization: `Bearer ${await apiLogin(request, 'manager')}` };
+    const get = async <T>(path: string): Promise<T> => {
+      const res = await request.get(`${API_URL}${path}`, { headers });
+      expect(res.status(), path).toBe(200);
+      return (await res.json()) as T;
+    };
+    const domains = await get<Named[]>('/classification-rules/domains');
+    const activities = await get<Named[]>('/classification-rules/activities');
+    const daf = flatten(await get<Unit[]>('/spaces/tree')).find((u) => u.code === 'MINFI-DAF');
+    expect(daf, 'MINFI-DAF dans l’arbre').toBeTruthy();
+    const docs = await get<Doc[]>(`/spaces/documents?org_unit_id=${daf!.id}&classification_status=classified&limit=500`);
+
+    const nameOf = (list: Named[], id?: string | null) => list.find((x) => x.id === id)?.name;
+    const thisYear = new Date().getFullYear();
+    // Années proposées par la page : de l'année courante - 10 à l'année courante + 1.
+    const usable = docs.filter(
+      (d) =>
+        nameOf(domains, d.classification_domain_id) &&
+        nameOf(activities, d.classification_activity_id) &&
+        d.classification_year &&
+        d.classification_year >= thisYear - 10 &&
+        d.classification_year <= thisYear + 1,
+    );
+    // Enchaînement du déroulé quand le jeu de démo est chargé, sinon le premier document classé.
+    const demo = usable.find(
+      (d) =>
+        nameOf(domains, d.classification_domain_id) === 'Finances et comptabilité' &&
+        nameOf(activities, d.classification_activity_id) === 'Marchés publics' &&
+        d.classification_year === 2025,
+    );
+    const pick = demo ?? usable[0];
+    test.skip(!pick, 'aucun document classé à la DAF dans ce jeu de données');
+    if (!pick) return;
+
+    const filterErrors: string[] = [];
+    page.on('response', (r) => {
+      if (FILTERS_API.test(r.url()) && r.status() >= 400) filterErrors.push(`${r.status()} ${new URL(r.url()).pathname}`);
+    });
+    await loginAs('manager');
+    const toasts = page.getByRole('status');
+    const before = await toasts.count();
+    await page.goto('spaces');
+    await expect(page.getByRole('heading', { level: 2, name: /Direction des Affaires Financi[eè]res/ })).toBeVisible();
+
+    await page.getByLabel('Filtre domaine').selectOption(pick.classification_domain_id!);
+    await page.getByLabel('Filtre activité').selectOption(pick.classification_activity_id!);
+    const filtered = page.waitForResponse(
+      (r) => r.url().includes('/spaces/documents') && r.url().includes(`year=${pick.classification_year}`) && r.ok(),
+    );
+    await page.getByLabel('Filtre année').selectOption(String(pick.classification_year));
+    await filtered;
+
+    const count = page.getByText(/^\d+ documents?$/);
+    await expect(count).toBeVisible();
+    expect(Number((await count.innerText()).split(' ')[0])).toBeGreaterThan(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await page.waitForTimeout(1_500);
+    await expect(toasts).toHaveCount(before);
+    expect(filterErrors).toEqual([]);
+    test.info().annotations.push({ type: 'jeu', description: demo ? 'déroulé de la démo' : 'premier document classé' });
   });
 
   // Non-régression : MINFI001 (tenant_admin) est rattaché à la racine, il y arrive et voit les sous-services.
