@@ -79,6 +79,8 @@ Le code de `main` peut le rétablir tel qu'il est, mais il transmet alors le jet
 L'équipe propose de remplacer ce jeton par un ticket à usage unique valable 30 secondes, pour environ 2 heures et demie de travail, en V1.1.
 Acceptez-vous d'inscrire ce ticket au périmètre de la V1.1, comme condition du retour du temps réel ? Sinon, préférez-vous garder la mise à jour toutes les minutes en V1.1 et retirer l'annonce du temps réel des notes de version ?
 
+**Décision du PO (22/11) :** en V1.1, la WebSocket s'authentifie par l'en-tête `Sec-WebSocket-Protocol` (option ci-dessous), à la place du ticket court. B prend le serveur (`feat/ws-auth-subprotocol`, brouillon vers `main`) et F la ligne du client (PR empilée sur #530). Les notes de version de la V1.0 gardent l'annonce du temps réel en V1.1.
+
 ## Option à 30 minutes : le jeton dans l'en-tête de la WebSocket
 
 *Ajout du 22/11. Le PO demande une solution faisable en 30 minutes au plus. O propose celle-ci ; elle a été instruite sur `origin/main`.*
