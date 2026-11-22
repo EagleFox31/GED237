@@ -792,6 +792,7 @@ async def test_workflow_service_patterns(monkeypatch):
     document = SimpleNamespace(
         id=uuid.uuid4(),
         tenant_id=actor.tenant_id,
+        owner_id=uuid.uuid4(),
         current_version_id=version_id,
         status="in_review",
         title="Note",
