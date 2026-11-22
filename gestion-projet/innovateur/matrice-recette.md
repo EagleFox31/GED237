@@ -99,7 +99,7 @@ Colonnes : **ID UAT** (guide de test / matrice de juillet ; `—` = critère CDC
 | Scénario | ID UAT | Spec (état) | Preuve | Resp. | État 09/11 ⚠ (avant le 15/11, voir § 0.3) | Cible |
 |---|---|---|---|---|---|---|
 | Créer une règle (condition + action) | SC-ADM-05 | `rules.spec.ts` (3 `skip`, `main`) → `uat/rule-classification.spec.ts` (réelle, 1 test) | e2e réel | F | `Vérifié` : F confirme que l'UI appelle `/classification-rules/simulate` (passation F) | jeu 12 |
-| Simuler : tableau avant / après, aucun déplacement tant que non activée | SC-ADM-06 (**sens UAT juillet = circuit de validation** : collision, à acter) | `classification-admin.spec.ts` (**mock**) → `uat/rule-classification.spec.ts` | e2e réel | F | `Vérifié` : spec réelle écrite | jeu 12 |
+| Simuler : tableau avant / après, aucun déplacement tant que non activée (**révision du 22/11, décision du PO** : en V1.0, simulation d'une règle active sur un fichier, aucun document ne bouge ; le tableau avant / après d'une règle inactive passe en V1.1, #547) | SC-ADM-06 (**sens UAT juillet = circuit de validation** : collision, à acter) | `classification-admin.spec.ts` (**mock**) → `uat/rule-classification.spec.ts` | e2e réel | F | `Vérifié` : spec réelle écrite | jeu 12 |
 | Activer puis « Relancer le workflow » sur un document à revoir → nouvelle destination | — (P3 étape 7) | aucune spec dédiée (`absente`) | manuelle (ou ajout dans `manual-review`) | F | `Vérifié` : bouton dans `ClassificationReviewPage` | ven 20 (jeu de démo) |
 
 ### P4 — Espaces : parcourir, filtrer, paginer (manager) — Lot C9
