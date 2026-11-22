@@ -157,6 +157,16 @@ services:
       TRASH_RETENTION_DAYS: ${TRASH_RETENTION_DAYS:-0}
       TRASH_PURGE_INTERVAL_SECONDS: ${TRASH_PURGE_INTERVAL_SECONDS:-3600}
       TRASH_PURGE_BATCH: ${TRASH_PURGE_BATCH:-200}
+      # Public landing page demo requests (empty SMTP_HOST = mailto/copy fallback only).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-true}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-ged237@trigenys.com}
+      DEMO_REQUEST_TO: ${DEMO_REQUEST_TO:-ged237@trigenys.com}
+      DEMO_REQUEST_RATE_LIMIT: ${DEMO_REQUEST_RATE_LIMIT:-5/minute}
     depends_on:
       postgres:
         condition: service_healthy

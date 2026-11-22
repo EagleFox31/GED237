@@ -3,19 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" type="image/png" href="/edossier/icon-small.png" />
-  <link rel="alternate icon" type="image/png" href="/icon-small.png" />
-  <title>E-Dossier | Vos courriers et dossiers administratifs classés, signés et retrouvés en un instant</title>
+  <title>E-Dossier — GED pour les administrations du Cameroun</title>
+  <meta name="description" content="Suivez chaque courrier jusqu’au visa, rangez les dossiers en vrac et retrouvez une pièce en quelques secondes. Solution éditée par Trigenys." />
+  <link rel="canonical" href="https://ged237.trigenys.com/" />
+  <meta name="theme-color" content="#0055A4" />
+  <link rel="icon" type="image/png" href="icon-small.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:site_name" content="E-Dossier" />
+  <meta property="og:title" content="E-Dossier — GED pour les administrations du Cameroun" />
+  <meta property="og:description" content="Suivez chaque courrier jusqu’au visa, rangez les dossiers en vrac et retrouvez une pièce en quelques secondes. Solution éditée par Trigenys." />
+  <meta property="og:url" content="https://ged237.trigenys.com/" />
+  <meta property="og:image" content="https://ged237.trigenys.com/logo.png" />
+  <meta property="og:image:alt" content="Logo E-Dossier" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="E-Dossier — GED pour les administrations du Cameroun" />
+  <meta name="twitter:description" content="Suivez chaque courrier jusqu’au visa, rangez les dossiers en vrac et retrouvez une pièce en quelques secondes. Solution éditée par Trigenys." />
+  <meta name="twitter:image" content="https://ged237.trigenys.com/logo.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "E-Dossier",
+    "url": "https://ged237.trigenys.com/",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Navigateur web",
+    "inLanguage": "fr",
+    "description": "Gestion électronique des courriers et dossiers pour les administrations publiques du Cameroun : circuit de visa, recherche dans le texte des documents, registre des actions.",
+    "publisher": { "@type": "Organization", "name": "Trigenys" }
+  }
+  </script>
+  <script src="landing.js" defer></script>
   <style>
     :root {
       --cam-green: #007A5E;
       --cam-red: #CE1126;
       --cam-yellow: #FCD116;
-      --rdpc-blue: #0055A4;
+      --brand-blue: #0055A4;
       --slate-50: #f8fafc;
       --slate-100: #f1f5f9;
       --slate-200: #e2e8f0;
-      --slate-400: #94a3b8;
       --slate-500: #64748b;
       --slate-600: #475569;
       --slate-700: #334155;
@@ -23,10 +51,10 @@
       --slate-900: #0f172a;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
     body {
       margin: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
       background-color: var(--slate-50);
       color: var(--slate-900);
       line-height: 1.5;
@@ -65,7 +93,7 @@
       border-bottom: 1px solid rgba(226, 232, 240, 0.8);
     }
     .header-inner {
-      height: 64px;
+      min-height: 64px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -85,7 +113,7 @@
     }
     .brand-sub {
       display: block;
-      font-size: 9px;
+      font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.14em;
@@ -95,14 +123,14 @@
     .brand-sub .red { color: var(--cam-red); }
 
     .nav-links { display: none; gap: 28px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-600); }
-    .nav-links a:hover { color: var(--rdpc-blue); }
+    .nav-links a:hover { color: var(--brand-blue); }
     .mobile-nav {
       display: flex; gap: 16px; overflow-x: auto; padding: 8px 24px;
       border-top: 1px solid rgba(226, 232, 240, 0.7);
       font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--slate-600);
       white-space: nowrap;
     }
-    .mobile-nav a:hover { color: var(--rdpc-blue); }
+    .mobile-nav a:hover { color: var(--brand-blue); }
     @media (min-width: 860px) {
       .nav-links { display: flex; }
       .mobile-nav { display: none; }
@@ -115,11 +143,11 @@
       font-size: 12px; font-weight: 700; color: var(--slate-600);
       transition: background-color 0.15s, color 0.15s;
     }
-    .btn-ghost:hover { background: var(--slate-100); color: var(--rdpc-blue); }
+    .btn-ghost:hover { background: var(--slate-100); color: var(--brand-blue); }
     .btn-primary {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       padding: 11px 20px; border-radius: 16px; border: 0; cursor: pointer;
-      background: var(--rdpc-blue); color: #fff;
+      background: var(--brand-blue); color: #fff;
       font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
       box-shadow: 0 10px 24px -6px rgba(0, 85, 164, 0.35);
       transition: background-color 0.15s, transform 0.15s;
@@ -158,7 +186,7 @@
       padding: 6px 14px; border-radius: 999px;
       background: rgba(0, 122, 94, 0.1); color: var(--cam-green);
       border: 1px solid rgba(0, 122, 94, 0.2);
-      font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.16em;
+      font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.16em;
     }
     .pill-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--cam-green); }
     .hero h1 {
@@ -169,7 +197,7 @@
       letter-spacing: -0.025em;
       color: var(--slate-900);
     }
-    .hero h1 .accent { display: block; color: var(--rdpc-blue); margin-top: 4px; }
+    .hero h1 .accent { display: block; color: var(--brand-blue); margin-top: 4px; }
     .hero-lead { font-size: 17px; color: var(--slate-600); max-width: 560px; margin: 0 0 24px; }
     .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
     .reassure { display: flex; flex-wrap: wrap; gap: 12px 24px; font-size: 12px; font-weight: 600; color: var(--slate-500); }
@@ -184,7 +212,7 @@
     }
     @media (min-width: 640px) {
       .float-badge-top { display: inline-flex; align-items: center; gap: 6px; top: -14px; right: 16px; background: var(--cam-green); }
-      .float-badge-bottom { display: inline-flex; align-items: center; gap: 6px; bottom: -14px; left: 16px; background: var(--rdpc-blue); }
+      .float-badge-bottom { display: inline-flex; align-items: center; gap: 6px; bottom: -14px; left: 16px; background: var(--brand-blue); }
     }
     .app-frame {
       background: #fff;
@@ -207,7 +235,7 @@
     }
     .app-tag {
       padding: 2px 8px; border-radius: 6px; background: rgba(0, 122, 94, 0.12);
-      color: var(--cam-green); font-size: 10px; font-weight: 800;
+      color: var(--cam-green); font-size: 12px; font-weight: 800;
     }
     .app-body { display: grid; grid-template-columns: 150px 1fr; min-height: 300px; background: var(--slate-50); }
     @media (max-width: 520px) { .app-body { grid-template-columns: 1fr; } }
@@ -217,8 +245,8 @@
       display: flex; align-items: center; justify-content: space-between;
       padding: 8px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--slate-500); margin-bottom: 2px;
     }
-    .app-nav-item.active { background: #eff6ff; color: var(--rdpc-blue); font-weight: 700; }
-    .badge-red { background: var(--cam-red); color: #fff; font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 999px; }
+    .app-nav-item.active { background: #eff6ff; color: var(--brand-blue); font-weight: 700; }
+    .badge-red { background: var(--cam-red); color: #fff; font-size: 12px; font-weight: 900; padding: 1px 6px; border-radius: 999px; }
     .app-main { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
     .app-search {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -232,12 +260,12 @@
     .mini-card.rejected { border-color: #fecaca; }
     .mini-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .mini-title { font-size: 12px; font-weight: 700; color: var(--slate-800); margin: 0; }
-    .mini-meta { font-size: 10px; color: var(--slate-400); margin: 2px 0 0; }
-    .status { font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 3px 8px; border-radius: 7px; white-space: nowrap; }
+    .mini-meta { font-size: 12px; color: var(--slate-600); margin: 2px 0 0; }
+    .status { font-size: 12px; font-weight: 800; text-transform: uppercase; padding: 3px 8px; border-radius: 7px; white-space: nowrap; }
     .status.ok { background: #ecfdf5; color: var(--cam-green); }
     .status.wait { background: #fffbeb; color: #b45309; }
     .status.ko { background: #fef2f2; color: var(--cam-red); }
-    .motif-box { margin: 6px 0 0; padding: 5px 8px; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 10px; }
+    .motif-box { margin: 6px 0 0; padding: 5px 8px; border-radius: 8px; background: #fef2f2; color: #991b1b; font-size: 12px; }
 
     /* Stats */
     .stats-band { background: #fff; border-top: 1px solid var(--slate-200); border-bottom: 1px solid var(--slate-200); padding: 28px 0; }
@@ -245,7 +273,7 @@
     @media (min-width: 900px) { .stats-grid { grid-template-columns: repeat(4, 1fr); gap: 22px; } }
     .stat-card { padding: 20px; border-radius: 22px; background: var(--slate-50); border: 1px solid var(--slate-100); }
     .stat-num { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; }
-    .stat-num.blue { color: var(--rdpc-blue); }
+    .stat-num.blue { color: var(--brand-blue); }
     .stat-num.green { color: var(--cam-green); }
     .stat-label { font-size: 12px; font-weight: 700; color: var(--slate-800); margin-top: 4px; }
     .stat-desc { font-size: 12px; color: var(--slate-500); margin: 4px 0 0; }
@@ -253,7 +281,7 @@
     /* Sections */
     .section { padding: 64px 0; }
     .section-white { padding: 64px 0; background: #fff; border-top: 1px solid var(--slate-200); border-bottom: 1px solid var(--slate-200); }
-    .kicker { display: inline-block; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; color: var(--rdpc-blue); }
+    .kicker { display: inline-block; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; color: var(--brand-blue); }
     .kicker.green { color: var(--cam-green); }
     .kicker.yellow { color: var(--cam-yellow); }
     .h2 { font-size: clamp(24px, 2.8vw, 32px); font-weight: 900; letter-spacing: -0.02em; color: var(--slate-900); margin: 8px 0 0; max-width: 680px; }
@@ -268,10 +296,10 @@
       box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.08);
     }
     .icon-box { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
-    .icon-box.blue { background: #eff6ff; color: var(--rdpc-blue); }
+    .icon-box.blue { background: #eff6ff; color: var(--brand-blue); }
     .icon-box.green { background: #ecfdf5; color: var(--cam-green); }
     .card-h3 { font-size: 18px; font-weight: 900; margin: 0 0 8px; color: var(--slate-900); }
-    .before-txt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--slate-400); margin: 0 0 10px; }
+    .before-txt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--slate-600); margin: 0 0 10px; }
     .card-p { font-size: 14px; color: var(--slate-600); margin: 0; }
 
     /* Rôles */
@@ -282,7 +310,7 @@
       font-size: 12px; font-weight: 700; background: var(--slate-100); color: var(--slate-600);
       transition: background-color 0.15s, color 0.15s;
     }
-    .role-btn.active { background: var(--rdpc-blue); color: #fff; }
+    .role-btn.active { background: var(--brand-blue); color: #fff; }
     .roles-grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 28px; }
     @media (min-width: 640px) { .roles-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (min-width: 1024px) { .roles-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -291,7 +319,7 @@
       display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
       transition: opacity 0.2s, transform 0.2s;
     }
-    .role-badge { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 10px; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
+    .role-badge { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
     .role-foot { font-size: 12px; color: var(--slate-500); padding-top: 12px; border-top: 1px solid var(--slate-200); margin: 0; }
 
     /* Bloc sombre Confidentialité */
@@ -328,9 +356,9 @@
     .field label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--slate-600); margin-bottom: 5px; }
     .field input {
       width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--slate-200);
-      background: var(--slate-50); font-size: 14px; outline: none;
+      background: var(--slate-50); font-size: 14px;
     }
-    .field input:focus { background: #fff; border-color: var(--rdpc-blue); }
+    .field input:focus { background: #fff; border-color: var(--brand-blue); }
     .a4-box {
       padding: 26px; border-radius: 24px; background: var(--slate-50); border: 1px solid var(--slate-200);
       display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
@@ -360,16 +388,61 @@
       .modal-backdrop { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
       .modal-card { max-width: 100% !important; max-height: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
     }
+
+    /* Accessibilité : focus visible, lien d'évitement, en-tête mobile */
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--brand-blue);
+      outline-offset: 2px;
+    }
+    .dark-box a:focus-visible { outline-color: var(--cam-yellow); }
+    .skip-link {
+      position: absolute; left: 16px; top: -100px; z-index: 200;
+      padding: 10px 16px; border-radius: 12px;
+      background: var(--slate-900); color: #fff; font-size: 14px; font-weight: 700;
+    }
+    .skip-link:focus { top: 12px; }
+    main:focus { outline: none; }
+    .label-short { display: none; }
+    @media (max-width: 859px) { html { scroll-padding-top: 112px; } }
+    @media (max-width: 639px) {
+      .header-agents { display: none; }
+      .label-long { display: none; }
+      .label-short { display: inline; }
+      .header .btn-primary { padding: 10px 14px; }
+    }
+    @media (max-width: 400px) {
+      .container { padding: 0 16px; }
+      .mobile-nav { padding: 8px 16px; }
+    }
+    .editor-note { margin: 12px 0 0; font-size: 12px; font-weight: 600; color: var(--slate-600); }
+    .mock-caption { margin: 22px 0 0; text-align: center; font-size: 12px; font-weight: 600; color: var(--slate-600); }
+    .privacy-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--slate-600); }
+    .privacy-note a, .legal-card a { color: var(--brand-blue); font-weight: 700; text-decoration: underline; }
+    .legal-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    @media (min-width: 768px) { .legal-grid { grid-template-columns: repeat(2, 1fr); } }
+    .legal-card { padding: 26px; border-radius: 24px; background: #fff; border: 1px solid var(--slate-200); }
+    .legal-card h2 { font-size: 18px; font-weight: 900; margin: 0 0 12px; color: var(--slate-900); }
+    .legal-card dl { margin: 0; font-size: 13px; color: var(--slate-700); }
+    .legal-card dt { font-weight: 800; color: var(--slate-800); margin-top: 10px; }
+    .legal-card dd { margin: 2px 0 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      [data-role-card] { transform: none !important; }
+    }
   </style>
 </head>
 <body>
+
+  <a href="#contenu" class="skip-link">Aller au contenu</a>
 
   <div class="tricolor-bar sticky-top no-print"></div>
 
   <header class="header no-print">
     <div class="container header-inner">
       <a href="#top" class="brand">
-        <img src="/edossier/icon-small.png" onerror="this.onerror=null;this.src='/icon-small.png';" alt="Logo E-Dossier" class="brand-logo" />
+        <img src="icon-small.png" data-fallback-src="/edossier/icon-small.png" alt="Logo E-Dossier" class="brand-logo" width="42" height="42" />
         <div>
           <span class="brand-title">E-Dossier</span>
           <span class="brand-sub">Cameroun <span class="red">GED</span></span>
@@ -379,47 +452,50 @@
       <nav aria-label="Navigation principale" class="nav-links">
         <a href="#benefices">Ce que ça change</a>
         <a href="#roles">Qui fait quoi</a>
-        <a href="#garanties">Confidentialité</a>
+        <a href="#garanties">Garanties</a>
         <a href="#demarrer">Comment démarrer</a>
       </nav>
 
       <div class="header-actions">
-        <a href="/edossier/" class="btn-ghost">
+        <a href="/edossier/" class="btn-ghost header-agents">
           <span>Espace agents</span>
         </a>
-        <a href="#demo" class="btn-primary">Demander une présentation</a>
+        <a href="#demo" class="btn-primary"><span class="label-long">Demander une présentation</span><span class="label-short">Une démo</span></a>
       </div>
     </div>
     <nav aria-label="Navigation mobile" class="mobile-nav">
       <a href="#benefices">Ce que ça change</a>
       <a href="#roles">Qui fait quoi</a>
-      <a href="#garanties">Confidentialité</a>
+      <a href="#garanties">Garanties</a>
       <a href="#demarrer">Comment démarrer</a>
+      <a href="/edossier/">Espace agents</a>
     </nav>
   </header>
 
+  <main id="contenu" tabindex="-1">
   <section id="top" class="hero no-print">
     <div class="container hero-grid">
       <div>
-        <div class="pill" style="background:rgba(0,85,164,0.08);color:var(--rdpc-blue);border-color:rgba(0,85,164,0.22);">
+        <div class="pill" style="background:rgba(0,85,164,0.08);color:var(--brand-blue);border-color:rgba(0,85,164,0.22);">
           <span class="flag-chip" aria-hidden="true"><span class="g"></span><span class="r">★</span><span class="y"></span></span>
           République du Cameroun · Administrations publiques
         </div>
+        <p class="editor-note">Solution éditée par Trigenys — ce site n’est pas un site officiel de l’État.</p>
         <h1>
           Plus aucun dossier égaré.
           <span class="accent">Chaque courrier retrouvé et suivi jusqu’au visa.</span>
         </h1>
         <p class="hero-lead">
-          Vos agents envoient leurs courriers au visa du chef depuis leur bureau, vos responsables rangent les dossiers pleins de Word, Excel et PDF en désordre, et chacun retrouve n’importe quelle pièce — même photographiée — en deux secondes.
+          Vos agents envoient leurs courriers au visa du chef depuis leur bureau, vos responsables rangent les dossiers pleins de Word, Excel et PDF en désordre, et chacun retrouve une pièce — même scannée ou photographiée — en quelques secondes.
         </p>
         <div class="hero-cta">
           <a href="#demo" class="btn-primary">Demander une présentation</a>
-          <button type="button" onclick="openPdfModal(this)" class="btn-secondary">Note d’une page pour le parapheur</button>
+          <button type="button" data-open-note class="btn-secondary">Note d’une page pour le parapheur</button>
         </div>
         <div class="reassure">
-          <span>✓ Vos dossiers restent au Cameroun, au ministère</span>
-          <span>✓ Marche même si Internet coupe</span>
-          <span>✓ Testable sur une seule direction</span>
+          <span><span aria-hidden="true">✓</span> En installation sur site : vos dossiers restent au ministère</span>
+          <span><span aria-hidden="true">✓</span> Sur site : fonctionne sur le réseau interne, sans Internet</span>
+          <span><span aria-hidden="true">✓</span> Testable sur une seule direction</span>
         </div>
       </div>
 
@@ -435,7 +511,7 @@
             <aside class="app-side">
               <div class="app-side-head">
                 <strong style="font-size:12px;font-style:italic;text-transform:uppercase;">E-Dossier</strong><br />
-                <span style="font-size:9px;color:#94a3b8;font-weight:700;text-transform:uppercase;">Mon bureau</span>
+                <span style="font-size:12px;color:var(--slate-600);font-weight:700;text-transform:uppercase;">Mon bureau</span>
               </div>
               <div class="app-nav-item active">Tableau de Bord</div>
               <div class="app-nav-item">Mes Documents</div>
@@ -446,7 +522,7 @@
             <div class="app-main">
               <div class="app-search">
                 <span>Décret budgétaire 2026</span>
-                <span style="font-size:10px;font-weight:800;color:#007A5E;">Trouvé aussitôt</span>
+                <span style="font-size:12px;font-weight:800;color:#007A5E;">Trouvé aussitôt</span>
               </div>
               <div class="mini-card">
                 <div class="mini-row">
@@ -479,6 +555,7 @@
           </div>
         </div>
         <div class="float-badge-bottom">On sait toujours qui a fait quoi et quand</div>
+        <p class="mock-caption">Solution éditée par Trigenys — exemple fictif</p>
       </div>
     </div>
   </section>
@@ -486,24 +563,24 @@
   <section class="stats-band no-print">
     <div class="container stats-grid">
       <div class="stat-card">
-        <div class="stat-num blue">2 secondes</div>
+        <div class="stat-num blue">En quelques secondes</div>
         <div class="stat-label">Pour retrouver un courrier</div>
-        <p class="stat-desc">Au lieu de fouiller les armoires pendant 30 minutes.</p>
+        <p class="stat-desc">Au lieu de fouiller les armoires.</p>
       </div>
       <div class="stat-card">
-        <div class="stat-num green">&lt; 30 sec</div>
-        <div class="stat-label">Pour lire une photo</div>
-        <p class="stat-desc">Un courrier pris en photo devient cherchable par ses mots.</p>
+        <div class="stat-num green">Photos lisibles</div>
+        <div class="stat-label">Par leurs mots</div>
+        <p class="stat-desc">Un courrier scanné ou pris en photo devient cherchable par son texte.</p>
       </div>
       <div class="stat-card">
-        <div class="stat-num blue">100 %</div>
-        <div class="stat-label">Des gestes enregistrés</div>
-        <p class="stat-desc">Qui a déposé, consulté, visé ou renvoyé, avec l’heure exacte.</p>
+        <div class="stat-num blue">Registre</div>
+        <div class="stat-label">Des actions sur les pièces</div>
+        <p class="stat-desc">Qui a déposé, consulté, visé ou renvoyé, avec l’heure.</p>
       </div>
       <div class="stat-card">
-        <div class="stat-num green">0</div>
-        <div class="stat-label">Dossier envoyé à l’étranger</div>
-        <p class="stat-desc">Tout reste sur les ordinateurs de votre ministère.</p>
+        <div class="stat-num green">Sur site</div>
+        <div class="stat-label">Vos dossiers chez vous</div>
+        <p class="stat-desc">En installation sur site, tout reste sur les serveurs de votre administration.</p>
       </div>
     </div>
   </section>
@@ -523,7 +600,7 @@
 
         <div class="glass-card">
           <div class="icon-box green" aria-hidden="true">⌕</div>
-          <h3 class="card-h3">Retrouver un ancien courrier en deux secondes</h3>
+          <h3 class="card-h3">Retrouver un ancien courrier en quelques secondes</h3>
           <p class="before-txt">Avant : des heures à ouvrir des classeurs ou des dossiers mal nommés</p>
           <p class="card-p">Tapez un nom, un numéro ou un mot présent dans le texte du courrier — même s’il s’agit d’une feuille scannée ou prise en photo. Le document s’affiche aussitôt.</p>
         </div>
@@ -552,12 +629,12 @@
           <span class="kicker green">Respect de la hiérarchie</span>
           <h2 class="h2">Chacun ne voit que ce qui concerne son poste.</h2>
         </div>
-        <div class="tabs" role="tablist" aria-label="Filtrer par fonction">
-          <button type="button" onclick="selectRole('all')" data-role-btn="all" class="role-btn active">Tous</button>
-          <button type="button" onclick="selectRole('agent')" data-role-btn="agent" class="role-btn">Agent / Secrétariat</button>
-          <button type="button" onclick="selectRole('manager')" data-role-btn="manager" class="role-btn">Chef / Directeur</button>
-          <button type="button" onclick="selectRole('admin')" data-role-btn="admin" class="role-btn">Responsable organisation</button>
-          <button type="button" onclick="selectRole('auditor')" data-role-btn="auditor" class="role-btn">Inspection / Audit</button>
+        <div class="tabs" role="group" aria-label="Filtrer par fonction">
+          <button type="button" data-role-btn="all" aria-pressed="true" class="role-btn active">Tous</button>
+          <button type="button" data-role-btn="agent" aria-pressed="false" class="role-btn">Agent / Secrétariat</button>
+          <button type="button" data-role-btn="manager" aria-pressed="false" class="role-btn">Chef / Directeur</button>
+          <button type="button" data-role-btn="admin" aria-pressed="false" class="role-btn">Responsable organisation</button>
+          <button type="button" data-role-btn="auditor" aria-pressed="false" class="role-btn">Inspection / Audit</button>
         </div>
       </div>
 
@@ -599,18 +676,18 @@
 
   <section id="garanties" class="section no-print">
     <div class="container">
-      <div class="dark-box" style="position:relative;overflow:hidden;border-top:4px solid var(--rdpc-blue);">
+      <div class="dark-box" style="position:relative;overflow:hidden;border-top:4px solid var(--brand-blue);">
         <div class="tricolor-bar" style="position:absolute;top:0;left:0;right:0;height:4px;"></div>
-        <span class="kicker yellow">Souveraineté du Cameroun · Confidentialité</span>
-        <h2 class="h2" style="color:#fff;">Vos dossiers restent au Cameroun, sous votre contrôle.</h2>
+        <span class="kicker yellow">Souveraineté · Confidentialité</span>
+        <h2 class="h2" style="color:#fff;">En installation sur site, vos dossiers restent au Cameroun, sous votre contrôle.</h2>
         <p style="font-size:15px;color:#cbd5e1;margin:10px 0 0;max-width:600px;">
           Quatre garanties simples pour le Secrétariat Général comme pour votre cellule informatique.
         </p>
 
         <div class="dark-grid">
           <div class="dark-card">
-            <div class="dark-card-title">1. Aucune fuite hors du ministère</div>
-            <p>L’outil est installé dans vos propres locaux. Vos courriers ne partent jamais sur des serveurs étrangers.</p>
+            <div class="dark-card-title">1. Vos dossiers restent chez vous</div>
+            <p>En installation sur site, l’outil tourne sur les serveurs de votre administration : vos courriers ne sont pas envoyés à l’étranger.</p>
           </div>
           <div class="dark-card">
             <div class="dark-card-title">2. Chaque direction chez soi</div>
@@ -621,8 +698,8 @@
             <p>S’ouvre simplement dans le navigateur internet du bureau, même sur des postes anciens, sans logiciel à acheter.</p>
           </div>
           <div class="dark-card">
-            <div class="dark-card-title">4. Sauvegarde et reprise testées</div>
-            <p>Vos archives sont sauvegardées régulièrement et la remise en route en cas de panne a déjà été vérifiée.</p>
+            <div class="dark-card-title">4. Sauvegarde et remise en route</div>
+            <p>Vos archives se sauvegardent régulièrement et une procédure écrite décrit la remise en route après une panne.</p>
           </div>
         </div>
       </div>
@@ -636,7 +713,7 @@
 
       <div class="grid-3">
         <div class="glass-card">
-          <span class="step-num" style="background:var(--rdpc-blue);">01</span>
+          <span class="step-num" style="background:var(--brand-blue);">01</span>
           <h3 class="card-h3">Présentation sur vos courriers (1 h)</h3>
           <p class="card-p">Nous faisons devant vous un dépôt, un visa, un renvoi et une recherche à partir de vrais exemples de courriers.</p>
         </div>
@@ -662,22 +739,22 @@
           <h2 class="h2" style="font-size:24px;">Voir E-Dossier sur vos propres dossiers.</h2>
           <p style="font-size:14px;color:var(--slate-600);margin:6px 0 0;">Laissez vos coordonnées ou ouvrez directement l’espace de démonstration des agents.</p>
 
-          <form id="demoForm" onsubmit="submitDemo(event)" class="form-grid">
+          <form id="demoForm" class="form-grid" data-contact-email="ged237@trigenys.com">
             <div class="field">
               <label for="f-nom">Nom et fonction *</label>
-              <input id="f-nom" required type="text" placeholder="Ex. Directeur des Affaires Financières" />
+              <input id="f-nom" name="name_role" required type="text" autocomplete="name" placeholder="Ex. Directeur des Affaires Financières" />
             </div>
             <div class="field">
               <label for="f-min">Ministère / Organisme *</label>
-              <input id="f-min" required type="text" placeholder="Ex. Ministère des Finances" />
+              <input id="f-min" name="organization" required type="text" autocomplete="organization" placeholder="Ex. Ministère des Finances" />
             </div>
             <div class="field">
               <label for="f-contact">Téléphone ou email pro *</label>
-              <input id="f-contact" required type="text" placeholder="prenom.nom@ministere.cm" />
+              <input id="f-contact" name="contact" required type="text" autocomplete="email" inputmode="email" placeholder="prenom.nom@ministere.cm" />
             </div>
             <div class="field">
               <label for="f-dir">Direction pour l’essai (facultatif)</label>
-              <input id="f-dir" type="text" placeholder="Ex. DAF, DRH, Courrier central" />
+              <input id="f-dir" name="target_unit" type="text" placeholder="Ex. DAF, DRH, Courrier central" />
             </div>
             <div style="position:absolute;left:-9999px;" aria-hidden="true">
               <label for="f-website">Site web</label>
@@ -687,16 +764,24 @@
               <button id="demoSubmitBtn" type="submit" class="btn-primary">Envoyer la demande</button>
               <a href="/edossier/" class="btn-secondary">Tester l’espace agents</a>
             </div>
-            <div id="formSentOk" class="form-full hidden" role="status" style="padding:14px;border-radius:14px;background:#ecfdf5;border:1px solid rgba(0,122,94,0.28);font-size:13px;color:#065f46;font-weight:700;">
-              Votre demande a bien été envoyée à ged237@trigenys.com. Notre équipe vous recontactera rapidement.
-            </div>
-            <div id="formResult" class="form-full hidden" style="padding:14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;font-size:13px;color:#92400e;">
-              <p style="margin:0 0 8px;"><strong>L’envoi automatique n’est pas disponible sur ce poste.</strong> Ouvrez votre messagerie ou copiez le message ci-dessous pour l’envoyer à <a href="mailto:ged237@trigenys.com" style="color:#0055A4;font-weight:800;text-decoration:underline;">ged237@trigenys.com</a> :</p>
-              <pre id="formSummary" style="margin:0 0 10px;white-space:pre-wrap;font-family:inherit;background:#fff;padding:10px;border-radius:10px;border:1px solid #d1fae5;color:#0f172a;font-size:12px;"></pre>
-              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-                <a id="mailtoLink" href="#" class="btn-primary" style="padding:8px 14px;font-size:11px;">Ouvrir dans la messagerie</a>
-                <button type="button" onclick="copyDemoSummary()" class="btn-secondary" style="padding:8px 14px;font-size:11px;">Copier le texte</button>
-                <span id="copyConfirm" class="hidden" style="font-size:12px;font-weight:700;color:#007A5E;">Copié.</span>
+            <p class="form-full privacy-note">
+              Vos coordonnées servent uniquement à vous recontacter pour organiser la démo. Responsable : Trigenys, éditeur d’E-Dossier. Aucun autre usage, aucune cession. Conservation : le temps de traiter la demande, 12 mois au plus. Accès, rectification, suppression : <a href="mailto:ged237@trigenys.com">ged237@trigenys.com</a> (loi n° 2024-017 du Cameroun). <a href="#confidentialite">En savoir plus</a>
+            </p>
+            <div id="formFeedback" class="form-full" aria-live="polite">
+              <div id="formSentOk" class="hidden" style="padding:14px;border-radius:14px;background:#ecfdf5;border:1px solid rgba(0,122,94,0.28);font-size:13px;color:#065f46;font-weight:700;">
+                Votre demande a bien été envoyée. Notre équipe vous recontactera rapidement.
+              </div>
+              <div id="formInvalid" class="hidden" style="padding:14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;font-size:13px;color:#991b1b;font-weight:700;">
+                <span id="contactError">Vérifiez les champs marqués * : indiquez un nom, un organisme et une adresse email ou un numéro de téléphone.</span>
+              </div>
+              <div id="formResult" class="hidden" style="padding:14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;font-size:13px;color:#92400e;">
+                <p style="margin:0 0 8px;"><strong>L’envoi n’a pas abouti.</strong> Écrivez-nous directement à <a href="mailto:ged237@trigenys.com" style="color:#0055A4;font-weight:800;text-decoration:underline;">ged237@trigenys.com</a> : ouvrez votre messagerie ou copiez le message ci-dessous.</p>
+                <pre id="formSummary" style="margin:0 0 10px;white-space:pre-wrap;font-family:inherit;background:#fff;padding:10px;border-radius:10px;border:1px solid #d1fae5;color:#0f172a;font-size:12px;"></pre>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                  <a id="mailtoLink" href="mailto:ged237@trigenys.com" class="btn-primary" style="padding:8px 14px;font-size:12px;">Ouvrir dans la messagerie</a>
+                  <button type="button" data-copy-summary class="btn-secondary" style="padding:8px 14px;font-size:12px;">Copier le texte</button>
+                  <span id="copyConfirm" class="hidden" style="font-size:12px;font-weight:700;color:#065f46;">Copié.</span>
+                </div>
               </div>
             </div>
           </form>
@@ -708,29 +793,69 @@
             <h3 style="font-size:18px;font-weight:900;margin:14px 0 8px;">À soumettre au Secrétaire Général ou au Ministre ?</h3>
             <p class="card-p">Imprimez la note de synthèse d’une page (format A4) prête à joindre au dossier de décision : avantages, garanties et proposition d’essai sur une direction.</p>
           </div>
-          <button type="button" onclick="openPdfModal(this)" class="btn-green">Voir et imprimer la note (A4)</button>
+          <button type="button" data-open-note class="btn-green">Voir et imprimer la note (A4)</button>
         </div>
       </div>
     </div>
   </section>
 
+  <section id="informations" class="section no-print" style="padding-top:16px;">
+    <div class="container legal-grid">
+      <div id="confidentialite" class="legal-card">
+        <h2>Confidentialité</h2>
+        <dl>
+          <dt>Responsable</dt>
+          <dd>Trigenys, éditeur d’E-Dossier.</dd>
+          <dt>Données demandées</dt>
+          <dd>Nom et fonction, organisme, téléphone ou email, direction envisagée (facultatif).</dd>
+          <dt>Pourquoi</dt>
+          <dd>Uniquement pour vous recontacter et organiser la démo. Aucun autre usage, aucune cession à des tiers.</dd>
+          <dt>Combien de temps</dt>
+          <dd>Le temps de traiter la demande, 12 mois au plus.</dd>
+          <dt>Vos droits</dt>
+          <dd>Accès, rectification et suppression en écrivant à <a href="mailto:ged237@trigenys.com">ged237@trigenys.com</a>, conformément à la loi n° 2024-017 du Cameroun relative à la protection des données à caractère personnel.</dd>
+          <dt>Cookies</dt>
+          <dd>Cette page ne dépose aucun cookie et n’utilise aucun traceur.</dd>
+        </dl>
+      </div>
+      <div id="mentions-legales" class="legal-card">
+        <h2>Mentions légales</h2>
+        <dl>
+          <dt>Éditeur</dt>
+          <dd>Trigenys, éditeur de la solution E-Dossier.</dd>
+          <dt>Contact</dt>
+          <dd><a href="mailto:ged237@trigenys.com">ged237@trigenys.com</a></dd>
+          <dt>Hébergement</dt>
+          <dd>En installation sur site : serveurs de votre administration.</dd>
+          <dt>Cookies et traceurs</dt>
+          <dd>Aucun cookie ni traceur sur cette page.</dd>
+          <dt>Statut du site</dt>
+          <dd>Site d’un éditeur privé, sans lien officiel avec l’État. Les écrans présentés sont des exemples fictifs.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+  </main>
+
   <footer class="footer no-print">
     <div class="container footer-inner">
       <div style="display:flex;align-items:center;gap:10px;">
         <span class="flag-chip" aria-hidden="true"><span class="g"></span><span class="r">★</span><span class="y"></span></span>
-        <span><strong style="font-style:italic;text-transform:uppercase;color:var(--slate-800);">E-Dossier</strong> · Modernisation des administrations publiques du Cameroun</span>
+        <span><strong style="font-style:italic;text-transform:uppercase;color:var(--slate-800);">E-Dossier</strong> · Solution éditée par Trigenys pour les administrations publiques du Cameroun</span>
       </div>
       <div style="display:flex;gap:20px;font-weight:700;flex-wrap:wrap;">
-        <a href="/edossier/" style="color:var(--rdpc-blue);">Espace agents (/edossier/)</a>
+        <a href="/edossier/" style="color:var(--brand-blue);">Espace agents</a>
         <a href="mailto:ged237@trigenys.com">ged237@trigenys.com</a>
         <a href="#demo">Demander une présentation</a>
+        <a href="#confidentialite">Confidentialité</a>
+        <a href="#mentions-legales">Mentions légales</a>
       </div>
     </div>
   </footer>
   <div class="tricolor-bar no-print"></div>
 
   <!-- Modale Note A4 imprimable -->
-  <div id="pdfModal" role="dialog" aria-modal="true" aria-labelledby="pdfTitle" class="modal-backdrop" onclick="if (event.target === this) closePdfModal()">
+  <div id="pdfModal" role="dialog" aria-modal="true" aria-labelledby="pdfTitle" class="modal-backdrop">
     <div class="modal-card">
       <div class="tricolor-bar" style="border-radius:999px;margin-bottom:18px;"></div>
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
@@ -738,17 +863,17 @@
           <span class="kicker green">Note de synthèse · 1 page A4</span>
           <h3 id="pdfTitle" style="font-size:20px;font-weight:900;margin:4px 0 0;">E-Dossier — Suivi des courriers et archives du ministère</h3>
         </div>
-        <button id="pdfCloseBtn" type="button" onclick="closePdfModal()" aria-label="Fermer l'aperçu" class="btn-secondary no-print" style="padding:6px 12px;border-radius:999px;">✕</button>
+        <button id="pdfCloseBtn" type="button" data-close-note aria-label="Fermer l'aperçu" class="btn-secondary no-print" style="padding:6px 12px;border-radius:999px;">✕</button>
       </div>
 
       <div style="margin:18px 0;padding:18px;border-radius:16px;background:var(--slate-50);border:1px solid var(--slate-200);font-size:13px;color:var(--slate-700);">
-        <p style="margin-top:0;"><strong>Objet :</strong> Accélérer le traitement des dossiers, éviter les pertes de pièces et garder une trace claire des visas, tout en conservant 100 % des archives au Cameroun, au ministère.</p>
+        <p style="margin-top:0;"><strong>Objet :</strong> Accélérer le traitement des dossiers, éviter les pertes de pièces et garder une trace claire des visas, avec des archives conservées au ministère en installation sur site.</p>
         <div class="grid-2" style="margin-top:12px;gap:12px;">
           <div style="padding:12px;border-radius:12px;background:#fff;border:1px solid var(--slate-100);">
-            <strong style="color:var(--rdpc-blue);display:block;margin-bottom:6px;">4 gains quotidiens</strong>
+            <strong style="color:var(--brand-blue);display:block;margin-bottom:6px;">4 gains quotidiens</strong>
             <ul style="margin:0;padding-left:18px;color:var(--slate-600);">
               <li>Suivi clair de chaque visa et renvoi</li>
-              <li>Recherche en 2 s (même sur les scans)</li>
+              <li>Recherche en quelques secondes, même sur les scans</li>
               <li>Rangement des Word, Excel et PDF en vrac</li>
               <li>Registre d’audit exportable pour Excel</li>
             </ul>
@@ -756,159 +881,21 @@
           <div style="padding:12px;border-radius:12px;background:#fff;border:1px solid var(--slate-100);">
             <strong style="color:var(--cam-green);display:block;margin-bottom:6px;">4 garanties</strong>
             <ul style="margin:0;padding-left:18px;color:var(--slate-600);">
-              <li>Installé au ministère (marche sans Internet)</li>
+              <li>Sur site : sur le réseau du ministère, sans Internet</li>
               <li>Chaque direction ne voit que ses dossiers</li>
               <li>Fonctionne sur les PC déjà en place</li>
-              <li>Sauvegardes et reprise testées</li>
+              <li>Sauvegarde et procédure de remise en route</li>
             </ul>
           </div>
         </div>
-        <p style="margin-bottom:0;margin-top:12px;"><strong>Proposition :</strong> Essai sur une seule direction (DAF ou DRH) pendant 2 à 4 semaines avant toute décision de généralisation.<br /><strong>Contact :</strong> ged237@trigenys.com</p>
+        <p style="margin-bottom:0;margin-top:12px;"><strong>Proposition :</strong> Essai sur une seule direction (DAF ou DRH) pendant 2 à 4 semaines avant toute décision de généralisation.<br /><strong>Contact :</strong> ged237@trigenys.com · Solution éditée par Trigenys</p>
       </div>
 
       <div class="no-print" style="display:flex;justify-content:flex-end;gap:10px;">
-        <button type="button" onclick="closePdfModal()" class="btn-secondary">Fermer</button>
-        <button id="pdfPrintBtn" type="button" onclick="window.print()" class="btn-primary">Imprimer / Enregistrer en PDF</button>
+        <button type="button" data-close-note class="btn-secondary">Fermer</button>
+        <button id="pdfPrintBtn" type="button" data-print class="btn-primary">Imprimer / Enregistrer en PDF</button>
       </div>
     </div>
   </div>
-
-  <script>
-    var lastPdfTrigger = null;
-
-    function selectRole(role) {
-      var btns = document.querySelectorAll('.role-btn');
-      for (var i = 0; i < btns.length; i++) {
-        var active = btns[i].getAttribute('data-role-btn') === role;
-        btns[i].className = active ? 'role-btn active' : 'role-btn';
-      }
-      var cards = document.querySelectorAll('[data-role-card]');
-      for (var j = 0; j < cards.length; j++) {
-        var match = role === 'all' || cards[j].getAttribute('data-role-card') === role;
-        cards[j].style.opacity = match ? '1' : '0.32';
-        cards[j].style.transform = match && role !== 'all' ? 'scale(1.02)' : 'scale(1)';
-      }
-    }
-
-    function submitDemo(e) {
-      e.preventDefault();
-      var nom = (document.getElementById('f-nom').value || '').trim();
-      var min = (document.getElementById('f-min').value || '').trim();
-      var contact = (document.getElementById('f-contact').value || '').trim();
-      var dir = (document.getElementById('f-dir').value || '').trim();
-      var website = (document.getElementById('f-website').value || '').trim();
-      var btn = document.getElementById('demoSubmitBtn');
-      var okBox = document.getElementById('formSentOk');
-      var fallbackBox = document.getElementById('formResult');
-
-      okBox.className = 'form-full hidden';
-      fallbackBox.className = 'form-full hidden';
-      btn.disabled = true;
-      btn.textContent = 'Envoi en cours...';
-
-      fetch('/api/v1/public/demo-requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name_role: nom,
-          organization: min,
-          contact: contact,
-          target_unit: dir || null,
-          website: website || null
-        })
-      })
-        .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
-        .then(function (data) {
-          okBox.textContent = (data && data.message) || 'Votre demande a bien été envoyée à ged237@trigenys.com.';
-          okBox.className = 'form-full';
-          document.getElementById('demoForm').reset();
-        })
-        .catch(function () {
-          var summary =
-            'Demande de présentation E-Dossier\n' +
-            '- Nom et fonction : ' + nom + '\n' +
-            '- Ministère / Organisme : ' + min + '\n' +
-            '- Contact : ' + contact + '\n' +
-            '- Direction envisagée : ' + (dir || 'Non précisée');
-          var subject = encodeURIComponent('Demande de présentation E-Dossier — ' + min);
-          var body = encodeURIComponent(summary);
-          var mailtoHref = 'mailto:ged237@trigenys.com?subject=' + subject + '&body=' + body;
-          document.getElementById('formSummary').textContent = summary;
-          document.getElementById('mailtoLink').setAttribute('href', mailtoHref);
-          fallbackBox.className = 'form-full';
-          document.getElementById('copyConfirm').className = 'hidden';
-        })
-        .finally(function () {
-          btn.disabled = false;
-          btn.textContent = 'Envoyer la demande';
-        });
-    }
-
-    function copyDemoSummary() {
-      var text = document.getElementById('formSummary').textContent || '';
-      var done = function () {
-        document.getElementById('copyConfirm').className = '';
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
-      } else {
-        fallbackCopy(text, done);
-      }
-    }
-
-    function fallbackCopy(text, cb) {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); if (cb) cb(); } catch (err) {}
-      document.body.removeChild(ta);
-    }
-
-    function openPdfModal(trigger) {
-      lastPdfTrigger = trigger || document.activeElement;
-      var m = document.getElementById('pdfModal');
-      if (!m) return;
-      m.className = 'modal-backdrop open';
-      var closeBtn = document.getElementById('pdfCloseBtn');
-      if (closeBtn) closeBtn.focus();
-    }
-
-    function closePdfModal() {
-      var m = document.getElementById('pdfModal');
-      if (!m || m.className.indexOf('open') === -1) return;
-      m.className = 'modal-backdrop';
-      if (lastPdfTrigger && typeof lastPdfTrigger.focus === 'function') {
-        lastPdfTrigger.focus();
-      }
-    }
-
-    document.addEventListener('keydown', function (e) {
-      var m = document.getElementById('pdfModal');
-      if (!m || m.className.indexOf('open') === -1) return;
-      if (e.key === 'Escape') {
-        closePdfModal();
-        return;
-      }
-      if (e.key === 'Tab') {
-        var first = document.getElementById('pdfCloseBtn');
-        var last = document.getElementById('pdfPrintBtn');
-        if (!first || !last) return;
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    });
-  </script>
 </body>
 </html>
