@@ -19,6 +19,7 @@ import {
 import { getExt, sanitizeFolderPath, sanitizeFolderSegment, sanitizeName, stripExtension } from './paths';
 import { yearInfoForFile, type YearSource } from './filenameYear';
 import { folderPathFor, type LocalArrangementStrategy } from './strategies';
+import { isSystemFile } from './systemFiles';
 import {
   MAX_TAXONOMY_CANDIDATES_SHOWN,
   TAXONOMY_AMBIGUITY_SCORE_MARGIN,
@@ -462,6 +463,7 @@ export const arrangeFiles = (
   const arranged: ArrangedFile[] = [];
 
   for (const file of files) {
+    if (isSystemFile(file.name)) continue;
     if (strategy === 'by_business_rules') {
       const r = classifyByBusinessRulesFlow(file, rules, classificationLexicon);
       arranged.push({
