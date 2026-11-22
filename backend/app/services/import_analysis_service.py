@@ -4,17 +4,13 @@ import uuid
 from dataclasses import replace
 
 from fastapi import UploadFile
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.classification_reasons import (
     DUPLICATE_IN_IMPORT_MESSAGE,
-    DUPLICATE_IN_TENANT_MESSAGE,
     UNSUPPORTED_IMPORT_FORMAT_MESSAGE,
 )
 from app.core.errors.domain import FileTooLargeError
-from app.models.document import Document
-from app.models.document_version import DocumentVersion
 from app.models.import_job import ImportJob
 from app.models.import_job_item import ImportJobItem
 from app.services.classification_rule_engine import (
@@ -22,6 +18,7 @@ from app.services.classification_rule_engine import (
     ClassificationResolution,
     ClassificationRuleEngine,
 )
+from app.services.import_duplicates import tenant_duplicate_reason
 from app.services.ingestion import SUPPORTED_EXTENSIONS
 from app.services.space_path_builder import SpacePathBuilder
 from app.services.storage.factory import get_storage_service
@@ -112,11 +109,12 @@ class ImportAnalysisService:
                     file.filename = original_upload_name
                     await file.seek(0)
 
-                if await self._is_duplicate(
-                    checksum=item.checksum_sha256, tenant_id=job.tenant_id
-                ):
+                duplicate_reason = await tenant_duplicate_reason(
+                    self.db, checksum=item.checksum_sha256, tenant_id=job.tenant_id
+                )
+                if duplicate_reason:
                     item.status = "duplicate"
-                    item.error_message = DUPLICATE_IN_TENANT_MESSAGE
+                    item.error_message = duplicate_reason
                     if item.staging_file_path:
                         self.storage_service.delete_file(item.staging_file_path)
                     job.duplicate_files += 1
@@ -193,21 +191,6 @@ class ImportAnalysisService:
         size = file.file.tell()
         await file.seek(0)
         return int(size or 0)
-
-    async def _is_duplicate(self, *, checksum: str | None, tenant_id) -> bool:
-        if not checksum:
-            return False
-        result = await self.db.execute(
-            select(DocumentVersion.id)
-            .join(Document, Document.id == DocumentVersion.document_id)
-            .where(
-                DocumentVersion.checksum_sha256 == checksum,
-                Document.tenant_id == tenant_id,
-                Document.deleted_at.is_(None),
-            )
-            .limit(1)
-        )
-        return result.scalar_one_or_none() is not None
 
     async def _apply_forced_year(
         self,
