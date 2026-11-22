@@ -1,6 +1,6 @@
 # Mise à jour annoncée, appliquée sans perte — note d'instruction
 
-2026-11-22 · demande du PO · statut PROPOSÉ · code lu sur `origin/main` (526e0ef2) et `origin/release/v1.0.0` (04451acd) · preuves : `Vérifié` (lu dans le code), `Documenté` (source externe du 22/11), `Déduit`, `Proposé`.
+2026-11-22 · demande du PO · statut DÉCIDÉ (décisions du PO du 22/11 au § 7) · code lu sur `origin/main` (526e0ef2) et `origin/release/v1.0.0` (04451acd) · preuves : `Vérifié` (lu dans le code), `Documenté` (source externe du 22/11), `Déduit`, `Proposé`.
 
 ## 1. Le besoin
 
@@ -77,7 +77,22 @@ Non, il n'y en a pas d'utile. Le seul petit morceau serait l'avis « nouvelle ve
 
 Sans toucher la release : L0, une mesure de Q. Si elle confirme le rechargement, une phrase d'exploitation suffit pour la V1.0 : prévenir les utilisateurs et mettre à jour hors des heures de service. C'est du texte, à décider par O.
 
-## 7. Questions pour le PO
+## 7. Questions pour le PO et décisions
+
+### Décisions du PO du 22/11
+
+Le PO a répondu « oui à tout » aux six propositions ci-dessous. L'orchestrateur a transmis la réponse.
+
+1. **Décompte** : 10 minutes, réglables, avec un rappel à 1 minute.
+2. **Report** : un utilisateur ne retarde pas la mise à jour du serveur. Il peut seulement repousser le rechargement de sa propre page, jusqu'à la fin de son activité.
+3. **Qui annonce** : l'annonce part du script de mise à jour. Un super-administrateur peut la poser ou l'annuler dans l'application. L'administrateur de l'organisme n'a **pas** ce droit : la note ne le proposait pas. **Point à rouvrir** si un client le demande.
+4. **Envois** : les nouveaux envois sont bloqués pendant la dernière minute. Le serveur attend 60 secondes. Le fichier est gardé, avec un bouton « Renvoyer ». Un très gros envoi lancé juste avant la fin devra être renvoyé.
+5. **Coupure** : elle est courte et annoncée, et l'écran garde la saisie. Pas de mise à jour sans coupure.
+6. **Ordre** : en V1.1, l'installation sur site quitte d'abord le serveur de développement (écart E4), puis viennent les lots.
+
+**Calendrier** : rien en V1.0. L0 (mesure par Q) se fait après le tag du 24/11. L'ordonnancement V1.1 est dans `ordonnancement-v11-maj-annoncee.md`.
+
+### Questions posées
 
 1. Aujourd'hui rien n'annonce une mise à jour. Un décompte trop court ne laisse pas le temps d'enregistrer ; trop long, il fait attendre l'installateur. Je propose 10 minutes, réglables, avec un rappel à 1 minute. Cette durée te convient-elle ?
 2. Le serveur redémarre pour tout le monde à la même heure : un utilisateur seul ne peut pas retarder la mise à jour. Je propose qu'il puisse seulement repousser le rechargement de sa propre page, jusqu'à la fin de son activité. Est-ce suffisant ?
@@ -90,7 +105,7 @@ Sans toucher la release : L0, une mesure de Q. Si elle confirme le rechargement,
 
 - Rien n'a été exécuté : le rechargement par Vite, la durée de coupure, la perte d'une tâche OCR et la reprise de nginx après recréation de l'API sont à mesurer en L0.
 - L'option d'attente d'uvicorn (`--timeout-graceful-shutdown`) n'est pas vérifiée pour la version installée (0.27.1).
-- `feat/ws-auth-subprotocol` n'est pas sur `origin` ; #530 n'a pas été relue.
+- `feat/ws-auth-subprotocol` n'était pas sur `origin` à la rédaction ; #530 n'a pas été relue. Mise à jour du 22/11 au soir : la branche est publiée (#556), voir l'ordonnancement.
 - Les formulaires à brancher en L1 ne sont pas inventoriés : 2 des 5 h-s sont une estimation.
 - La page publique de `vite-plugin-pwa` ne répondait pas ; sa source a été lue dans le dépôt de la documentation.
 

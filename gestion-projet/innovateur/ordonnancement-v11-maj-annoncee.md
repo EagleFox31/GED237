@@ -1,0 +1,44 @@
+# Ordonnancement V1.1 — mise à jour annoncée et WebSocket
+
+2026-11-22 · suite des décisions du PO du 22/11 (`maj-annoncee-sans-perte.md`, § 7) · état des PR relevé sur GitHub le 22/11 au soir · chiffrage en heures de session (h-s).
+
+## 1. Ce qui conditionne l'ordre
+
+- **Les lots L0 à L4 n'ont pas besoin de la WebSocket.** L'annonce est lue par interrogation périodique (60 s), comme la cloche. Seul L5 dépend de #530 et de la PR WebSocket de B. La WebSocket n'est donc pas sur le chemin critique.
+- **E4 passe en premier** (décision 6 du PO). Sans le build statique, le serveur de développement recharge les pages et L3 ne tient pas sa promesse.
+- **Les trois PR WebSocket se fusionnent dans une même fenêtre** (`Vérifié` dans le code de #556) :
+  - #556 (B, serveur) refuse toute connexion qui porte encore `?token=` (`token_from_subprotocols`) ;
+  - fusionnée seule, elle couperait la socket des écrans actuels de `main` ;
+  - #554 (F, client) est empilée sur #530.
+  - Ordre : #530, puis #554 re-ciblée sur `main` avant la fusion, puis #556 juste après.
+  - Toutes sont en brouillon et `MERGEABLE` (#530 : `UNKNOWN` au relevé).
+- **Une seule API sur site** : uvicorn tourne en un seul processus (`docker-compose.yml:123`). Le gestionnaire de connexions en mémoire suffit donc pour diffuser l'annonce en L5. Avec plusieurs workers, il faudrait un relais Redis, hors périmètre.
+
+## 2. Ordonnancement
+
+Créneaux : une charge à la fois par session (F, B, Q).
+
+| Vague | F | B | Q | Condition d'entrée |
+|---|---|---|---|---|
+| 0 — après le tag du 24/11 | E4 : build statique sur site (≈ 3) | L2 : API d'annonce (2) | L0 : mesure de l'existant (1) | Tag posé |
+| 1 | L1 : registre d'activité, `beforeunload` (5) | L4 côté B : arrêt propre, `ops/update.sh`, sans `--reload` sur site (3) | Relecture de E4 et de L2 | E4 fusionné pour F ; L2 fusionné pour B |
+| 2 | L3 : fenêtre, décompte, rechargement différé (4) | Fusion WebSocket : #530 → #554 → #556 (aucune charge nouvelle) | L4 côté Q : essai à blanc, rejeu de L0 sur le build statique (1) | L1 et L2 pour L3 ; E4 et L4-B pour Q |
+| 3 | L5 côté F (0,5) | L5 : diffusion de l'annonce sur la socket (1) | Contrôle final : rejeu de L0 avec la socket | L3 et les trois PR WebSocket fusionnés |
+
+- **Chemin critique : F**, avec E4 + L1 + L3 + L5 = 12,5 h-s. B (6 h-s) et Q (2 h-s, plus les relectures) ont de la marge.
+- **Fenêtre de fusion WebSocket** : n'importe quand avant la vague 3. La placer en vague 2 laisse une vague de recul avant L5.
+
+## 3. Points pour O
+
+1. **#331 et #471** sont toujours ouvertes en brouillon :
+   - elles portent l'approche du ticket WebSocket à usage unique, que la décision du PO (sous-protocole `ged.bearer`) remplace ;
+   - #331 touche aussi `useNotifications.ts`, comme #530, ce qui risque un conflit ;
+   - elle touche `workflow_service.py`, en conflit avec le correctif de B déjà signalé dans le report.
+   Je propose de les fermer, en gardant de #331 les seules notifications de bureau, à reprendre en PR séparée après la vague 3. Est-ce que tu valides ?
+2. **#169** (passe post-rc1 L6) ne contient pas seulement un test e2e de la socket. Elle ajoute aussi un service temps réel (`services/notifications/realtime.py`) et modifie `notifications.py`, comme #556. Je propose qu'elle passe après la vague 3, rebasée sur le sous-protocole, ou qu'elle soit fermée si L5 couvre son besoin. Q et B confirment lequel.
+3. **Point à rouvrir** : l'administrateur de l'organisme ne peut pas poser l'annonce (décision 3). Ce point est à rouvrir si un client le demande. Aucun lot ne le prévoit.
+
+## 4. Non vérifié
+
+- La couverture de test de #556 et #554 n'a pas été relue : la relecture est à faire avant la vague 2.
+- Le chiffrage de E4 (≈ 3 h-s) n'est pas détaillé. Il comprend la cible `production` du `frontend/Dockerfile`, le compose sur site, `Cache-Control` sur `index.html` et la mise à jour du guide d'installation.
