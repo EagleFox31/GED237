@@ -28,7 +28,7 @@ function landingAtRoot(): Plugin {
     res: { statusCode: number; setHeader: (k: string, v: string) => void; end: (b: Buffer) => void },
     next: () => void
   ) => {
-    const pathname = (req.url || '').split('?')[0];
+    const pathname = (req.url ?? '').split('?')[0] ?? '';
     const entry = Object.prototype.hasOwnProperty.call(LANDING_ROOT_FILES, pathname)
       ? LANDING_ROOT_FILES[pathname]
       : undefined;
