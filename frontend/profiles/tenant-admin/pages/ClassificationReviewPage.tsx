@@ -448,9 +448,9 @@ const ClassificationReviewPage: React.FC = () => {
 
               {!selectedReview.document_id ? (
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                  <p className="text-sm font-bold text-slate-800">Fichier encore en staging</p>
+                  <p className="text-sm font-bold text-slate-800">Fichier en attente de classement</p>
                   <p className="text-xs text-slate-500 mt-1">
-                    Le document définitif sera créé après arbitrage humain.
+                    Le document sera créé une fois le fichier classé.
                   </p>
                   {selectedImportItem?.source_relative_path && (
                     <p className="text-xs text-slate-500 mt-2 break-all">

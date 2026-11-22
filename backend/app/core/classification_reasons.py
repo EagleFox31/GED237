@@ -28,6 +28,9 @@ NO_VALID_SPACE_MESSAGE = (
 )
 UNSUPPORTED_IMPORT_FORMAT_MESSAGE = "Format non pris en charge par l'import de masse."
 DUPLICATE_IN_TENANT_MESSAGE = "Un fichier identique existe déjà dans l'organisation."
+DUPLICATE_PENDING_REVIEW_MESSAGE = (
+    "Un fichier identique est déjà en attente de vérification."
+)
 DUPLICATE_IN_IMPORT_MESSAGE = (
     "Ce fichier est présent plusieurs fois dans le même import."
 )
