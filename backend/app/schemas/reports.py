@@ -177,4 +177,8 @@ class ReportsServiceActivityResponse(BaseModel):
     total_services: int = 0
     overloaded_services: int = 0
     services_with_reviews: int = 0
+    # Counted once over every listed unit and its sub-units: a parent unit's
+    # row already includes its sub-units, so adding the rows counts twice.
+    documents_in_progress_total: int = 0
+    estimated_delays_total: int = 0
     availability: dict[str, bool] = Field(default_factory=dict)

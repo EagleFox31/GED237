@@ -11,7 +11,7 @@ from app.models.import_job import ImportJob
 from app.models.import_job_item import ImportJobItem
 from app.models.local_organize_event import LocalOrganizeEvent
 from app.models.org_unit import OrgUnit
-from app.services.reports_scope import unit_subtree_ids
+from app.services.reports_scope import unit_subtree_ids, units_subtree_ids
 from app.models.workflow import WorkflowStep
 from app.schemas.reports import (
     ReportsDocumentActivityAvailability,
@@ -37,10 +37,23 @@ from app.schemas.reports import (
 )
 from app.models.user import User
 
+IN_PROGRESS_STATUSES = ("draft", "in_review", "returned")
+OPEN_STEP_STATUSES = ("current", "pending", "pending_assignment")
+# One delay rule for every tab: an open step older than this many days.
+DELAY_THRESHOLD_DAYS = 5
+
 
 class ReportsService:
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    @staticmethod
+    def _delayed_step_filters() -> list:
+        return [
+            WorkflowStep.status.in_(OPEN_STEP_STATUSES),
+            WorkflowStep.created_at
+            < datetime.utcnow() - timedelta(days=DELAY_THRESHOLD_DAYS),
+        ]
 
     async def get_evolution(
         self,
@@ -263,11 +276,7 @@ class ReportsService:
             [*workflow_filters, WorkflowStep.status == "completed"]
         )
         blocked_workflows_estimated = await self._count_distinct_workflow_documents(
-            [
-                *workflow_filters,
-                WorkflowStep.status.in_(("current", "pending", "pending_assignment")),
-                WorkflowStep.created_at < datetime.utcnow() - timedelta(days=5),
-            ]
+            [*workflow_filters, *self._delayed_step_filters()]
         )
 
         return ReportsWorkflowActivityResponse(
@@ -326,7 +335,7 @@ class ReportsService:
 
             documents_total = await self._count_documents(unit_filters)
             documents_in_progress = await self._count_documents(
-                [*unit_filters, Document.status.in_(("draft", "in_review", "returned"))]
+                [*unit_filters, Document.status.in_(IN_PROGRESS_STATUSES)]
             )
             documents_needing_review = await self._count_documents(
                 [*unit_filters, Document.classification_status == "needs_review"]
@@ -340,13 +349,7 @@ class ReportsService:
                 ]
             )
             estimated_delays = await self._count_distinct_workflow_documents(
-                [
-                    *workflow_filters,
-                    WorkflowStep.status.in_(
-                        ("current", "pending", "pending_assignment")
-                    ),
-                    WorkflowStep.created_at < datetime.utcnow() - timedelta(days=5),
-                ]
+                [*workflow_filters, *self._delayed_step_filters()]
             )
             average_workflow_days = await self._average_workflow_days(workflow_filters)
             active_users, inactive_users = await self._count_users_activity(
@@ -391,6 +394,27 @@ class ReportsService:
             reverse=True,
         )
 
+        # Each document once: the union of the listed units' subtrees.
+        scope_filters = [
+            *self._workflow_filters(
+                tenant_id=tenant_id,
+                org_unit_id=None,
+                recursive=False,
+                domain_id=domain_id,
+                activity_id=activity_id,
+                document_category_id=document_category_id,
+            ),
+            Document.org_unit_id.in_(
+                units_subtree_ids([unit.id for unit in base_org_units])
+            ),
+        ]
+        documents_in_progress_total = await self._count_documents(
+            [*scope_filters, Document.status.in_(IN_PROGRESS_STATUSES)]
+        )
+        estimated_delays_total = await self._count_distinct_workflow_documents(
+            [*scope_filters, *self._delayed_step_filters()]
+        )
+
         return ReportsServiceActivityResponse(
             services=services[:12],
             total_services=len(services),
@@ -404,6 +428,8 @@ class ReportsService:
             services_with_reviews=len(
                 [item for item in services if item.documents_needing_review > 0]
             ),
+            documents_in_progress_total=documents_in_progress_total,
+            estimated_delays_total=estimated_delays_total,
             availability={
                 "active_users": True,
                 "inactive_users": True,
