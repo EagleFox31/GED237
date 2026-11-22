@@ -1,11 +1,14 @@
+import hashlib
 import io
 import json
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.core.classification_reasons import DUPLICATE_PENDING_REVIEW_MESSAGE
 from app.core.config import settings
 from app.models.classification_activity import ClassificationActivity
 from app.models.document import Document
@@ -13,6 +16,9 @@ from app.models.document_version import DocumentVersion
 from app.models.classification_domain import ClassificationDomain
 from app.models.classification_review import ClassificationReview
 from app.models.classification_rule import ClassificationRule
+from app.models.import_job import ImportJob
+from app.services.import_duplicates import tenant_duplicate_reason
+from app.services.import_execution_service import ImportExecutionService
 
 
 @pytest.fixture
@@ -306,3 +312,142 @@ async def test_import_job_commit_wrong_status_is_rejected(
 
     second_commit = await auth_client.post(f"/api/v1/imports/{job_id}/commit")
     assert second_commit.status_code == 409
+
+
+# REC-07: a file whose review is still open has no document yet; re-importing it
+# must not open a second review for the same content.
+async def _analyze(auth_client, db_seed, files: dict[str, bytes]) -> dict:
+    response = await auth_client.post(
+        "/api/v1/imports/analyze",
+        files=[
+            ("files", (name, io.BytesIO(content), "text/plain"))
+            for name, content in files.items()
+        ],
+        data={
+            "source_scope": "service",
+            "default_document_category_id": str(db_seed["category_id"]),
+            "processing_mode": "archive",
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _item(job: dict, filename: str) -> dict:
+    return next(i for i in job["items"] if i["original_filename"] == filename)
+
+
+async def _open_reviews(db_session: AsyncSession) -> list[ClassificationReview]:
+    db_session.expire_all()
+    result = await db_session.execute(
+        select(ClassificationReview).where(ClassificationReview.review_status == "open")
+    )
+    return list(result.scalars().all())
+
+
+async def _commit_file_waiting_for_review(auth_client, db_seed) -> None:
+    job = await _analyze(auth_client, db_seed, {"inconnu.txt": b"waiting"})
+    assert _item(job, "inconnu.txt")["status"] == "pending"
+    commit = await auth_client.post(f"/api/v1/imports/{job['id']}/commit")
+    assert commit.status_code == 200, commit.text
+    assert commit.json()["pending_review_items"] == 1
+
+
+@pytest.mark.asyncio
+async def test_reanalyze_file_waiting_for_review_is_duplicate(
+    auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
+):
+    await _seed_classification(db_session, db_seed)
+    await _commit_file_waiting_for_review(auth_client, db_seed)
+
+    again = await _analyze(auth_client, db_seed, {"inconnu-copie.txt": b"waiting"})
+
+    item = _item(again, "inconnu-copie.txt")
+    assert item["status"] == "duplicate"
+    assert "déjà en attente de vérification" in item["error_message"]
+    assert again["duplicate_files"] == 1
+
+
+@pytest.mark.asyncio
+async def test_reimport_with_a_ready_file_opens_no_second_review(
+    auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
+):
+    await _seed_classification(db_session, db_seed)
+    await _commit_file_waiting_for_review(auth_client, db_seed)
+
+    job = await _analyze(
+        auth_client,
+        db_seed,
+        {"inconnu.txt": b"waiting", "reparation_nouveau.txt": b"fresh"},
+    )
+    assert _item(job, "reparation_nouveau.txt")["status"] == "classified"
+    commit = await auth_client.post(f"/api/v1/imports/{job['id']}/commit")
+    assert commit.status_code == 200, commit.text
+
+    assert commit.json()["imported_documents"] == 1
+    assert commit.json()["pending_review_items"] == 0
+    assert len(await _open_reviews(db_session)) == 1
+
+
+@pytest.mark.asyncio
+async def test_reimport_after_cancelled_review_is_reviewable_again(
+    auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
+):
+    await _seed_classification(db_session, db_seed)
+    await _commit_file_waiting_for_review(auth_client, db_seed)
+    (review,) = await _open_reviews(db_session)
+    review.review_status = "cancelled"
+    await db_session.commit()
+
+    again = await _analyze(auth_client, db_seed, {"inconnu.txt": b"waiting"})
+
+    assert _item(again, "inconnu.txt")["status"] == "pending"
+    assert again["duplicate_files"] == 0
+
+
+@pytest.mark.asyncio
+async def test_replayed_commit_keeps_the_item_in_review_not_duplicate(
+    auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
+):
+    """The item's own open review must not make it a duplicate of itself."""
+    await _seed_classification(db_session, db_seed)
+    job = await _analyze(auth_client, db_seed, {"inconnu.txt": b"waiting"})
+    commit = await auth_client.post(f"/api/v1/imports/{job['id']}/commit")
+    assert commit.status_code == 200, commit.text
+
+    db_session.expire_all()
+    loaded = (
+        await db_session.execute(
+            select(ImportJob)
+            .where(ImportJob.id == UUID(job["id"]))
+            .options(selectinload(ImportJob.items))
+        )
+    ).scalar_one()
+    summary = await ImportExecutionService(db_session).commit(job=loaded)
+    await db_session.commit()
+
+    (item,) = loaded.items
+    assert item.status == "pending"
+    assert summary.pending_review_items == 1
+    assert loaded.duplicate_files == 0
+    assert len(await _open_reviews(db_session)) == 1
+
+
+@pytest.mark.asyncio
+async def test_file_waiting_for_review_elsewhere_is_no_duplicate_in_another_tenant(
+    auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
+):
+    await _seed_classification(db_session, db_seed)
+    await _commit_file_waiting_for_review(auth_client, db_seed)
+    checksum = hashlib.sha256(b"waiting").hexdigest()
+
+    assert (
+        await tenant_duplicate_reason(
+            db_session, checksum=checksum, tenant_id=db_seed["tenant_id"]
+        )
+        == DUPLICATE_PENDING_REVIEW_MESSAGE
+    )
+    assert (
+        await tenant_duplicate_reason(db_session, checksum=checksum, tenant_id=uuid4())
+        is None
+    )
