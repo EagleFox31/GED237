@@ -93,7 +93,7 @@ Correspondance avec la liste de DEC-002 (AUTH-01/02/03, RED-01, VAL-01, ADM-01, 
 ### P6 — Revue manuelle d'un document non classé
 
 - **Rôle** : `manager@minfi` ou `admin@minfi` (rôle autorisé sur `/needs-review` : `À vérifier`).
-- **Étapes** : 1) `/needs-review` : les documents « sans règle » de P2 sont listés avec la raison ; 2) ouvrir un document ; 3) choisir manuellement service/domaine/activité/année ; 4) « Résoudre » (`POST /documents/{id}/resolve-review`, `Vérifié`) ; 5) le document quitte la liste ; 6) `/spaces` : il apparaît à la destination choisie ; 7) option : « Relancer le workflow » sur un second document après activation d'une règle (lien avec P3).
+- **Étapes** : 1) `/needs-review` : les documents « sans règle » de P2 sont listés avec la raison ; 2) ouvrir un document (révision du 22/11, REC-14, suppose #548 : pas d'aperçu tant que le fichier n'est pas classé ; l'écran affiche « Fichier en attente de classement » et « Le document sera créé une fois le fichier classé. ») ; 3) choisir manuellement service/domaine/activité/année ; 4) « Résoudre » (`POST /documents/{id}/resolve-review`, `Vérifié`) ; 5) le document quitte la liste ; 6) `/spaces` : il apparaît à la destination choisie ; 7) option : « Relancer le workflow » sur un second document après activation d'une règle (lien avec P3).
 - **Résultat observable** : compteur « à classer » décrémenté ; document visible dans l'espace cible ; entrée d'audit créée (prépare P7).
 - **UAT** : SC-ADM-07 (revue manuelle) ; critère CDC « ≥ 95 % classés » raconté comme « reste à classer visible et traitable ».
 - **Spec** : `needs-review.spec.ts` et `classification-reviews.spec.ts` → **réutiliser** après retrait des `skip` et vérification de l'absence de mock (`À vérifier`).
