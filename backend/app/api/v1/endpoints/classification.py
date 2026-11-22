@@ -380,6 +380,17 @@ def _rule_column_values(payload, **dump_kwargs) -> dict:
     return values
 
 
+def _same_rule_value(field: str, current, incoming) -> bool:
+    """An empty id list and null both mean "no restriction" (REC-11).
+
+    Rows created from the UI keep [] while the export writes null, so a plain
+    equality reported unchanged rules as updates on every re-import.
+    """
+    if field in _RULE_JSONB_ID_LISTS:
+        return (current or None) == (incoming or None)
+    return current == incoming
+
+
 def _classification_rule_query():
     return select(ClassificationRule).options(
         selectinload(ClassificationRule.document_category),
@@ -846,7 +857,10 @@ async def import_classification_rules(
             planned.append(("create", code, values))
             continue
         # A matched rule keeps its own code: the import never renames it.
-        if all(getattr(current, field) == value for field, value in values.items()):
+        if all(
+            _same_rule_value(field, getattr(current, field), value)
+            for field, value in values.items()
+        ):
             record(current.code, "skip", "identique")
         elif mode == "create_only":
             record(current.code, "skip", "existe déjà")
