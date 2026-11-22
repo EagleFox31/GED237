@@ -71,7 +71,16 @@ test.describe('REC-04 — Espaces, profil Manager', () => {
     const activities = await get<Named[]>('/classification-rules/activities');
     const daf = flatten(await get<Unit[]>('/spaces/tree')).find((u) => u.code === 'MINFI-DAF');
     expect(daf, 'MINFI-DAF dans l’arbre').toBeTruthy();
-    const docs = await get<Doc[]>(`/spaces/documents?org_unit_id=${daf!.id}&classification_status=classified&limit=500`);
+    // Lecture page par page : l'API plafonne `limit` à 200 (WORKSPACE_PAGE_MAX) et le jeu de démo peut en avoir plus.
+    const PAGE = 200;
+    const docs: Doc[] = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const batch = await get<Doc[]>(
+        `/spaces/documents?org_unit_id=${daf!.id}&classification_status=classified&limit=${PAGE}&offset=${offset}`,
+      );
+      docs.push(...batch);
+      if (batch.length < PAGE || offset >= 50 * PAGE) break; // borne : 10 000 documents au plus
+    }
 
     const nameOf = (list: Named[], id?: string | null) => list.find((x) => x.id === id)?.name;
     const thisYear = new Date().getFullYear();
