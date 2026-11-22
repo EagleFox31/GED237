@@ -79,6 +79,39 @@ Le code de `main` peut le rétablir tel qu'il est, mais il transmet alors le jet
 L'équipe propose de remplacer ce jeton par un ticket à usage unique valable 30 secondes, pour environ 2 heures et demie de travail, en V1.1.
 Acceptez-vous d'inscrire ce ticket au périmètre de la V1.1, comme condition du retour du temps réel ? Sinon, préférez-vous garder la mise à jour toutes les minutes en V1.1 et retirer l'annonce du temps réel des notes de version ?
 
+## Option à 30 minutes : le jeton dans l'en-tête de la WebSocket
+
+*Ajout du 22/11. Le PO demande une solution faisable en 30 minutes au plus. O propose celle-ci ; elle a été instruite sur `origin/main`.*
+
+Principe :
+- le client ouvre `new WebSocket(url, ['ged.bearer', jeton])` ;
+- le navigateur envoie le jeton dans l'en-tête `Sec-WebSocket-Protocol`, et non plus dans l'adresse ;
+- le serveur lit cet en-tête, vérifie le jeton avec `get_current_user_ws` (le même contrôle que les routes HTTP : jeton d'accès, non révoqué), puis répond `accept(subprotocol='ged.bearer')` ;
+- l'apiserver Kubernetes procède de la même façon pour ses clients navigateur, avec le sous-protocole `base64url.bearer.authorization.k8s.io.<jeton>`.
+
+Ce qui pourrait la faire échouer chez nous :
+
+| Risque | Constat sur `main` | Verdict |
+|---|---|---|
+| Jeton trop long pour l'en-tête | JWT HS256 de quelques claims (`sub`, `exp`, `type`), soit quelques centaines de caractères. La limite par défaut de nginx est de 8 Ko par ligne d'en-tête. Le JWT ne contient que des caractères autorisés dans un sous-protocole (base64url et `.`). | Pas d'obstacle |
+| En-tête journalisé | Aucun `log_format` ni `access_log` dans nos configurations nginx, donc le format `combined` s'applique, et il ne journalise pas cet en-tête. Le journal d'accès d'uvicorn écrit le chemin et la chaîne de requête, pas les en-têtes. Le middleware de `main.py` ne lit que `X-Request-ID`. | Pas d'obstacle, et le jeton sort même des journaux |
+| Proxy | Le bloc `/api/` de `nginx/app-locations.conf` transmet la poignée de main (B, rec10), y compris les en-têtes du client. | Pas d'obstacle |
+| Adresse du client | `useNotifications.ts:65` remplace `http` par `ws` dans `VITE_API_URL`. Une adresse relative n'est pas acceptée par `new WebSocket` sur Chrome 107 à 109 ni sur Firefox 115. | **#530 est un préalable**, que l'on change l'authentification ou non |
+| Écho du sous-protocole | `manager.connect` appelle `websocket.accept()` sans argument. Si le serveur ne renvoie pas `ged.bearer`, le navigateur ferme la connexion. | Changement obligatoire : passer le sous-protocole à `accept` |
+| Paramètre obligatoire | `websocket_endpoint(websocket, token: str)` rend `?token=` obligatoire : sans lui, FastAPI refuse la poignée de main avant le code. | Changement obligatoire : retirer le paramètre et refuser explicitement `?token=` |
+| Contrôle de l'`Origin` | Le jeton n'est envoyé ni par cookie ni automatiquement : une page tierce ne peut pas ouvrir la socket au nom de l'utilisateur. Le contrôle serait une défense de plus, avec `settings.ALLOWED_ORIGINS`. Cette liste doit alors contenir l'adresse publique réelle, sinon la cloche ne se connecte plus. | Hors des 30 minutes ; à faire ensuite, avec un test |
+| Tests existants | `test_auth.py:156` teste `get_current_user_ws` directement, ce qui est inchangé. La maquette visuelle (`api-mock.ts:125`) intercepte `**/notifications/ws**`, ce qui est aussi inchangé. | Ajouter un test de l'endpoint : TestClient `websocket_connect(..., subprotocols=['ged.bearer', jeton])` accepté, et `?token=` refusé |
+
+Limites assumées :
+- c'est le jeton d'accès normal, pas un ticket jetable ;
+- comme aujourd'hui, la socket reste ouverte après l'expiration du jeton, car il n'est vérifié qu'à la poignée de main.
+
+Chiffrage, en temps de session :
+- environ 30 minutes, à condition que #530 soit fusionnée et que le contrôle de l'`Origin` ne soit pas inclus ;
+- serveur : une dizaine de lignes et un test ;
+- client : une ligne ;
+- le contrôle de l'`Origin` et sa configuration ajoutent environ 15 minutes.
+
 ## Remarque pour l'adoption de Release Please (après le 30/11)
 
 Le commit du tag `v1.0.0` ne sera pas un ancêtre de `main`, puisque le report se fait par recopie. Lors de l'adoption, il faudra fixer le point de départ de l'historique dans la configuration (option `bootstrap-sha` ou `last-release-sha`, à vérifier à ce moment-là). Sinon, le premier CHANGELOG de la V1.1 reprendra tout l'historique de `main`.
