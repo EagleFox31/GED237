@@ -35,6 +35,9 @@ ENV VITE_APP_VERSION=${VITE_APP_VERSION}
 # Per-file upload cap shown and checked before sending; keep equal to the API's MAX_UPLOAD_SIZE_MB.
 ARG VITE_MAX_UPLOAD_SIZE_MB=100
 ENV VITE_MAX_UPLOAD_SIZE_MB=${VITE_MAX_UPLOAD_SIZE_MB}
+# Public origin for the link preview image (og:image); empty = no image in link previews.
+ARG VITE_PUBLIC_URL=
+ENV VITE_PUBLIC_URL=${VITE_PUBLIC_URL}
 RUN npm run build
 
 

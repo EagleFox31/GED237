@@ -227,6 +227,7 @@ services:
       target: development
       args:
         VITE_APP_VERSION: ${APP_VERSION:-dev}
+        VITE_PUBLIC_URL: ${PUBLIC_URL:-}
     container_name: edossier_frontend
     restart: unless-stopped
     mem_limit: 768m
@@ -242,6 +243,7 @@ services:
       # Same value as the API's cap, so the upload window refuses too-large files before sending.
       - VITE_MAX_UPLOAD_SIZE_MB=${MAX_UPLOAD_SIZE_MB:-100}
       - VITE_LOGIN_DEMO_HINTS=${LOGIN_DEMO_HINTS:-true}
+      - VITE_PUBLIC_URL=${PUBLIC_URL:-}
     networks:
       - edossier_network
 
