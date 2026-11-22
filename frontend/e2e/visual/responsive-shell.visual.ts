@@ -30,6 +30,9 @@ async function shell(page: Page) {
 async function openDashboard(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   const unmocked = await mockApi(page);
+  // Appels de la coque (badge des tâches du menu, droits du menu) : réponses vides, déclarées après la maquette pour passer en premier.
+  await page.route(/\/api\/v1\/workflows\/pending$/, (route) => route.fulfill({ json: [] }));
+  await page.route(/\/api\/v1\/authz\/me\/permissions(\?|$)/, (route) => route.fulfill({ json: {} }));
   await page.clock.setFixedTime(new Date('2026-01-15T10:00:00+01:00'));
   await signInAsTenantAdmin(page);
   await page.goto('dashboard');
