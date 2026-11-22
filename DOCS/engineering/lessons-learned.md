@@ -938,3 +938,17 @@ Dans les deux cas, la documentation décrit un réglage qui ne fait rien en Dock
 **Résolution** — Note complétée par une entrée ajoutée en fin de fichier (rien effacé) ; branche recalée par un push normal.
 **Prévention** — Tout texte libre écrit par heredoc utilise un délimiteur protégé (`<<'EOF'`). Une valeur calculée (date) s'écrit sur une ligne séparée avant le heredoc (`echo "## $D — …" >> fichier`). Après un ajout, relire la fin du fichier : un trou dans une phrase signale une substitution.
 **Leçon généralisée** — Un texte qui cite des commandes ne doit jamais traverser un interpréteur : protéger le délimiteur ou écrire le fichier avec un outil d'édition, pas avec le shell.
+
+### LESSON-2026-084 — Rôle × page : /spaces n'était testé qu'en admin, le Manager arrivait sur un service interdit
+
+- **Date :** 2026-11-22
+- **Catégorie :** testing / frontend
+- **Statut :** resolved (test `frontend/e2e/specs/uat/spaces-manager.spec.ts`)
+- **Liens :** REC-04 (recette rec10), `frontend/profiles/tenant-admin/pages/SpacesPage.tsx`, `backend/app/api/v1/endpoints/documents.py` (`list_workspace_documents`)
+
+**Contexte** — La page des espaces documentaires (/spaces) est ouverte à tous les rôles. Les tests UAT `spaces-*` se connectent tous en `tenant_admin`.
+**Échec / near miss** — En recette, le Manager (MGR001, rattaché à MINFI-DAF) arrive sur le Cabinet du Ministre, racine de l'arbre : la page affiche un refus d'accès en anglais, doublé d'un toast. L'appel à la liste des utilisateurs, que ce rôle ne peut pas lire, déclenche aussi un toast d'erreur.
+**Cause racine** — La page ouvre le premier nœud de l'arbre, qui montre toute l'institution, alors que le serveur limite le Manager et le Lecteur à leur service. Aucun test ne jouait la page avec un autre rôle que l'admin : le défaut n'apparaissait qu'en recette.
+**Résolution** — La page ouvre le service de l'utilisateur (`orgUnitId`) quand il figure dans l'arbre, sinon la racine. La liste des utilisateurs est chargée en mode silencieux. Un refus d'accès (403) s'affiche dans la page en français, sans toast. Le serveur n'est pas modifié.
+**Prévention** — `spaces-manager.spec.ts` se connecte en Manager. Il vérifie le service ouvert (MINFI-DAF), l'absence de bandeau, de toast et de réponse 4xx sur `/api/v1/spaces/*`, puis le message en français sur le service parent.
+**Leçon généralisée** — Une page ouverte à plusieurs rôles se teste avec chacun des rôles dont le serveur réduit la portée, pas seulement avec l'admin. Pour une nouvelle page, il faut au moins un test par rôle à portée réduite.

@@ -3,13 +3,14 @@
 // Domaine : gestion des utilisateurs (CRUD, liste plateforme).
 // SRP : change uniquement si le contrat /users/* évolue.
 
-import { apiCall, apiCallVoid } from '../http/client';
+import { apiCall, apiCallVoid, type ApiCallOptions } from '../http/client';
 
 export const usersApi = {
-    getUsers: (): Promise<any[]> =>
+    // `silent` : liste d'appoint (noms affichés) qu'un rôle sans droit `users:read` ne peut pas lire.
+    getUsers: (options: ApiCallOptions = {}): Promise<any[]> =>
         // Trailing slash : la route FastAPI est déclarée `/users/` ; sans le
         // slash le serveur répond 307 (redirect) → 2 round-trips au lieu d'un.
-        apiCall<any[]>('/users/', {}, 'Récupération des utilisateurs impossible'),
+        apiCall<any[]>('/users/', {}, 'Récupération des utilisateurs impossible', options),
 
     // Promise<any> volontaire : certains backends retournent {items, results, total}
     // tandis que d'autres renvoient un tableau brut.

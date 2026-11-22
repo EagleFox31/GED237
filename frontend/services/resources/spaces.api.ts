@@ -5,7 +5,7 @@
 
 import { API_URL } from '../../constants';
 import { apiCall, fetchWithRefresh, getHeaders } from '../http/client';
-import { buildApiError } from '../http/errorAdapter';
+import { buildApiError, type ApiErrorOptions } from '../http/errorAdapter';
 import type { Document } from '../../types';
 
 // ── DTOs locaux ─────────────────────────────────────────────────────────────
@@ -78,16 +78,22 @@ export const spacesApi = {
             'Récupération des documents de l\'espace impossible',
         ),
 
-    /** Documents filtrés côté serveur + total (X-Total-Count) ; `signal` annule une requête périmée. */
+    /**
+     * Documents filtrés côté serveur + total (X-Total-Count) ; `signal` annule une requête périmée.
+     * `errorOptions` : statuts que la page affiche elle-même, avec son propre message.
+     */
     getSpaceDocumentsPage: async (
         filters: SpaceDocumentFilters,
         signal?: AbortSignal,
+        errorOptions: ApiErrorOptions = {},
     ): Promise<SpaceDocumentsPage> => {
         const response = await fetchWithRefresh(`${API_URL}/spaces/documents${filtersQuery(filters)}`, {
             headers: getHeaders(false),
             signal,
         });
-        if (!response.ok) throw await buildApiError(response, "Récupération des documents de l'espace impossible");
+        if (!response.ok) {
+            throw await buildApiError(response, "Récupération des documents de l'espace impossible", errorOptions);
+        }
         const items = (await response.json()) as Document[];
         const header = response.headers.get('X-Total-Count');
         const total = header === null ? NaN : Number(header);
