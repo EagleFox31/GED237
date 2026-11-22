@@ -13,6 +13,7 @@ import {
   type LocalLibraryRun,
   type LocalLibrarySearchHit,
 } from '../../../services/localLibrary';
+import { buildRunListCsv, buildRunListPlainText } from '../../../services/localLibraryExport';
 import { api } from '../../../services/api';
 import { LOCAL_ARRANGEMENT_OPTIONS } from '../../../services/localOrganizer';
 
@@ -20,6 +21,20 @@ const STRATEGY_LABEL = LOCAL_ARRANGEMENT_OPTIONS.reduce<Record<string, string>>(
   (acc, opt) => ({ ...acc, [opt.value]: opt.label }),
   {},
 );
+
+/** Au-delà, la copie sur le compte est ignorée pour cet affichage : « Actualiser » la redemande. */
+const SNAPSHOT_TIMEOUT_MS = 15_000;
+
+/** Résout avec `fallback` si `promise` échoue ou n'a pas répondu dans le délai. */
+const settleWithin = <T,>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
+  new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    const done = (value: T) => {
+      clearTimeout(timer);
+      resolve(value);
+    };
+    promise.then(done, () => done(fallback));
+  });
 
 const formatBytes = (bytes: number): string => {
   if (!Number.isFinite(bytes) || bytes <= 0) return '—';
@@ -56,27 +71,8 @@ const buildFullPath = (run: LocalLibraryRun, file: LocalLibraryFileEntry): strin
   return segments.join(' / ');
 };
 
-/** Chemin relatif affiché dans la liste du manifeste (dossier + nom). */
-const manifestRelativePath = (file: LocalLibraryFileEntry): string =>
-  file.folder_path ? `${file.folder_path}/${file.name}` : file.name;
-
-const escapeCsvCell = (value: string): string => {
-  if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-};
-
-const buildRunManifestPlainText = (run: LocalLibraryRun): string =>
-  run.files.map((f) => manifestRelativePath(f)).join('\n');
-
-const buildRunManifestCsv = (run: LocalLibraryRun): string => {
-  const header = 'chemin_relatif,taille_octets';
-  const rows = run.files.map(
-    (f) => `${escapeCsvCell(manifestRelativePath(f))},${Number.isFinite(f.size) ? f.size : 0}`,
-  );
-  return [header, ...rows].join('\r\n');
-};
-
-const slugForManifestExport = (run: LocalLibraryRun): string => {
+/** Chemin relatif affiché dans la liste des fichiers (dossier + nom). */
+const slugForListExport = (run: LocalLibraryRun): string => {
   const raw = run.destination
     .trim()
     // eslint-disable-next-line no-control-regex
@@ -88,14 +84,14 @@ const slugForManifestExport = (run: LocalLibraryRun): string => {
 
 const downloadManifestFile = (run: LocalLibraryRun, kind: 'text' | 'csv'): void => {
   if (run.files.length === 0) return;
-  const body = kind === 'csv' ? buildRunManifestCsv(run) : buildRunManifestPlainText(run);
+  const body = kind === 'csv' ? buildRunListCsv(run) : buildRunListPlainText(run);
   const mime = kind === 'csv' ? 'text/csv;charset=utf-8' : 'text/plain;charset=utf-8';
   const ext = kind === 'csv' ? '.csv' : '.txt';
   const blob = new Blob([body], { type: mime });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `${slugForManifestExport(run)}_liste${ext}`;
+  anchor.download = `${slugForListExport(run)}_liste${ext}`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -254,7 +250,7 @@ const RunCard: React.FC<{
           >
             <summary
               className="list-none flex cursor-pointer items-center justify-center rounded-full border border-slate-200 p-1.5 text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 [&::-webkit-details-marker]:hidden"
-              aria-label="Télécharger la liste du manifeste"
+              aria-label="Télécharger la liste des fichiers"
               aria-haspopup="menu"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden>download</span>
@@ -358,6 +354,7 @@ const LocalLibraryPage: React.FC = () => {
   const [serverRun, setServerRun] = useState<LocalLibraryRun | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deviceUnreadable, setDeviceUnreadable] = useState(false);
   const [query, setQuery] = useState('');
   const [expandedRunId, setExpandedRunId] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<
@@ -372,21 +369,26 @@ const LocalLibraryPage: React.FC = () => {
   const reload = async () => {
     setIsLoading(true);
     setError(null);
+    setDeviceUnreadable(false);
     try {
-      const env = await api.getLocalArrangementSnapshot().catch(() => ({ snapshot: null }));
+      // Les deux sources sont lues en parallèle et chacune rend la main : sans réponse du
+      // serveur, la page s'affiche quand même avec l'historique du navigateur (et inversement).
+      const [env, items] = await Promise.all([
+        settleWithin(
+          api.getLocalArrangementSnapshot().catch(() => ({ snapshot: null })),
+          SNAPSHOT_TIMEOUT_MS,
+          { snapshot: null },
+        ),
+        isLocalLibraryAvailable()
+          ? listLibraryRuns().catch((idbErr: unknown) => {
+              console.warn('IndexedDB bibliothèque locale :', idbErr);
+              setDeviceUnreadable(true);
+              return [] as LocalLibraryRun[];
+            })
+          : Promise.resolve([] as LocalLibraryRun[]),
+      ]);
       setServerRun(env.snapshot);
-
-      if (!isLocalLibraryAvailable()) {
-        setRuns([]);
-      } else {
-        try {
-          const items = await listLibraryRuns();
-          setRuns(items);
-        } catch (idbErr) {
-          console.warn('IndexedDB bibliothèque locale :', idbErr);
-          setRuns([]);
-        }
-      }
+      setRuns(items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Impossible de charger la bibliothèque.');
     } finally {
@@ -500,7 +502,7 @@ const LocalLibraryPage: React.FC = () => {
               className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-black uppercase tracking-widest text-slate-700 transition-colors hover:bg-red-50 hover:border-red-200 hover:text-red-600 disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden>cloud_off</span>
-              Effacer la copie compte
+              Effacer la copie du compte
             </button>
             <Link
               to="/ingestion"
@@ -513,12 +515,16 @@ const LocalLibraryPage: React.FC = () => {
         </div>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-500">
           Retrouvez où vous avez rangé vos fichiers sur votre poste : recherche par nom ou par chemin.
-          Le dernier rangement est aussi enregistré sur votre compte pour le retrouver depuis un autre appareil ;
-          l&apos;historique détaillé multi-session reste dans ce navigateur (IndexedDB).
+          Le dernier rangement est aussi copié sur votre compte, pour le retrouver depuis un autre appareil ;
+          les rangements précédents restent dans ce navigateur.
         </p>
         {!available ? (
           <p className="mt-2 max-w-3xl rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-            IndexedDB est indisponible : l&apos;historique « sur cet appareil » ne peut pas être conservé ici. Le dernier rangement synchronisé sur votre compte reste visible si vous en avez un.
+            Ce navigateur ne garde pas l&apos;historique des rangements. Le dernier rangement copié sur votre compte reste visible.
+          </p>
+        ) : deviceUnreadable ? (
+          <p className="mt-2 max-w-3xl rounded-xl border border-amber-100 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            L&apos;historique de ce navigateur n&apos;a pas pu être lu. Fermez les autres onglets de l&apos;application, puis cliquez sur « Actualiser ».
           </p>
         ) : null}
       </header>
@@ -674,7 +680,7 @@ const LocalLibraryPage: React.FC = () => {
           icon="delete"
           eyebrow="Bibliothèque locale"
           title="Retirer ce rangement du navigateur ?"
-          message={`Le rangement « ${confirmation.runLabel} » disparaîtra de l'historique IndexedDB. Les fichiers réels sur votre poste ne sont pas touchés.`}
+          message={`Le rangement « ${confirmation.runLabel} » disparaîtra de l'historique de ce navigateur. Les fichiers réels sur votre poste ne sont pas touchés.`}
           confirmLabel="Retirer"
           onConfirm={() => void handleDeleteRun(confirmation.runId)}
           onCancel={() => setConfirmation(null)}
@@ -698,7 +704,7 @@ const LocalLibraryPage: React.FC = () => {
           icon="cloud_off"
           eyebrow="Bibliothèque locale"
           title="Effacer la copie sur votre compte ?"
-          message="Le dernier manifeste synchronisé sera supprimé du serveur. L'historique IndexedDB sur cet appareil reste inchangé."
+          message="La liste du dernier rangement sera supprimée de votre compte. L'historique de ce navigateur reste inchangé."
           confirmLabel="Effacer la copie"
           onConfirm={() => void handleClearServer()}
           onCancel={() => setConfirmation(null)}
