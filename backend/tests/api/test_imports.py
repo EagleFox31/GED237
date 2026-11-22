@@ -1,11 +1,14 @@
+import hashlib
 import io
 import json
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.core.classification_reasons import DUPLICATE_PENDING_REVIEW_MESSAGE
 from app.core.config import settings
 from app.models.classification_activity import ClassificationActivity
 from app.models.document import Document
@@ -13,6 +16,9 @@ from app.models.document_version import DocumentVersion
 from app.models.classification_domain import ClassificationDomain
 from app.models.classification_review import ClassificationReview
 from app.models.classification_rule import ClassificationRule
+from app.models.import_job import ImportJob
+from app.services.import_duplicates import tenant_duplicate_reason
+from app.services.import_execution_service import ImportExecutionService
 
 
 @pytest.fixture
@@ -397,3 +403,51 @@ async def test_reimport_after_cancelled_review_is_reviewable_again(
 
     assert _item(again, "inconnu.txt")["status"] == "pending"
     assert again["duplicate_files"] == 0
+
+
+@pytest.mark.asyncio
+async def test_replayed_commit_keeps_the_item_in_review_not_duplicate(
+    auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
+):
+    """The item's own open review must not make it a duplicate of itself."""
+    await _seed_classification(db_session, db_seed)
+    job = await _analyze(auth_client, db_seed, {"inconnu.txt": b"waiting"})
+    commit = await auth_client.post(f"/api/v1/imports/{job['id']}/commit")
+    assert commit.status_code == 200, commit.text
+
+    db_session.expire_all()
+    loaded = (
+        await db_session.execute(
+            select(ImportJob)
+            .where(ImportJob.id == UUID(job["id"]))
+            .options(selectinload(ImportJob.items))
+        )
+    ).scalar_one()
+    summary = await ImportExecutionService(db_session).commit(job=loaded)
+    await db_session.commit()
+
+    (item,) = loaded.items
+    assert item.status == "pending"
+    assert summary.pending_review_items == 1
+    assert loaded.duplicate_files == 0
+    assert len(await _open_reviews(db_session)) == 1
+
+
+@pytest.mark.asyncio
+async def test_file_waiting_for_review_elsewhere_is_no_duplicate_in_another_tenant(
+    auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
+):
+    await _seed_classification(db_session, db_seed)
+    await _commit_file_waiting_for_review(auth_client, db_seed)
+    checksum = hashlib.sha256(b"waiting").hexdigest()
+
+    assert (
+        await tenant_duplicate_reason(
+            db_session, checksum=checksum, tenant_id=db_seed["tenant_id"]
+        )
+        == DUPLICATE_PENDING_REVIEW_MESSAGE
+    )
+    assert (
+        await tenant_duplicate_reason(db_session, checksum=checksum, tenant_id=uuid4())
+        is None
+    )
