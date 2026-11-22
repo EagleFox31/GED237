@@ -38,6 +38,7 @@ from app.models.classification_domain import ClassificationDomain
 from app.models.classification_rule import ClassificationRule
 from app.models.document import Document
 from app.models.document_category import DocumentCategory
+from app.services.notifications.listeners import register_all_listeners
 from app.models.document_version import DocumentVersion
 from app.models.gedrules import (
     AssignmentScope,
@@ -448,6 +449,9 @@ def main() -> int:
     parser.add_argument("--profile", default="e2e")
     args = parser.parse_args()
     print(f"=== E2E seed: {args.manifest} (profile {args.profile}) ===")
+    # As at API start (app/main.py): without it, the routing's "new task" event has no listener
+    # and a seeded open step leaves its assignee's bell empty.
+    register_all_listeners()
     try:
         stats = asyncio.run(seed(load_manifest(args.manifest, args.profile)))
     except ManifestError as exc:
