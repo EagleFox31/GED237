@@ -170,6 +170,136 @@ async def test_websocket_auth_refuses_refresh_and_revoked_tokens(
     assert await get_current_user_ws(tokens["access_token"]) is None
 
 
+@pytest.fixture
+def ws_sessions(test_engine, monkeypatch):
+    """get_current_user_ws opens its own session: bind it to this test's NullPool engine.
+
+    The global pooled engine would hand back a connection from an earlier test's event loop.
+    """
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    import app.core.dependencies as deps
+
+    monkeypatch.setattr(
+        deps,
+        "AsyncSessionLocal",
+        async_sessionmaker(test_engine, expire_on_commit=False),
+    )
+
+
+async def _ws_handshake(
+    subprotocols: list[str], query: str = "", origin: str | None = None
+) -> dict:
+    """Drive one WebSocket handshake through the real ASGI app, in the test's event loop.
+
+    Returns the first message the app sends: websocket.accept or websocket.close.
+    """
+    from app.main import app
+
+    scope = {
+        "type": "websocket",
+        "asgi": {"version": "3.0"},
+        "scheme": "ws",
+        "path": "/api/v1/notifications/ws",
+        "raw_path": b"/api/v1/notifications/ws",
+        "query_string": query.encode(),
+        "root_path": "",
+        "headers": [(b"host", b"test")]
+        + (
+            [(b"sec-websocket-protocol", ", ".join(subprotocols).encode())]
+            if subprotocols
+            else []
+        )
+        + ([(b"origin", origin.encode())] if origin is not None else []),
+        "subprotocols": subprotocols,
+        "client": ("127.0.0.1", 1),
+        "server": ("test", 80),
+    }
+    incoming = [
+        {"type": "websocket.connect"},
+        {"type": "websocket.disconnect", "code": 1000},
+    ]
+    sent: list[dict] = []
+
+    async def receive():
+        return incoming.pop(0)
+
+    async def send(message):
+        sent.append(message)
+
+    await app(scope, receive, send)
+    return sent[0]
+
+
+@pytest.mark.asyncio
+async def test_websocket_accepts_the_bearer_subprotocol_and_echoes_only_its_name(
+    async_client: AsyncClient, db_seed, ws_sessions
+):
+    tokens = await _full_login(async_client, db_seed)
+    first = await _ws_handshake(["ged.bearer", tokens["access_token"]])
+    assert first["type"] == "websocket.accept"
+    assert first["subprotocol"] == "ged.bearer"
+    assert tokens["access_token"] not in repr(first)
+
+
+@pytest.mark.asyncio
+async def test_websocket_refuses_missing_subprotocol_and_token_in_url(
+    async_client: AsyncClient, db_seed, ws_sessions
+):
+    tokens = await _full_login(async_client, db_seed)
+    access = tokens["access_token"]
+    for subprotocols, query in (
+        ([], ""),
+        ([], f"token={access}"),
+        (["ged.bearer", access], f"token={access}"),
+        ([access], ""),
+        (["other", access], ""),
+        (["ged.bearer", access, "extra"], ""),
+    ):
+        first = await _ws_handshake(subprotocols, query)
+        assert (first["type"], first.get("code")) == ("websocket.close", 1008), (
+            subprotocols[:1],
+            bool(query),
+        )
+
+
+@pytest.mark.asyncio
+async def test_websocket_checks_origin_against_allowed_origins(
+    async_client: AsyncClient, db_seed, ws_sessions
+):
+    """Allowed Origin accepted; foreign Origin refused; absent Origin (non-browser) accepted."""
+    from app.core.config import settings
+
+    tokens = await _full_login(async_client, db_seed)
+    offer = ["ged.bearer", tokens["access_token"]]
+    allowed = settings.ALLOWED_ORIGINS[0]
+
+    for origin in (allowed, allowed.upper() + "/", None):
+        first = await _ws_handshake(offer, origin=origin)
+        assert first["type"] == "websocket.accept", origin
+
+    for origin in ("https://evil.example", "null", allowed + ".evil.example"):
+        first = await _ws_handshake(offer, origin=origin)
+        assert first["type"] == "websocket.close" and first["code"] == 1008, origin
+
+
+@pytest.mark.asyncio
+async def test_websocket_refuses_refresh_and_revoked_tokens_in_subprotocol(
+    async_client: AsyncClient, db_seed, ws_sessions
+):
+    tokens = await _full_login(async_client, db_seed)
+    refused = await _ws_handshake(["ged.bearer", tokens["refresh_token"]])
+    assert refused["type"] == "websocket.close" and refused["code"] == 1008
+
+    logout = await async_client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {tokens['access_token']}"},
+    )
+    assert logout.status_code == 200
+    revoked = await _ws_handshake(["ged.bearer", tokens["access_token"]])
+    assert revoked["type"] == "websocket.close" and revoked["code"] == 1008
+
+
 def _bearer(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
