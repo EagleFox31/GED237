@@ -3,11 +3,9 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.classification_reasons import (
-    DUPLICATE_IN_TENANT_MESSAGE,
     STAGED_FILE_LOST_MESSAGE,
     STAGED_FILE_MISSING_MESSAGE,
 )
@@ -17,6 +15,7 @@ from app.models.import_job import ImportJob
 from app.models.import_job_item import ImportJobItem
 from app.models.user import User
 from app.services.classification_review_service import ClassificationReviewService
+from app.services.import_duplicates import tenant_duplicate_reason
 from app.services.storage.factory import get_storage_service
 
 
@@ -57,6 +56,8 @@ class ImportExecutionService:
                     item.error_message = STAGED_FILE_MISSING_MESSAGE
                     summary.failed_items += 1
                     continue
+                if await self._skip_if_duplicate(item, job=job, summary=summary):
+                    continue
                 await review_service.ensure_open_review_for_import_item(item=item)
                 summary.pending_review_items += 1
                 continue
@@ -78,11 +79,7 @@ class ImportExecutionService:
                     original_filename=item.original_filename,
                 )
 
-                if await self._is_duplicate(item, tenant_id=job.tenant_id):
-                    item.status = "duplicate"
-                    item.error_message = DUPLICATE_IN_TENANT_MESSAGE
-                    job.duplicate_files += 1
-                    summary.post_commit_delete_paths.append(item.staging_file_path)
+                if await self._skip_if_duplicate(item, job=job, summary=summary):
                     continue
 
                 copied = self.storage_service.copy_file(
@@ -187,18 +184,27 @@ class ImportExecutionService:
         await self.db.flush()
         return summary
 
-    async def _is_duplicate(self, item: ImportJobItem, *, tenant_id) -> bool:
-        result = await self.db.execute(
-            select(DocumentVersion.id)
-            .join(Document, Document.id == DocumentVersion.document_id)
-            .where(
-                DocumentVersion.checksum_sha256 == item.checksum_sha256,
-                Document.tenant_id == tenant_id,
-                Document.deleted_at.is_(None),
-            )
-            .limit(1)
+    async def _skip_if_duplicate(
+        self, item: ImportJobItem, *, job: ImportJob, summary: ImportExecutionSummary
+    ) -> bool:
+        """Mark the item duplicate when the tenant already holds or reviews this file.
+
+        Re-checked at commit time: another job may have been committed since the
+        analysis. The item's own review is excluded, so a retried commit stays a no-op.
+        """
+        reason = await tenant_duplicate_reason(
+            self.db,
+            checksum=item.checksum_sha256,
+            tenant_id=job.tenant_id,
+            exclude_item_id=item.id,
         )
-        return result.scalar_one_or_none() is not None
+        if reason is None:
+            return False
+        item.status = "duplicate"
+        item.error_message = reason
+        job.duplicate_files += 1
+        summary.post_commit_delete_paths.append(item.staging_file_path)
+        return True
 
     async def _resolve_document_ownership(
         self,
