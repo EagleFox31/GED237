@@ -1,3 +1,4 @@
+import logging
 from typing import Any, List, Dict
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,6 +12,7 @@ from app.models.user import User
 from app.models.notification import Notification
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 # Simple In-Memory Connection Manager for WebSockets
@@ -56,7 +58,7 @@ def token_from_subprotocols(websocket: WebSocket) -> str | None:
     if "token" in websocket.query_params:
         return None
     offered = websocket.scope.get("subprotocols") or []
-    if len(offered) != 2 or offered[0] != WS_SUBPROTOCOL or not offered[1]:
+    if len(offered) != 2 or offered[0] != WS_SUBPROTOCOL or not offered[1].strip():
         return None
     return offered[1]
 
@@ -74,7 +76,16 @@ def origin_allowed(websocket: WebSocket) -> bool:
     allowed = {
         o.strip().rstrip("/").lower() for o in settings.ALLOWED_ORIGINS if o.strip()
     }
-    return origin.strip().rstrip("/").lower() in allowed
+    if origin.strip().rstrip("/").lower() in allowed:
+        return True
+    # The operator's clue when the bell never connects (address missing from the list).
+    logger.warning(
+        "Notifications WebSocket refused: Origin %r is not in ALLOWED_ORIGINS (%s). "
+        "Add this address to ALLOWED_ORIGINS in .env, then restart the api service.",
+        origin,
+        ", ".join(sorted(allowed)) or "empty",
+    )
+    return False
 
 
 @router.websocket("/ws")

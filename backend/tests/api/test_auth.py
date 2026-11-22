@@ -1,4 +1,6 @@
 # backend/tests/api/test_auth.py
+import logging
+
 from httpx import AsyncClient
 import pytest
 
@@ -255,6 +257,9 @@ async def test_websocket_refuses_missing_subprotocol_and_token_in_url(
         ([access], ""),
         (["other", access], ""),
         (["ged.bearer", access, "extra"], ""),
+        # An empty or blank token is refused before any lookup.
+        (["ged.bearer", ""], ""),
+        (["ged.bearer", " "], ""),
     ):
         first = await _ws_handshake(subprotocols, query)
         assert (first["type"], first.get("code")) == ("websocket.close", 1008), (
@@ -281,6 +286,21 @@ async def test_websocket_checks_origin_against_allowed_origins(
     for origin in ("https://evil.example", "null", allowed + ".evil.example"):
         first = await _ws_handshake(offer, origin=origin)
         assert first["type"] == "websocket.close" and first["code"] == 1008, origin
+
+
+@pytest.mark.asyncio
+async def test_a_refused_origin_is_logged_for_the_operator_without_the_token(
+    async_client: AsyncClient, db_seed, ws_sessions, caplog
+):
+    tokens = await _full_login(async_client, db_seed)
+    offer = ["ged.bearer", tokens["access_token"]]
+    with caplog.at_level(logging.WARNING, logger="app.api.v1.endpoints.notifications"):
+        first = await _ws_handshake(offer, origin="http://192.168.1.20:8080")
+
+    assert first["type"] == "websocket.close" and first["code"] == 1008
+    logged = " ".join(r.getMessage() for r in caplog.records)
+    assert "'http://192.168.1.20:8080' is not in ALLOWED_ORIGINS" in logged
+    assert tokens["access_token"] not in logged
 
 
 @pytest.mark.asyncio
