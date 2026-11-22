@@ -63,6 +63,37 @@ for (const width of [390, 768] as const) {
   });
 }
 
+test('écran étroit 390 px : « Valider » et « Rejeter » restent atteignables', async ({ page }, testInfo) => {
+  const unmocked = await openDashboard(page, 390);
+  const task = {
+    id: 'step-1',
+    document_id: 'doc-1',
+    step_order: 1,
+    label: 'Visa du chef de service',
+    assigned_to: null,
+    status: 'current',
+    expected_action_type: 'visa',
+    completed_at: null,
+    comment: null,
+    created_at: '2026-01-15T09:00:00+01:00',
+    document: { id: 'doc-1', title: 'Note de service relative au budget 2026' },
+  };
+  // Déclarée en dernier : remplace la liste vide d'`openDashboard`.
+  await page.route(/\/api\/v1\/workflows\/pending$/, (route) => route.fulfill({ json: [task] }));
+  await page.goto('tasks');
+  const accept = page.getByRole('button', { name: 'Valider', exact: true });
+  const reject = page.getByRole('button', { name: 'Rejeter', exact: true });
+  await reject.waitFor();
+  await testInfo.attach('taches-390.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+  for (const [name, button] of [['Valider', accept], ['Rejeter', reject]] as const) {
+    const box = await button.boundingBox();
+    expect(box?.x ?? -1, `${name} : bord gauche`).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0), `${name} : bord droit`).toBeLessThanOrEqual(390);
+  }
+  expectAllMocked(unmocked);
+});
+
 test('ordinateur 1440 px : menu fixe, en-tête inchangé', async ({ page }, testInfo) => {
   const unmocked = await openDashboard(page, 1440);
   const m = await shell(page);
