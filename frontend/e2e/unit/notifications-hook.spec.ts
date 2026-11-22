@@ -86,13 +86,22 @@ const sources = (dir: string): string[] =>
     return /\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : [];
   });
 
-test.describe('useNotifications passe par le helper', () => {
-  test('l’effet du hook délègue à subscribeToNotifications, sans jeton journalisé', () => {
+test.describe('useNotifications sans socket en 1.0 (REC-03)', () => {
+  test('le hook n’ouvre aucun socket et ne lit aucun jeton', () => {
     const hook = readFileSync(join(FRONTEND, 'hooks', 'useNotifications.ts'), 'utf8');
-    expect(hook).toMatch(/import \{[^}]*\bsubscribeToNotifications\b[^}]*\} from '\.\.\/lib\/notificationsSocket'/);
-    expect(hook).toMatch(/useEffect\(\s*\(\)\s*=>\s*subscribeToNotifications\(/);
+    // Le socket s'authentifie par un jeton dans l'URL, qui finit dans les journaux d'accès.
+    expect(hook).not.toMatch(/notificationsSocket|subscribeToNotifications/);
     expect(hook).not.toMatch(/new WebSocket\(/);
+    expect(hook).not.toMatch(/sessionStorage\.getItem\(\s*'token'\s*\)/);
     expect(hook).not.toMatch(/console\.\w+\([^)]*token/i);
+  });
+
+  test('aucun code de l’application n’ouvre le socket des notifications', () => {
+    const users = sources(FRONTEND)
+      .filter((file) => /\bsubscribeToNotifications\b/.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(FRONTEND, file).split(sep).join('/'));
+    // Seul le module qui le définit le nomme : le helper reste prêt pour la V1.1.
+    expect(users).toEqual(['lib/notificationsSocket.ts']);
   });
 
   test('aucun autre `new WebSocket(` dans le code de l’application', () => {
