@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { arrangeFiles } from '../../services/localOrganizer/arrangement';
+import { probableCopiesNotice } from '../../services/localOrganizer/duplicates';
 
 /** Fichier d'un octet : deux copies ont la même taille, comme une vraie copie. */
 const fileNamed = (name: string) => new File(['x'], name, { lastModified: Date.UTC(2026, 10, 20) });
@@ -51,5 +52,38 @@ test.describe('Rangement local : copies signalées comme doublons', () => {
     const [a, b] = groupsOf(fileNamed('copie.pdf'), fileNamed('copie.pdf'));
     expect(a).not.toBeNull();
     expect(b).toBe(a);
+  });
+});
+
+// Recette #568 : les copies étaient détectées mais l'aperçu n'en disait rien.
+test.describe("Rangement local : avertissement de l'aperçu", () => {
+  const filesOf = (...names: string[]) => arrangeFiles(names.map(fileNamed), 'by_year').files;
+
+  test('aucune copie : rien à afficher', () => {
+    expect(probableCopiesNotice(filesOf('facture_2025_03.pdf', 'budget_2025.xlsx'))).toBeNull();
+  });
+
+  test('deux copies : message au pluriel, liste sans les originaux', () => {
+    const notice = probableCopiesNotice(
+      filesOf('facture_2025_03.pdf', 'facture_2025_03 (1).pdf', 'budget_2025.xlsx', 'Copie de budget_2025.xlsx', 'note.docx'),
+    );
+    expect(notice?.count).toBe(2);
+    expect(notice?.message).toBe(
+      "2 fichiers semblent être des copies d'un autre fichier (même nom, même taille). Ils seront quand même copiés.",
+    );
+    expect(notice?.names.sort()).toEqual(['Copie de budget_2025.xlsx', 'facture_2025_03 (1).pdf']);
+  });
+
+  test('une copie : message au singulier', () => {
+    expect(probableCopiesNotice(filesOf('rapport.docx', 'rapport - Copie.docx'))?.message).toBe(
+      "1 fichier semble être la copie d'un autre fichier (même nom, même taille). Il sera quand même copié.",
+    );
+  });
+
+  test('trois exemplaires du même fichier : deux copies', () => {
+    expect(probableCopiesNotice(filesOf('plan.pdf', 'plan (1).pdf', 'plan (2).pdf'))?.names.sort()).toEqual([
+      'plan (1).pdf',
+      'plan (2).pdf',
+    ]);
   });
 });

@@ -58,3 +58,5 @@ export { bestScoredBusinessRuleMatch, folderPathFromClassificationRule } from '.
 export type { LocalWriteProgress, LocalWriteResult } from './fsAccess';
 export { pickLocalDirectory, writeArrangedToDirectory } from './fsAccess';
 export { downloadArrangedAsZip } from './zipExport';
+export type { ProbableCopiesNotice } from './duplicates';
+export { listProbableCopies, probableCopiesNotice } from './duplicates';
