@@ -68,6 +68,8 @@ class Seeder:
         self.db = db
         self.tenant = tenant
         self.stats: Counter[str] = Counter()
+        # How a new document enters its circuit; the upload endpoint's path by default.
+        self.route = _run_routing
 
     # ── lookups ─────────────────────────────────────────────────────────────
     async def _one(self, stmt, what: str):
@@ -321,7 +323,7 @@ class Seeder:
                     file_size=size,
                     mime_type="application/pdf",
                     document_category_id=category.id,
-                    tags=["e2e"],
+                    tags=item.get("tags", ["e2e"]),
                     owner_id=owner.id,
                     tenant_id=self.tenant.id,
                     org_unit_id=owner.org_unit_id,
@@ -365,7 +367,7 @@ class Seeder:
         await self.db.commit()
         if not item.get("trashed"):
             # The upload endpoint routes through the DOCUMENT_CREATED listener: same use case.
-            await _run_routing(self.db, document.id)
+            await self.route(self.db, document.id)
 
 
 def _pdf_upload(filename: str, text: str) -> UploadFile:
