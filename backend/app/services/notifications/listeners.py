@@ -48,9 +48,7 @@ async def on_workflow_completed(payload: Dict[str, Any]):
     if not user_id or not tenant_id:
         return
 
-    message = (
-        f"Le workflow pour votre document '{document_title}' a été approuvé et terminé."
-    )
+    message = f"Votre document '{document_title}' a été validé."
     notifier = NotificationFactory.get_notifier("in_app")
 
     async with async_session_maker() as session:
