@@ -26,7 +26,8 @@ Créneaux : une charge à la fois par session (F, B, Q).
 | 3 | L5 côté F (0,5) | L5 : diffusion de l'annonce sur la socket (1) | Contrôle final : rejeu de L0 avec la socket | L3 et les trois PR WebSocket fusionnés |
 
 - **Chemin critique : F**, avec E4 + L1 + L3 + L5 = 12,5 h-s. B (6 h-s) et Q (2 h-s, plus les relectures) ont de la marge.
-- **Fenêtre de fusion WebSocket** : n'importe quand avant la vague 3. La placer en vague 2 laisse une vague de recul avant L5.
+- **Fenêtre de fusion WebSocket** : en vague 2, ce qui laisse une vague de recul avant L5.
+- **Condition de fusion de la fenêtre (décision de O, 22/11)** : un essai de Q sur la pile complète (navigateur → nginx → API), avec #530, #554 et #556 assemblées. L'essai doit montrer trois choses : la poignée de main renvoie `ged.bearer`, une notification arrive par la socket, et le journal nginx ne contient aucun `token=`. O le confie à Q après le tag. Détail dans le commentaire de relecture de #556.
 
 ## 3. Points pour O
 
