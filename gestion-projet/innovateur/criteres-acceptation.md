@@ -68,7 +68,7 @@ Format : **Donnée** → **Action** → **Alors** (observable) ; *Exception du g
 | ID | Critère vérifiable | Preuve |
 |---|---|---|
 | SC-ADM-05 | Règle « si nom contient X et type PDF alors domaine D, activité A » enregistrée → visible dans la liste, **inactive** par défaut. | e2e |
-| SC-ADM-06 (sens démo) | « Simuler » (**17/11** : étape « Simulateur » du « Plan de classement ») sur la règle inactive → tableau *document / destination actuelle / destination proposée* avec ≥ 1 ligne ; **aucun** document n'a bougé (`GET /spaces/documents` identique avant/après). | e2e + API |
+| SC-ADM-06 (sens démo, **révision du 22/11, décision du PO : critère réduit en V1.0**) | « Simuler » (étape « Simulateur » du « Plan de classement », `/classement`) un fichier qu'une règle **active** du jeu de démo sait ranger (`facture-fournisseur-2024.pdf`, règle « Factures », `demo_rule_05`) → la règle retenue et la destination proposée s'affichent (DAF / Finances et comptabilité / Factures fournisseurs / 2024) ; **aucun** document n'a bougé (`GET /spaces/documents` identique avant/après). Le simulateur n'examine que les règles actives (REC-12, `classification_rule_engine.py:105`) : simuler une règle **avant de l'activer**, avec le tableau *document / destination actuelle / destination proposée*, passe au backlog V1.1. | e2e + API |
 | P3 étape 7 | Activer puis « Relancer le workflow » (**17/11** : à l'écran, « Classer et relancer » dans « Ma bannette », par `MINFI001`) sur un document à revoir → sa destination devient celle de la règle ; une entrée d'audit `document.reclassified` (ou équivalent) existe. | manuelle (ou `manual-review`) |
 
 ### P4 — Espaces (SC-LEC-02, SC-ESP-01)

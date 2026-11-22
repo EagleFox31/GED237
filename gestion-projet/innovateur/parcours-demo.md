@@ -63,6 +63,7 @@ Correspondance avec la liste de DEC-002 (AUTH-01/02/03, RED-01, VAL-01, ADM-01, 
 
 ### P3 — Simuler une règle avant de l'activer
 
+- **Révision du 22/11 (décision du PO, SC-ADM-06 réduit en V1.0)** : en V1.0, le P3 simule une règle **active** sur un fichier, `facture-fournisseur-2024.pdf` → règle « Factures » → DAF / Finances et comptabilité / Factures fournisseurs / 2024, sans déplacer aucun document existant (`deroule-demo.md`, ligne P3, `/classement` → « Simulateur »). Le simulateur n'examine que les règles actives (REC-12). Les étapes 1 à 7 ci-dessous (création, puis simulation avant activation) décrivent la cible V1.1 et ne sont pas jouées.
 - **Rôle** : `admin@minfi`.
 - **Étapes** : 1) `/rules` → « Nouvelle règle » ; 2) condition : extension `.pdf` et nom contient « contrat » ; action : classer dans DRH/Contrats ; 3) « Simuler » ; 4) lire le tableau : documents qui seraient déplacés, destination actuelle vs proposée ; 5) ajuster un critère, re-simuler, observer la différence ; 6) « Enregistrer et activer » ; 7) `/needs-review` : « Relancer le workflow » sur un document concerné (`Vérifié` dans `ClassificationReviewPage`) → il prend la nouvelle destination.
 - **Résultat observable** : liste de simulation non vide avec avant/après ; aucun déplacement tant que la règle n'est pas activée.
