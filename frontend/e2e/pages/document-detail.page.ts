@@ -62,7 +62,8 @@ export class DocumentDetailModal {
     this.versionField = page.locator('text=Version').locator('..').locator('p.font-bold');
     this.fileSizeField = page.locator('text=Taille').locator('..').locator('p.font-bold');
     this.tags = page.locator('span:has-text("#")');
-    this.downloadButton = page.getByRole('button', { name: /télécharger/i });
+    // L'aperçu peut afficher son propre « Télécharger » : on vise celui des actions rapides.
+    this.downloadButton = page.getByTestId('document-download');
 
     // Workflow content
     this.workflowSteps = page.locator('.relative.flex.items-start.gap-8');
