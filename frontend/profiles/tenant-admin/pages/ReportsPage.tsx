@@ -58,7 +58,9 @@ const TAB_META: Record<ReportsViewMode, TabMeta> = {
 
 const TAB_ORDER: ReportsViewMode[] = ['synthese', 'workflows', 'services', 'documents'];
 
-// Manager : vue limitée à son service, sans la synthèse ni les compteurs de l'institution.
+// Manager et admin de service : vue limitée à leur service, sans la synthèse ni les compteurs de l'institution
+// (le serveur restreint leurs rapports au service, backend/app/services/reports_scope.py).
+const UNIT_SCOPE_PROFILES: ReadonlySet<string> = new Set(['manager', 'unit']);
 const UNIT_TAB_ORDER: ReportsViewMode[] = TAB_ORDER.filter((tab) => tab !== 'synthese');
 
 const TAB_HELP: Record<ReportsViewMode, string> = {
@@ -72,7 +74,7 @@ const ReportsPage: React.FC = () => {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const { filters, setViewMode } = useReportsFilters();
-  const isUnitScope = useAuthStore((s) => s.userProfile?.id) === 'manager';
+  const isUnitScope = UNIT_SCOPE_PROFILES.has(useAuthStore((s) => s.userProfile?.id) ?? '');
   const tabOrder = isUnitScope ? UNIT_TAB_ORDER : TAB_ORDER;
   const {
     isLoading,
