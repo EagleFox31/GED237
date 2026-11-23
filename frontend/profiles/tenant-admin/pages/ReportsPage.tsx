@@ -211,7 +211,7 @@ const ReportsPage: React.FC = () => {
               <span className="break-words">Rapports &amp; Statistiques</span>
             </h1>
             <InlineHelpButton
-              content={TAB_HELP[activeTab]}
+              content={isUnitScope && activeTab === 'synthese' ? UI_TOOLTIPS.reports.tabSyntheseService : TAB_HELP[activeTab]}
               label={`Aide sur l'onglet ${activeMeta.label}`}
               className="shrink-0 pt-1"
             />
@@ -322,6 +322,7 @@ const ReportsPage: React.FC = () => {
                   chartLabel={evolutionViewModel.periodLabel}
                   chartLoading={isEvolutionLoading}
                   chartError={evolutionError}
+                  helpContent={isUnitScope ? UI_TOOLTIPS.reports.tabSyntheseService : UI_TOOLTIPS.reports.tabSynthese}
                 />
               )}
 

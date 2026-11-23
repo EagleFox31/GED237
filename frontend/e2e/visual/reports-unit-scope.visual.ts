@@ -197,7 +197,12 @@ for (const width of [390, 1440] as const) {
       await expect(page.getByText('Services suivis', { exact: true })).toHaveCount(0);
       await expect(page.getByText('Services à revoir', { exact: true })).toHaveCount(0);
       const busiest = page.getByText('Services les plus chargés').locator('..');
-      await expect(busiest).toContainText(scenario.services[0]!.label);
+      // Sans document en cours (UNIT001 : 0), le graphique affiche son état vide au lieu du service.
+      await expect(busiest).toContainText(
+        counts.inProgress === 0
+          ? 'Aucun document en cours n’est encore visible par service.'
+          : scenario.services[0]!.label,
+      );
 
       // Les quatre onglets ont été chargés ensemble : aucun n'a demandé les compteurs de l'institution.
       expect(institutionCalls).toEqual([]);
