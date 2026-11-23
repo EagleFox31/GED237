@@ -79,11 +79,60 @@ Avec 3 PR ouvertes, la dernière fusionnée est revalidée jusqu'à 3 fois. La d
   1. Q relève le `git patch-id` du diff de la PR (`git diff origin/release/v1.0.0...HEAD | git patch-id --stable`) au moment où il rend son verdict.
   2. Après une mise à jour qui n'apporte que la base, la valeur est identique et le verdict tient. Seule la CI doit être verte à nouveau.
   3. Si le contenu de la PR change, Q contre-teste à nouveau.
-  4. Q fait un contre-test complet **une fois sur le candidat de release**, avant le tag.
+  4. **Garde ajoutée par O le 23/11.** Si la release a reçu depuis le verdict du code qui touche les mêmes fichiers ou le même écran, Q rejoue, même avec un patch-id identique.
+     - Contrôle rapide : `git diff --name-only <SHA de la base au verdict>..origin/release/v1.0.0` croisé avec `git diff --name-only origin/release/v1.0.0...HEAD`.
+     - Un écran commun, sans fichier commun, se juge à la lecture.
+  5. Q fait un contre-test complet **une fois sur le candidat de release**, avant le tag.
 - Coût : 0,3 h-s pour Q (une commande dans sa grille).
 - Risque : un effet croisé entre deux PR n'est vu que par la CI et le contre-test du candidat. C'est le partage que propose Fowler : étape rapide à chaque commit, étape lente plus rarement [S17].
 - Quand : **avant le tag**.
 - Je n'ai trouvé aucune source chiffrée qui compare « un contre-test par PR » et « un par candidat de release ».
+
+## Moyen 7 : passer le dépôt dans une organisation, ce que le PO doit savoir
+
+Demande d'O du 23/11. Sources T1 à T10 en fin de note, consultées le 23/11/2026.
+
+**Le geste.**
+1. Créer une organisation GitHub Free : gratuit [T4].
+2. Y **transférer** le dépôt.
+3. Ne **pas** convertir le compte personnel lui-même en organisation. C'est irréversible : on ne peut plus se connecter à ce compte, les clés SSH et les tokens sont perdus, les applications sont désinstallées, et tous les autres dépôts du compte seraient touchés [T2].
+
+**Ce qui suit le dépôt [T1] :**
+- issues, PR, historique Git, étoiles ;
+- webhooks, secrets, clés de déploiement.
+
+Nos 2 secrets, ceux de la signature GPG des releases, en font partie. Selon la doc, ils suivent ; à contrôler après le transfert.
+
+**Ce qui change pour le PO et l'équipe :**
+
+| Sujet | Ce qui se passe | Pour GED237 (L, relevé le 23/11) |
+|---|---|---|
+| Adresse du dépôt | Elle devient `<organisation>/GED237`. Le web, `clone`, `fetch` et `push` sont redirigés [T1]. La redirection disparaît pour toujours si l'on recrée un dépôt du même nom sous l'ancien compte [T1] | Chaque clone local (sessions, poste de démo) passe par `git remote set-url origin <nouvelle URL>`. `DOCS/exploitation/installation.md` cite l'ancienne URL : à corriger |
+| Accès | Le propriétaire reste administrateur. Les permissions par défaut de l'organisation s'appliquent [T1] | 1 collaborateur, 0 fork |
+| Secrets, variables, environnements | Les secrets suivent [T1]. Rien n'est écrit pour les variables et les environnements | 2 secrets, 0 variable, 0 environnement |
+| Rulesets | Disponibles sur un dépôt public d'organisation Free [T5]. Leur transfert n'est pas documenté | 2 rulesets : « Release branches » et « AppFactory default branch governance ». **À vérifier après le transfert** |
+| Actions | Le `GITHUB_TOKEN` d'une organisation récente est en lecture seule par défaut [T7]. Par défaut, toutes les actions et tous les workflows réutilisables publics sont autorisés [T8] | Aucun effet : le dépôt est déjà en lecture par défaut, et `ci.yml` déclare ses permissions. Le workflow réutilisable d'AppFactory vient d'un dépôt **public** du compte, ce qui est permis [T6]. Garder la politique d'Actions sur « toutes les actions », ou y ajouter le compte |
+| Intégrations | Une application GitHub est installée sur un compte : il faut l'installer aussi sur l'organisation. Ce n'est pas documenté officiellement ; des retours d'expérience décrivent des statuts ou des déclenchements perdus [T10] | L'automatisation AppFactory (gouvernance, authentification `broker-user`) est à réinstaller ou à revérifier. 0 webhook, 0 Pages, 0 package |
+| Tokens personnels fins | Un token est lié à un seul propriétaire : il faut en créer un pour l'organisation [T9] | À recenser chez chaque session qui pousse |
+| Signature des releases | — | La clé publique est lue sur `https://github.com/EagleFox31.gpg`, rattachée à la personne et non au dépôt : elle reste valide |
+
+**Ce qui peut casser, du plus probable au moins probable :**
+1. **L'analyse d'impact dans la file de fusion.** Le workflow réutilisable d'AppFactory doit comprendre l'événement `merge_group`, en plus de son ajout dans `ci.yml` [T3].
+   - Non vérifié dans son code.
+   - Si l'événement n'est pas reconnu, le repli `fallback: all` lance tous les gates : c'est plus lent, mais pas moins sûr.
+2. **Les intégrations AppFactory** : la gouvernance et l'authentification sans PAT.
+3. **Les rulesets**, s'ils ne suivent pas le dépôt : la release se retrouverait sans protection. Il faut les vérifier dans l'heure qui suit le transfert.
+4. **Les clones et les liens écrits en dur** : ils tiennent par redirection, mais il faut les corriger [T1].
+5. **L'ancien nom.** Au-delà de 100 clones ou utilisations par Actions dans la semaine, le nom `EagleFox31/GED237` est retiré pour toujours [T1]. La redirection reste, mais on ne pourra plus recréer ce nom.
+
+**Réversibilité :**
+- On peut retransférer l'organisation vers le compte personnel [T1]. On perd alors la file de fusion, ainsi que les collaborateurs en lecture seule et les assignations d'issues des personnes extérieures.
+- Je n'ai pas vérifié le retour sous l'ancien nom s'il a été retiré.
+
+**Ma recommandation :**
+- **après la livraison de la V1.0**, pas avant le tag ;
+- sur une demi-journée calme, avec une liste de contrôle avant et après : rulesets, secrets, CI verte, AppFactory, `set-url` de chaque clone ;
+- coût : environ 1 à 2 h-s pour l'infrastructure et Q, plus la vérification préalable du point 1.
 
 ## Ce qui n'est pas vérifié
 
@@ -116,3 +165,13 @@ Avec 3 PR ouvertes, la dernière fusionnée est revalidée jusqu'à 3 fois. La d
 | S20 | bors-ng, dépôt archivé | dernier push le 04/04/2024 |
 | S21 | [Mergify, tarifs](https://mergify.com/pricing) | consultée le 23/11/2026 |
 | S22 | [Kodiak, facturation](https://kodiakhq.com/docs/billing) | consultée le 23/11/2026 |
+| T1 | [Transferring a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository) | modifiée le 29/09/2026 |
+| T2 | [Personal account reference](https://docs.github.com/en/account-and-profile/reference/personal-account-reference) (conversion en organisation) | modifiée le 12/03/2026 |
+| T3 | [Managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) (`merge_group`, « Require merge queue ») | modifiée le 14/08/2026 |
+| T4 | [GitHub's plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) | modifiée le 02/11/2026 |
+| T5 | github/docs, `data/reusables/gated-features/repo-rules.md` et `merge-queue.md` | commit du 29/01/2025 |
+| T6 | [Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations) | modifiée le 10/09/2026 |
+| T7 | [Changelog : GITHUB_TOKEN en lecture seule par défaut](https://github.blog/changelog/2023-02-02-github-actions-updating-the-default-github_token-permissions-to-read-only/) | 02/02/2023 |
+| T8 | [Disabling or limiting GitHub Actions for your organization](https://docs.github.com/en/organizations/managing-organization-settings/disabling-or-limiting-github-actions-for-your-organization) | consultée le 23/11/2026 |
+| T9 | [Managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) | consultée le 23/11/2026 |
+| T10 | Retours d'expérience : [AppVeyor](https://help.appveyor.com/discussions/problems/6797-github-integration-not-100-after-moving-project-to-company-org) (2017), [CircleCI](https://discuss.circleci.com/t/continuing-to-use-circleci-after-transferring-repository-to-new-github-organization/3254), [Railway](https://station.railway.com/questions/git-hub-pushes-not-triggering-deployments-c3000698) | anecdotiques, dates variables |
