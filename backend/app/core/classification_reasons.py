@@ -38,6 +38,9 @@ STAGED_FILE_MISSING_MESSAGE = (
     "Fichier importé introuvable pour cet élément en attente de revue."
 )
 STAGED_FILE_LOST_MESSAGE = "Fichier importé introuvable pour cet élément."
+TARGET_DEACTIVATED_MESSAGE = (
+    "Le classement prévu a été désactivé depuis l'analyse. Choisissez-en un autre."
+)
 
 # Sentences stored before D3, exactly as written then: existing rows keep them.
 _LEGACY_TEXTS = {
