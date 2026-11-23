@@ -54,5 +54,98 @@
       "gates": ["container-scan"],
       "dependsOn": ["ci-platform", "dependencies"]
     }
+  },
+  "uatSpecs": {
+    "specDir": "frontend/e2e/specs/uat",
+    "scope": ["frontend/**", "docker-compose.e2e.yml"],
+    "nightlyOnly": ["frontend/e2e/specs/uat/trash-empty.spec.ts"],
+    "all": [
+      "docker-compose.e2e.yml",
+      "frontend/App.tsx",
+      "frontend/index.tsx",
+      "frontend/index.html",
+      "frontend/types.ts",
+      "frontend/constants.tsx",
+      "frontend/constants/**",
+      "frontend/utils/**",
+      "frontend/lib/**",
+      "frontend/hooks/**",
+      "frontend/stores/**",
+      "frontend/services/**",
+      "frontend/components/ui/**",
+      "frontend/package.json",
+      "frontend/package-lock.json",
+      "frontend/vite.config.ts",
+      "frontend/tsconfig.json",
+      "frontend/playwright.config.ts",
+      "frontend/e2e/fixtures/**",
+      "frontend/e2e/pages/**",
+      "frontend/e2e/data/**",
+      "frontend/e2e/*.ts",
+      "frontend/e2e/specs/uat/trashApi.ts"
+    ],
+    "rules": [
+      {
+        "paths": ["frontend/components/Documents*"],
+        "specs": ["archive", "auth-2fa", "demo-scenario-30-11", "responsive", "validation-cycle"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/DirectoryIngestion*"],
+        "specs": ["directory-import", "demo-scenario-30-11"]
+      },
+      {
+        "paths": ["frontend/profiles/auditor/pages/AuditLogs*"],
+        "specs": ["audit-export", "audit-trail"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/ClassementPage*", "frontend/profiles/tenant-admin/pages/gedrules/**"],
+        "specs": ["classification-admin", "rule-classification"]
+      },
+      {
+        "paths": ["frontend/components/DuplicatesPage*"],
+        "specs": ["duplicates"]
+      },
+      {
+        "paths": ["frontend/components/TrashPage*"],
+        "specs": ["trash"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/SpacesPage*"],
+        "specs": ["header-search-typing", "spaces-context-menu", "spaces-filters", "spaces-keyboard", "spaces-manager", "trash"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/ReportsPage*", "frontend/profiles/tenant-admin/pages/reports/**"],
+        "specs": ["manager-reports"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/ClassificationReviewPage*"],
+        "specs": ["manual-review"]
+      },
+      {
+        "paths": ["frontend/components/WorkflowTasks*"],
+        "specs": ["validation-cycle", "task-badge", "atelier-resubmit"]
+      },
+      {
+        "paths": ["frontend/profiles/collaborator/pages/DraftWorkspace*"],
+        "specs": ["atelier-resubmit"]
+      },
+      {
+        "paths": [
+          "frontend/components/Header*",
+          "frontend/components/Sidebar*",
+          "frontend/components/HighlightedExcerpt*",
+          "frontend/profiles/*/menuConfig*"
+        ],
+        "specs": ["header-help-escape", "notification-bell", "search-excerpt", "task-badge"]
+      },
+      {
+        "paths": ["frontend/e2e/specs/*.spec.ts", "frontend/e2e/visual/**", "frontend/e2e/unit/**"],
+        "specs": []
+      },
+      {
+        "paths": ["frontend/components/Dashboard*", "frontend/profiles/*/pages/*Dashboard*"],
+        "specs": ["v11-lots"]
+      }
+    ]
   }
 }
