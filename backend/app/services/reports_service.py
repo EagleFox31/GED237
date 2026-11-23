@@ -2,8 +2,9 @@ from datetime import date, datetime, timedelta
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import String, case, func, or_, select
+from sqlalchemy import String, and_, case, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.models.classification_review import ClassificationReview
 from app.models.document import Document
@@ -38,6 +39,8 @@ from app.schemas.reports import (
 from app.models.user import User
 
 IN_PROGRESS_STATUSES = ("draft", "in_review", "returned")
+# Steps of a circuit not finished yet, reached or not. The reports count only
+# the reached ones: see ReportsService._actionable_step_filter.
 OPEN_STEP_STATUSES = ("current", "pending", "pending_assignment")
 # One delay rule for every tab: an open step older than this many days.
 DELAY_THRESHOLD_DAYS = 5
@@ -48,9 +51,36 @@ class ReportsService:
         self.db = db
 
     @staticmethod
-    def _delayed_step_filters() -> list:
+    def _actionable_step_filter():
+        """A step to act on now: the circuit has reached it (PO, 23/11).
+
+        A "pending" step is not reached yet: it becomes "current" once the
+        previous step is done, and only then shows in the assignee's tasks. A
+        "pending_assignment" step has no assignee; it is to act on now only when
+        it is the first open step of a circuit still running (document
+        in_review). Further down the circuit it is not reached yet, and after a
+        rejection it is a leftover (only "pending" steps are cancelled).
+        Every caller joins Document on WorkflowStep.document_id.
+        """
+        earlier = aliased(WorkflowStep)
+        earlier_open = exists().where(
+            earlier.document_id == WorkflowStep.document_id,
+            earlier.step_order < WorkflowStep.step_order,
+            earlier.status.in_(OPEN_STEP_STATUSES),
+        )
+        return or_(
+            WorkflowStep.status == "current",
+            and_(
+                WorkflowStep.status == "pending_assignment",
+                Document.status == "in_review",
+                ~earlier_open,
+            ),
+        )
+
+    @classmethod
+    def _delayed_step_filters(cls) -> list:
         return [
-            WorkflowStep.status.in_(OPEN_STEP_STATUSES),
+            cls._actionable_step_filter(),
             WorkflowStep.created_at
             < datetime.utcnow() - timedelta(days=DELAY_THRESHOLD_DAYS),
         ]
@@ -258,7 +288,7 @@ class ReportsService:
         active_steps = await self._count_workflow_steps(
             [
                 *workflow_filters,
-                WorkflowStep.status.in_(("current", "pending", "pending_assignment")),
+                self._actionable_step_filter(),
             ]
         )
         completed_steps = await self._count_workflow_steps(
@@ -273,7 +303,7 @@ class ReportsService:
         open_workflows = await self._count_distinct_workflow_documents(
             [
                 *workflow_filters,
-                WorkflowStep.status.in_(("current", "pending", "pending_assignment")),
+                self._actionable_step_filter(),
             ]
         )
         completed_workflows = await self._count_distinct_workflow_documents(
@@ -351,9 +381,7 @@ class ReportsService:
             open_workflows = await self._count_distinct_workflow_documents(
                 [
                     *workflow_filters,
-                    WorkflowStep.status.in_(
-                        ("current", "pending", "pending_assignment")
-                    ),
+                    self._actionable_step_filter(),
                 ]
             )
             estimated_delays = await self._count_distinct_workflow_documents(
@@ -836,7 +864,7 @@ class ReportsService:
             .join(Document, Document.id == WorkflowStep.document_id)
             .where(
                 *filters,
-                WorkflowStep.status.in_(("current", "pending", "pending_assignment")),
+                self._actionable_step_filter(),
             )
             .group_by(WorkflowStep.label)
             .order_by(func.count(WorkflowStep.id).desc(), WorkflowStep.label.asc())
@@ -882,7 +910,7 @@ class ReportsService:
             .join(Document, Document.id == WorkflowStep.document_id)
             .where(
                 *filters,
-                WorkflowStep.status.in_(("current", "pending", "pending_assignment")),
+                self._actionable_step_filter(),
             )
             .group_by(action_key)
             .order_by(func.count(WorkflowStep.id).desc(), action_key.asc())
