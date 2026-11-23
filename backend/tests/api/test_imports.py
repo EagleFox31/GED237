@@ -17,6 +17,7 @@ from app.models.classification_domain import ClassificationDomain
 from app.models.classification_review import ClassificationReview
 from app.models.classification_rule import ClassificationRule
 from app.models.import_job import ImportJob
+from app.models.import_job_item import ImportJobItem
 from app.services.import_duplicates import tenant_duplicate_reason
 from app.services.import_execution_service import ImportExecutionService
 
@@ -454,16 +455,22 @@ async def test_file_waiting_for_review_elsewhere_is_no_duplicate_in_another_tena
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("deactivated", ["domain", "activity"])
+@pytest.mark.parametrize("deactivated", ["domain", "activity", "domain_of_activity"])
 async def test_commit_sends_to_review_a_file_whose_target_was_deactivated(
     deactivated, auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
 ):
     """REC-05: a domain or an activity deactivated between analysis and commit is
-    no longer a target. The file goes to review without that suggestion."""
+    no longer a target. The file goes to review without that suggestion.
+    domain_of_activity: the item records only the activity, whose domain is deactivated."""
     domain, activity, _ = await _seed_classification(db_session, db_seed)
     job = await _analyze(auth_client, db_seed, {"reparation_batch.txt": b"content"})
     assert job["items"][0]["status"] == "classified"
-    (domain if deactivated == "domain" else activity).is_active = False
+    (activity if deactivated == "activity" else domain).is_active = False
+    if deactivated == "domain_of_activity":
+        item = await db_session.scalar(
+            select(ImportJobItem).where(ImportJobItem.import_job_id == UUID(job["id"]))
+        )
+        item.resolved_domain_id = None
     await db_session.commit()
 
     commit = await auth_client.post(f"/api/v1/imports/{job['id']}/commit")
