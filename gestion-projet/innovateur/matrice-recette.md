@@ -5,6 +5,34 @@
 - **Règle de verdict** (reprise du point S1) : un scénario est **GO** seulement avec une preuve `e2e réel` ou `API` verte, datée, sur la pile Docker e2e (`ci/e2e-smoke`, #39) et sur `main`. `Manuelle` = GO **conditionnel** (recevable pour la démo, noté comme écart de preuve). Une spec `skip`/`fixme`/`mock` ne prouve rien.
 - **Sources réutilisées, non refaites** : audit fonctionnel du 09/11 (ligne 2 et § « Relevé des IDs » : 25 specs, 12 avec `skip`, 4 sur `mockAuth`, IDs désalignés, dernier run `failed`), `MATRICE_UAT_E2E_2026-07-22.md` (37 scénarios, collisions RED-04/05, SEC-01/02), `parcours-demo.md` § 2 et § 4, DEC-2026-002 § 3, passations dev-frontend et ci-qa du 09/11.
 
+## 00. Verdicts de la recette du 20 au 23/11 (critère 7 du tag rc.1)
+
+Préparé par l'innovateur le 23/11, à partir des recettes déjà rendues par les pairs. Les cellules « Verdict F ou B » et « Verdict Q » recopient leurs fichiers ; rien n'a été rejoué pour ce tableau. La colonne « Verdict PO » est à remplir par le PO.
+
+- **Recette F** : `recette/recette-manuelle-F-P1-P2-P3-P6-2026-11-20.md`, § Verdict. Jouée le 21/11 sur rec10, release `bcb46e4c`.
+- **Recette B** : `recette/recette-manuelle-B-P4-P5-P7-P8-lots-2026-11-21.md`. Jouée les 21 et 22/11 sur rec10, release `bcb46e4c`. Verdicts consignés par O dans `PASSATION.md` (entrées du 21/11, 13:25 à 13:45).
+- **Recette Q** : `recette/recette-ui-Q-rec10-2026-11-22.md`. Jouée le 22/11 sur rec10, release `051dadfe`. Q numérote ses points autrement que les parcours de démo (son « P3 » est le dépôt, son « P6 » l'import) : ils sont rangés ici selon ce qu'ils montrent.
+- **Recette automatique** (`recette/uat-2026-11-23.md`) : trois runs verts le 23/11, sur #612, #596 et #613. Le run sur la tête de la release `d12c4c02` est en cours chez aide-api.
+- **Écart de version** : les recettes manuelles ont été jouées avant les dernières fusions dans la release : #543, #546, #559, #612 et #613. Ces fusions sont couvertes par la CI et par la recette automatique, pas par un nouveau passage manuel complet (`Déduit`).
+
+| Parcours | Verdict F ou B (21-22/11) | Verdict Q (22/11) | Écarts et suite donnée | Verdict PO (GO / majeur / bloquant, date) |
+|---|---|---|---|---|
+| P1 Connexion | **F : GO**. Connexion, code faux, F5 et déconnexion conformes | ✅ Sept comptes, chacun sur son écran | REC-03 (cloche) : temps réel retiré, cloche à 60 s. Décision du PO, #544. Q l'a validé à l'écran le 22/11. Phrase 18 du plan de présentation | |
+| P2 Import et classement | **F : GO**. 30 / 28 / 2, factures rangées en 2024, tuile à 14 | ✅ Import serveur : 1 prêt, 1 à revoir | REC-07 (doublon en attente) corrigé, validé par Q le 22/11. REC-06 mineur | |
+| P3 Simulation de règle | **F : majeur (démo)**. Export, import et non-déplacement conformes | non rejoué | REC-11 (réimport : « 7 à mettre à jour ») corrigé sur la release, non installé sur rec10 le 22/11. REC-12 : SC-ADM-06 réduit par le PO le 22/11, limite au CHANGELOG, V1.1 #547, phrase 19 | |
+| P4 Espaces | **B : KO**, à rejouer après les fusions | ✅ MGR001 ouvre la DAF : 137 documents | REC-05 corrigé par #543, filtre Domaines validé par Q. REC-04 corrigé par #546, fusionnée le 22/11 ; pas encore rejoué à la main par B. #614 (filtre choisi pendant un chargement) : **décision du PO attendue**, phrase 22 si hors V1.0 | |
+| P5 Recherche | **B : OK**. Corbeille : le document disparaît de la recherche | ✅ Manager DAF : résultats ; lecteur DSI : « Aucun document trouvé », conforme | REC-08, REC-09 et REC-10 portés par le déroulé, sans code | |
+| P6 Revue manuelle | **F : GO**. 55 = 41 + 2 + 12, résolution 55 → 54, document rangé | non rejoué | REC-14 (libellé anglais) : tranché par le PO le 22/11, #548 fusionnée ; « Fichier en attente de classement » vu par Q | |
+| P7 Journal | **B : OK**. 14 lignes du jour, lecture seule | ✅ 200 lignes, aucun bouton modifier ou supprimer | Sans numéro : l'écran filtre les 200 dernières actions, le CSV interroge le serveur (V1.1) | |
+| P8 Circuit de validation | **B : OK**. Visa, rejet à motif, signature, « Validé » | ✅ De bout en bout jusqu'à « Validé » | REC-13 (déroulé) traité par #542. N1 et N2 (notifications) corrigés par #559, fusionnée le 22/11, verdict vert de Q sur rec10 | |
+| Lots L1 à L4 | **B : OK**. Export du journal, verrou après 3 codes faux, tuile Doublons, export et import des règles | — | L4 joué avant le correctif REC-11 | |
+| Lot L5 Dossier surveillé | **non joué** : prévu après l'heure du PO | — | Reste à faire de B | |
+
+**Deux façons de clore le critère 7**, au choix du PO :
+
+1. **Heure PO** (`recette/plan-recette-20-23-11.md` § 4) : le PO joue les 10 étapes et remplit la dernière colonne.
+2. **Acceptation écrite des recettes des pairs** : le PO remplit la dernière colonne à partir de ce tableau et ajoute, signée et datée, la phrase suivante : « J'accepte les recettes de F, B et Q du 21 au 23/11 comme recette du PO pour la rc.1, avec les écarts listés ci-dessus. » Restent alors à trancher, ou à reporter en V1.1 par écrit : #614 (P4) et L5.
+
 ## 0. Mise à jour du 17/11 pour la recette du 20 au 23
 
 - **Base** : `main` 33b2425, le 17/11 après-midi. Elle contient #188 (portée des rapports), #198 (entrées « Recherche » et « Accès & Permissions » retirées du menu admin, GUARD-07) et #200 (redémarrage automatique du frontend après un reboot de l'hôte). Relevé en lecture seule : `git grep` sur `origin/main`, `gh pr list` et `gh run list`. **Aucun test exécuté par l'innovateur.**
