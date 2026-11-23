@@ -171,6 +171,9 @@ export const ReportsSummaryPanel: React.FC<ReportsSummaryPanelProps> = ({
 
               <p className={`mt-3 text-3xl font-black tracking-tight tabular-nums ${KPI_TONE[kpi.tone]}`}>
                 {kpi.value}
+                {kpi.valueDetail ? (
+                  <span className="ml-2 text-base font-bold text-slate-500">{kpi.valueDetail}</span>
+                ) : null}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-slate-500">
                 {kpi.shortHelper ?? kpi.helper}

@@ -114,8 +114,9 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
         workflowActivity,
         serviceActivity,
         classificationReviews,
+        scope,
       }),
-    [classificationReviews, documentActivity, documentStats, serviceActivity, tenantMetrics, workflowActivity, workflowStats],
+    [classificationReviews, documentActivity, documentStats, scope, serviceActivity, tenantMetrics, workflowActivity, workflowStats],
   );
 
   return {

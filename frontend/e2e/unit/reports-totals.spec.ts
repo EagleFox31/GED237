@@ -166,3 +166,83 @@ test.describe('Synthèse : « en cours », « À ranger » et taux de traitement
     for (const text of texts) expect(text ?? '').not.toMatch(/brouillon/i);
   });
 });
+
+// Décision du PO (23/11) : en vue « service » (manager, admin de service), les mêmes cartes que l'institution,
+// calculées sur les réponses /reports/* que le serveur limite au service. Jeu de démo : UNIT001 et MGR001.
+test.describe('vue « service » : mêmes cartes, chiffres du service', () => {
+  const serviceView = (total: number, classified: number, inProgress: number, toClassify: number) =>
+    buildReportsViewModel({
+      tenantMetrics: null,
+      documentStats: null,
+      workflowStats: null,
+      documentActivity: {
+        total_active_documents: total,
+        classified_documents: classified,
+        in_progress_documents: inProgress,
+        to_classify_documents: toClassify,
+        by_status: [{ key: 'archived', label: 'Archivé', value: classified }],
+        signals: {},
+      } as never,
+      workflowActivity: { blocked_workflows_estimated: 0, validation_documents: 3 } as never,
+      serviceActivity: null,
+      classificationReviews: [],
+      scope: 'unit',
+    });
+
+  test('UNIT001 : 140 suivis, 140 classés, 0 en cours, 0 à ranger, 100 % avec le nombre brut', () => {
+    const vm = serviceView(140, 140, 0, 0);
+    expect(kpi(vm.kpis, 'documents_total')).toBe('140');
+    expect(kpi(vm.kpis, 'documents_classified')).toBe('140');
+    expect(kpi(vm.kpis, 'documents_in_progress')).toBe('0');
+    expect(kpi(vm.kpis, 'documents_to_classify')).toBe('0');
+    expect(kpi(vm.kpis, 'processing_rate')).toBe('100%');
+    expect(vm.kpis.find((item) => item.id === 'processing_rate')?.valueDetail).toBe('(140 / 140)');
+    expect(kpi(vm.kpis, 'documents_processed')).toBe('140');
+    expect(kpi(vm.kpis, 'validation_documents')).toBe('3');
+  });
+
+  test('MGR001 : 137 suivis, 135 classés, 2 en cours, 2 à ranger', () => {
+    const vm = serviceView(137, 135, 2, 2);
+    expect(kpi(vm.kpis, 'documents_total')).toBe('137');
+    expect(kpi(vm.kpis, 'documents_classified')).toBe('135');
+    expect(kpi(vm.kpis, 'documents_in_progress')).toBe('2');
+    expect(kpi(vm.kpis, 'documents_to_classify')).toBe('2');
+    expect(kpi(vm.kpis, 'processing_rate')).toBe('99%');
+    expect(vm.kpis.find((item) => item.id === 'processing_rate')?.valueDetail).toBe('(135 / 137)');
+  });
+
+  test('ni nombre de services ni services à revoir ; aides au service, pas à l’institution', () => {
+    const vm = serviceView(140, 140, 0, 0);
+    expect(vm.serviceKpis.map((item) => item.id)).toEqual(['services-documents-in-progress', 'services-overloaded']);
+    for (const item of [...vm.kpis, ...vm.documentKpis]) {
+      expect(`${item.helper} ${item.shortHelper ?? ''}`).not.toMatch(/institution/i);
+    }
+  });
+
+  test('administrateur : mêmes chiffres qu’avant, lus dans document-activity (351, 349, 2, 2, 99 %)', () => {
+    const vm = buildReportsViewModel({
+      tenantMetrics: { documents: { total: 351 } } as never,
+      documentStats: { total: 351, by_status: { archived: 349 } },
+      workflowStats: null,
+      documentActivity: {
+        total_active_documents: 351,
+        classified_documents: 349,
+        in_progress_documents: 2,
+        to_classify_documents: 2,
+        by_status: [{ key: 'archived', label: 'Archivé', value: 349 }],
+        signals: {},
+      } as never,
+      workflowActivity: null,
+      serviceActivity: null,
+      classificationReviews: [],
+    });
+    expect(kpi(vm.kpis, 'documents_total')).toBe('351');
+    expect(kpi(vm.kpis, 'documents_classified')).toBe('349');
+    expect(kpi(vm.kpis, 'documents_in_progress')).toBe('2');
+    expect(kpi(vm.kpis, 'documents_to_classify')).toBe('2');
+    expect(kpi(vm.kpis, 'processing_rate')).toBe('99%');
+    expect(kpi(vm.kpis, 'documents_processed')).toBe('349');
+    expect(vm.serviceKpis).toHaveLength(4);
+    expect(vm.kpis.find((item) => item.id === 'processing_rate')?.valueDetail).toBeUndefined();
+  });
+});

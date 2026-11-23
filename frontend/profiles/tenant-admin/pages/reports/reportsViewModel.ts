@@ -11,6 +11,8 @@ export interface ReportsKpiItem {
   id: string;
   label: string;
   value: string;
+  /** Précision affichée en plus petit à côté de la valeur, ex. « (140 / 140) ». */
+  valueDetail?: string;
   helper: string;
   shortHelper?: string;
   tone: 'neutral' | 'good' | 'warn' | 'info';
@@ -104,6 +106,8 @@ export function buildReportsViewModel(params: {
   workflowActivity: ReportsWorkflowActivityResponse | null;
   serviceActivity: ReportsServiceActivityResponse | null;
   classificationReviews: ClassificationReview[];
+  /** 'unit' : vue d'un service (manager, admin de service) ; le serveur limite déjà les /reports/* au service. */
+  scope?: 'tenant' | 'unit';
 }): ReportsViewModel {
   const {
     tenantMetrics,
@@ -113,12 +117,19 @@ export function buildReportsViewModel(params: {
     workflowActivity,
     serviceActivity,
     classificationReviews,
+    scope = 'tenant',
   } = params;
+  const isUnitScope = scope === 'unit';
 
-  const docsTotal = tenantMetrics?.documents?.total ?? documentStats?.total ?? 0;
+  // Une seule définition par chiffre dans les deux vues : document-activity d'abord (limité au service par
+  // le serveur), les compteurs de l'institution seulement en repli (serveur plus ancien).
+  const activityByStatus = documentActivity?.by_status?.length
+    ? Object.fromEntries(documentActivity.by_status.map((item) => [item.key, item.value]))
+    : null;
+  const docsTotal = documentActivity?.total_active_documents ?? tenantMetrics?.documents?.total ?? documentStats?.total ?? 0;
   const storageMb = tenantMetrics?.documents?.storage_used_mb ?? 0;
   const storageQuotaMb = tenantMetrics?.documents?.storage_quota_mb ?? 0;
-  const byStatus = documentStats?.by_status ?? {};
+  const byStatus: Record<string, number> = activityByStatus ?? documentStats?.by_status ?? {};
   const workflowPending = workflowStats?.active_workflow_steps ?? tenantMetrics?.workflows?.pending ?? 0;
   const workflowCompleted = workflowStats?.completed_workflow_steps ?? tenantMetrics?.workflows?.completed ?? 0;
   const workflowRejected = tenantMetrics?.workflows?.rejected ?? 0;
@@ -140,6 +151,8 @@ export function buildReportsViewModel(params: {
   const servicesDocumentsInProgress = serviceActivity?.documents_in_progress_total ?? 0;
   const servicesEstimatedDelays = serviceActivity?.estimated_delays_total ?? 0;
 
+  // Vue « service » : pas de reprises chargées (liste vide) ; les points d'attention lisent alors les
+  // signaux du serveur, limités au service (documentsToReview, importsToReview ci-dessous).
   const reviewCounts = classifyReviewCounts(classificationReviews);
   const autoClassified = Number(byStatus.archived ?? 0) + Number(byStatus.signed ?? 0) + Number(byStatus.validated ?? 0);
   const autoRate = docsTotal > 0 ? Math.round((autoClassified / docsTotal) * 100) : 0;
@@ -177,8 +190,10 @@ export function buildReportsViewModel(params: {
       id: 'documents-active',
       label: 'Documents actifs',
       value: String(documentActivity?.total_active_documents ?? docsTotal),
-      helper: 'Documents encore présents hors corbeille dans l’institution.',
-      shortHelper: 'Présents dans l’institution',
+      helper: isUnitScope
+        ? 'Documents encore présents hors corbeille dans votre service.'
+        : 'Documents encore présents hors corbeille dans l’institution.',
+      shortHelper: isUnitScope ? 'Présents dans votre service' : 'Présents dans l’institution',
       tone: 'neutral',
     },
     {
@@ -284,8 +299,10 @@ export function buildReportsViewModel(params: {
       id: 'documents_total',
       label: 'Documents suivis',
       value: String(docsTotal),
-      helper: 'Documents actuellement suivis par l’institution hors corbeille.',
-      shortHelper: 'Suivis par l’institution',
+      helper: isUnitScope
+        ? 'Documents actuellement suivis par votre service hors corbeille.'
+        : 'Documents actuellement suivis par l’institution hors corbeille.',
+      shortHelper: isUnitScope ? 'Suivis par votre service' : 'Suivis par l’institution',
       tone: 'neutral',
     },
     {
@@ -341,6 +358,10 @@ export function buildReportsViewModel(params: {
       id: 'processing_rate',
       label: 'Taux de traitement',
       value: `${processingRate}%`,
+      // Petit périmètre : le nombre brut évite qu'un 100 % sur peu de documents trompe.
+      valueDetail: isUnitScope && rateClassified != null && rateTotal != null
+        ? `(${rateClassified} / ${rateTotal})`
+        : undefined,
       helper: 'Part des documents rangés dans un dossier.',
       shortHelper: 'Rangés dans un dossier',
       tone: processingRate >= 70 ? 'good' : processingRate >= 40 ? 'info' : 'warn',
@@ -710,7 +731,10 @@ export function buildReportsViewModel(params: {
     kpis,
     documentKpis,
     workflowKpis,
-    serviceKpis,
+    // Vue « service » : ni nombre de services ni services à revoir (comparaison avec l'institution).
+    serviceKpis: isUnitScope
+      ? serviceKpis.filter((item) => item.id !== 'services-tracked' && item.id !== 'services-reviews')
+      : serviceKpis,
     insights,
     rowsByMode: {
       synthese: syntheseRows,
