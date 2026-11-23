@@ -26,12 +26,12 @@ Préparé par l'innovateur le 23/11, à partir des recettes déjà rendues par l
 | P7 Journal | **B : OK**. 14 lignes du jour, lecture seule | ✅ 200 lignes, aucun bouton modifier ou supprimer | Sans numéro : l'écran filtre les 200 dernières actions, le CSV interroge le serveur (V1.1) | |
 | P8 Circuit de validation | **B : OK**. Visa, rejet à motif, signature, « Validé » | ✅ De bout en bout jusqu'à « Validé » | REC-13 (déroulé) traité par #542. N1 et N2 (notifications) corrigés par #559, fusionnée le 22/11, verdict vert de Q sur rec10 | |
 | Lots L1 à L4 | **B : OK**. Export du journal, verrou après 3 codes faux, tuile Doublons, export et import des règles | — | L4 joué avant le correctif REC-11 | |
-| Lot L5 Dossier surveillé | **non joué** : prévu après l'heure du PO | — | Reste à faire de B | |
+| Lot L5 Dossier surveillé | **B : GO** (23/11, release `d12c4c02`). Fichier importé en 12 s sans clic, classé DAF › Finances et comptabilité › Marchés publics › 2025 ; `/ingestion` montre la surveillance active ; second dépôt du même fichier : 360 documents avant, 360 après | — | Mineur, V1.1 : l'écran ne montre que le dernier passage (renouvelé toutes les 15 s) ; un doublon ignoré ne laisse pas de trace dans le journal | |
 
 **Deux façons de clore le critère 7**, au choix du PO :
 
 1. **Heure PO** (`recette/plan-recette-20-23-11.md` § 4) : le PO joue les 10 étapes et remplit la dernière colonne.
-2. **Acceptation écrite des recettes des pairs** : le PO remplit la dernière colonne à partir de ce tableau et ajoute, signée et datée, la phrase suivante : « J'accepte les recettes de F, B et Q du 21 au 23/11 comme recette du PO pour la rc.1, avec les écarts listés ci-dessus. » Restent alors à trancher, ou à reporter en V1.1 par écrit : #614 (P4) et L5.
+2. **Acceptation écrite des recettes des pairs** : le PO remplit la dernière colonne à partir de ce tableau et ajoute, signée et datée, la phrase suivante : « J'accepte les recettes de F, B et Q du 21 au 23/11 comme recette du PO pour la rc.1, avec les écarts listés ci-dessus. » Reste alors à trancher, ou à reporter en V1.1 par écrit : #614 (P4).
 
 ## 0. Mise à jour du 17/11 pour la recette du 20 au 23
 
