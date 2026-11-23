@@ -8,7 +8,7 @@ Trois comptes à l'écran. Le public regarde ; ces trois personnages agissent.
 
 | Compte | Prénom et métier de fiction | Rôle dans le produit | Ce qu'il fait dans les vidéos | Vidéos |
 |---|---|---|---|---|
-| MINFI001 | Marie, responsable de l'organisation du service | Administrateur de l'institution | Range un dossier de son poste ; consulte les rapports. Donne la signature finale hors caméra | 1, 4 (et 3 hors caméra) |
+| MINFI001 | Marie, responsable de l'organisation du service | Administrateur de l'institution | Range un dossier de son poste ; consulte les rapports. Donne la signature finale devant la caméra (décision du PO du 23/11) | 1, 3, 4 |
 | MINFI002 | Rosine, agent du service financier | Agent, propriétaire des documents à valider | Retrouve une facture ; voit que son bordereau est validé | 2, 3 |
 | MGR001 | Célestin, chef de service | Chef de service (manager) | Vise le bordereau de Rosine | 3 |
 
@@ -143,7 +143,7 @@ Deux lancements de suite doivent donner le même état : dossier de destination 
 
 - Chez Célestin, écran « Tâches & Validations » : exactement deux tâches en attente, dont « Bordereau de mandatement - à viser ».
 - Chez Rosine : cloche vide ; le bordereau n'est pas encore marqué « Validé ».
-- Chez Marie (hors caméra) : aucune signature finale en attente avant le visa.
+- Chez Marie : aucune signature finale en attente avant le visa. Après le visa, une seule tâche de signature, celle du bordereau filmé.
 - Le service qui envoie les notifications répond : après un essai complet sur un autre document, la notification arrive.
 
 ### Vidéo 4

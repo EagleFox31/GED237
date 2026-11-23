@@ -46,7 +46,7 @@ La méthode recommande trois douleurs au plus. La quatrième (rapports) est une 
 ## Format
 
 - Canal : vidéo de page d'accueil (canal principal), plus une version unique envoyée par messagerie (les quatre clips à la suite).
-- Durée cible : 6 à 30 secondes par clip (repère de la méthode pour une page d'accueil). Version messagerie : 90 secondes au plus (repère de la méthode : 30 à 90 secondes).
+- Durée cible : 6 à 30 secondes par clip (repère de la méthode pour une page d'accueil). Version messagerie : 90 secondes au plus (repère de la méthode : 30 à 90 secondes). **Remplacé le 23/11** : pas de durée maximale, règle de rythme dans « Décisions du PO ». Les deux tableaux ci-dessous gardent les durées du premier jet.
 
 | Vidéo | Durée du scénario | Repère de la méthode | Remarque |
 |---|---|---|---|
@@ -92,6 +92,8 @@ Détail dans `roles-et-donnees.md`. Trois comptes en tout, un ou deux par vidéo
 | MINFI002 | Rosine, agent du service financier | Retrouve un document (vidéo 2), voit son document validé (vidéo 3) |
 | MGR001 | Célestin, chef de service | Vise le document de Rosine (vidéo 3) |
 
+Depuis le 23/11, Marie (MINFI001) donne aussi la signature finale devant la caméra, dans la vidéo 3.
+
 ## Environnement et données
 
 - Environnement de tournage : la version en ligne de démonstration, celle de la recette du 22/11/2026. Son adresse n'est pas écrite ici et ne doit pas apparaître à l'écran.
@@ -103,7 +105,7 @@ Détail dans `roles-et-donnees.md`. Trois comptes en tout, un ou deux par vidéo
 - Connexion et code de vérification : coupés, ils ne servent pas le message.
 - Import des fichiers vers le serveur, règles de classement, plan de classement, gestion des agents : réglages d'administrateur, sans intérêt pour ce public.
 - Rejet d'un document : le second bordereau (« à rejeter ») n'est pas montré. Une seule idée par clip : le visa.
-- Signature finale par l'administrateur : faite hors caméra dans la vidéo 3 (voir l'hypothèse 5).
+- ~~Signature finale par l'administrateur : faite hors caméra dans la vidéo 3 (voir l'hypothèse 5).~~ Retiré le 23/11 : la signature est filmée (voir « Décisions du PO »).
 - Recherche dans le texte des documents scannés : plus parlante, mais non vérifiée pour ce dossier. À étudier pour une version suivante.
 - Menu « Bibliothèque locale » : il sert à retrouver ses rangements passés ; il n'ajoute rien au message en 28 secondes.
 
@@ -111,9 +113,27 @@ Détail dans `roles-et-donnees.md`. Trois comptes en tout, un ou deux par vidéo
 
 Sans objet : aucune démonstration en direct dans ce dossier.
 
+## Décisions du PO (23/11/2026)
+
+Ces décisions remplacent les hypothèses 1, 2 et 5 ci-dessous, et les durées des tableaux « Format » et « Poids maximal ».
+
+1. **Nom de l'institution (hypothèse 1).** `MINFI` est un exemple. On peut le dire à l'écran ou inventer un autre nom pour la vidéo. Retenu : le dire, car c'est la solution qui ne change pas les données. Une mention « Données fictives de démonstration » reste visible pendant tout le clip, sur le bandeau des intertitres. Les noms de famille, les adresses électroniques et les matricules restent hors champ.
+2. **Durée et rythme (hypothèse 2 et règle des 20 s).** Il n'y a plus de durée maximale par clip. Ce ne sont pas des formats courts de réseau social : les vidéos doivent être assez longues et assez lentes pour que le spectateur comprenne comment on se sert du produit. Règle de rythme pour la répétition :
+   - chaque étape dure au moins 5 s ;
+   - un intertitre reste au moins 3 s à l'écran ;
+   - la souris se déplace lentement, et elle s'arrête environ 1 s sur un bouton avant le clic ;
+   - le résultat d'un clic reste au moins 2 s à l'écran.
+   Les durées des scénarios 1, 2 et 4 sont donc des minimums : elles seront allongées à la répétition. Estimation : vidéo 1 de 45 à 60 s, vidéo 2 environ 30 s, vidéo 3 au moins 39 s (réécrite avec la signature), vidéo 4 environ 30 s. Les poids maximaux seront recalculés au même débit (environ 550 kbit/s, soit environ 4 Mo par minute).
+3. **Signature finale (hypothèse 5).** Elle se fait devant la caméra. La vidéo 3 montre donc trois personnes : le chef qui vise, la responsable qui signe, puis l'agent qui est prévenu (voir `scenario-3-validation.md`).
+   - **Le geste existe.** La tâche de signature apparaît dans « Tâches & Validations » de la responsable seulement après le visa du chef, car l'écran ne liste que l'étape en cours (`backend/app/api/v1/endpoints/workflows.py:280-288`). Le 22/11, l'écran était vide parce que le visa n'avait pas encore été donné.
+   - **Écart relevé.** Avant le visa, les rapports comptent déjà cette étape « En attente de signature », car ils incluent les étapes qui ne sont pas encore ouvertes (`backend/app/services/reports_service.py:851`). C'est ce qui donnait « En attente de signature 2 » sans aucune tâche à l'écran.
+   - **Libellé du bouton.** Sur cet écran, le bouton s'appelle « Valider », pas « Signer » (`frontend/components/WorkflowTasks.tsx:102`). L'écran du chef de service, lui, affiche « Signer » pour ce type d'étape (`frontend/profiles/manager/pages/ValidationHub.tsx:54`).
+
+Toujours ouvertes : les hypothèses 3, 4 et 6 à 12. La question 8 (version envoyée par messagerie) doit être reposée avec les nouvelles durées : les quatre clips à la suite feraient maintenant environ 2 min 30.
+
 ## Hypothèses à confirmer
 
-Chaque hypothèse ci-dessous a été retenue par défaut pour écrire les scénarios. Le propriétaire du produit confirme ou corrige.
+Chaque hypothèse ci-dessous a été retenue par défaut pour écrire les scénarios. Le propriétaire du produit confirme ou corrige. Les hypothèses 1, 2 et 5 sont tranchées (voir « Décisions du PO » ci-dessus).
 
 1. **Nom de l'institution à l'écran.** Les comptes de démonstration appartiennent à une institution nommée `MINFI`, qui est le sigle d'un ministère réel. Les vidéos seront publiques et copiées. Nous supposons que ce nom, ainsi que les noms de famille et les adresses des comptes de démonstration, ne doivent pas apparaître, et qu'il faut soit tourner sur une institution de fiction, soit cadrer pour que ces noms restent hors champ. Confirmez-vous, et laquelle des deux solutions préférez-vous ?
 2. **Durée de la vidéo de rangement.** Le scénario du rangement dure 28 secondes. C'est dans le repère de la méthode pour un clip de page d'accueil (30 secondes au plus), mais au-dessus de la règle plus stricte de 20 secondes par clip. Nous supposons que vous acceptez cette exception parce que le rangement est la séquence la plus importante. Est-ce bien le cas ?

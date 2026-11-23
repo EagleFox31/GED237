@@ -58,8 +58,10 @@ Ordre conseillé après une remise à zéro : vidéo 4, vidéo 2, vidéo 3, puis
 | 4 — Rapports | S1 | 2 | accueil-v4-prise2 | | 16 s | | |
 | 2 — Recherche | S1 (E2 à E5), puis E1 et E6 | 1 | accueil-v2-prise1 | | 18 s | | La première image se tourne à la fin |
 | 2 — Recherche | S1 | 2 | accueil-v2-prise2 | | 18 s | | |
-| 3 — Validation | S1 (E2, E3), signature finale hors caméra, (E4, E5), puis E1 et E6 | 1 | accueil-v3-prise1 | | 20 s | | Remise à zéro avant la prise suivante |
-| 3 — Validation | S1 | 2 | accueil-v3-prise2 | | 20 s | | Remise à zéro avant la prise |
+| 3 — Validation | S1 (E2, E3), signature filmée (E4, E5), (E6, E7), puis E1 et E8 | 1 | accueil-v3-prise1 | | 39 s au moins | | Remise à zéro avant la prise suivante |
+| 3 — Validation | S1 | 2 | accueil-v3-prise2 | | 39 s au moins | | Remise à zéro avant la prise |
+
+Depuis le 23/11, les durées de ce tableau sont des minimums : la règle de rythme de la fiche de cadrage (« Décisions du PO ») s'applique, et la répétition fixe la durée réelle.
 | 1 — Rangement | S1 (E2), (E3 à E7), puis E1 et E8 | 1 | accueil-v1-prise1 | | 28 s | | Remise à zéro du poste avant la prise suivante |
 | 1 — Rangement | S1 | 2 | accueil-v1-prise2 | | 28 s | | Remise à zéro du poste avant la prise |
 
@@ -69,11 +71,11 @@ Remettre à zéro entre deux prises des vidéos 1 et 3 : elles modifient l'état
 
 - Prises retenues, dans l'ordre : [à remplir].
 - Textes des intertitres : les colonnes « Intertitre exact » des quatre scénarios. À recopier dans un seul fichier de textes pour le montage, sans les modifier.
-- Style des intertitres : bandeau de fond plein, texte clair sur fond sombre ou l'inverse, contraste d'au moins 4,5:1, même police, même taille et même place pour toutes les vidéos. Six mots au plus. Durée d'affichage de départ : deux secondes, plus une seconde par tranche de trois mots ; à ajuster à la relecture.
+- Style des intertitres : bandeau de fond plein, texte clair sur fond sombre ou l'inverse, contraste d'au moins 4,5:1, même police, même taille et même place pour toutes les vidéos. Six mots au plus. Durée d'affichage de départ : deux secondes, plus une seconde par tranche de trois mots, et trois secondes au moins depuis le 23/11 ; à ajuster à la relecture.
 - Coupes demandées :
   - toutes les vidéos : connexion, code de vérification, navigation dans le menu ;
   - vidéo 1 : fenêtre de choix de dossier de l'ordinateur et demande d'autorisation du navigateur (E3, E4) ; attente éventuelle pendant le rangement (E6) ;
-  - vidéo 3 : signature finale par l'administrateur, entre E3 et E4 ; rechargement éventuel de la page de Rosine ;
+  - vidéo 3 : rechargement éventuel des pages de Marie (avant E4) et de Rosine (avant E6). La signature finale n'est plus coupée : elle est filmée ;
   - vidéo 4 : fermeture de la fenêtre du rapport, entre E4 et E5 ; chargement des onglets au-delà de deux secondes.
 - Recadrages ou zooms demandés (zoom de 1,5 à 2 fois, tenu deux à trois secondes) :
   - vidéo 1 : la ligne du résultat (E6) ; la liste des dossiers (E1, E7) ;
