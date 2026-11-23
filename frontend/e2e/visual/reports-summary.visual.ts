@@ -1,4 +1,4 @@
-// Rapports, onglet « Synthèse » : les sept cartes (dont « Documents classés » et « Validations »)
+// Rapports, onglet « Synthèse » : les huit cartes (dont « Documents classés », « À ranger » et « Validations »)
 // tiennent dans la largeur à 390 px et à 1440 px. Contrôles « soft » : la capture est jointe au rapport
 // même si une carte déborde. Réponses simulées au format du serveur. Mode d'emploi : e2e/visual/README.md.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
@@ -8,12 +8,13 @@ import type {
   ReportsServiceActivityResponse,
   ReportsWorkflowActivityResponse,
 } from '../../services/resources/reports.api';
-import { mockApi, signInAsTenantAdmin } from './api-mock';
+import { mockApi, signInAs, signInAsTenantAdmin, tenantAdminProfile } from './api-mock';
 import { expectAllMocked } from './screen-guard';
 
 const KPI_LABELS = [
   'Documents suivis',
   'Documents classés',
+  'À ranger',
   'Documents en cours',
   'Documents traités',
   'Validations',
@@ -53,6 +54,8 @@ const documentActivity = {
   archived_documents: 10,
   reviewed_documents: 5,
   classified_documents: 349,
+  in_progress_documents: 7,
+  to_classify_documents: 2,
   by_status: [],
   by_file_type: [],
   by_org_unit: [],
@@ -109,13 +112,16 @@ const mockReports = async (page: Page) => {
 
 const kpiCards = (page: Page) => page.getByRole('region', { name: 'Indicateurs principaux' }).locator('article');
 
-const openSummary = async (page: Page) => {
-  await signInAsTenantAdmin(page);
+const openSummary = async (page: Page, signIn: (page: Page) => Promise<void> = signInAsTenantAdmin) => {
+  await signIn(page);
   await page.goto('reports');
   const cards = kpiCards(page);
   await expect(cards).toHaveCount(KPI_LABELS.length);
   await expect(cards.filter({ hasText: 'Documents classés' })).toContainText('349');
   await expect(cards.filter({ hasText: 'Validations' })).toContainText('12');
+  await expect(cards.filter({ hasText: 'À ranger' })).toContainText('2');
+  await expect(cards.filter({ hasText: 'Documents en cours' })).toContainText('7');
+  await expect(cards.filter({ hasText: 'Taux de traitement' })).toContainText('99%');
   return cards;
 };
 
@@ -149,22 +155,38 @@ const attachShot = async (page: Page, testInfo: TestInfo, name: string) => {
   await testInfo.attach(name, { path, contentType: 'image/png' });
 };
 
-test('petit écran 390×844 : les sept cartes, une par ligne, sans débordement', async ({ page }, testInfo) => {
+test('petit écran 390×844 : les huit cartes, une par ligne, sans débordement', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const unmocked = await mockReports(page);
   await openSummary(page);
   await expectCardsFit(page);
-  expect.soft(await cardsPerRow(page)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+  expect.soft(await cardsPerRow(page)).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
   await attachShot(page, testInfo, 'synthese-390.png');
   expectAllMocked(unmocked);
 });
 
-test('grand écran 1440×900 : quatre cartes puis trois, sans débordement', async ({ page }, testInfo) => {
+test('grand écran 1440×900 : quatre cartes puis quatre, sans débordement', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const unmocked = await mockReports(page);
   await openSummary(page);
   await expectCardsFit(page);
-  expect.soft(await cardsPerRow(page)).toEqual([4, 3]);
+  expect.soft(await cardsPerRow(page)).toEqual([4, 4]);
   await attachShot(page, testInfo, 'synthese-1440.png');
+  expectAllMocked(unmocked);
+});
+
+// L'auditeur n'a pas accès aux reprises de classement (403) : la page s'affiche quand même,
+// avec les compteurs auxquels il a droit, au lieu de « Impossible de charger les rapports ».
+test('auditeur : un compteur refusé (403) ne fait pas tomber la page', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const unmocked = await mockReports(page);
+  await page.route(/\/api\/v1\/classification-reviews(\?|$)/, (route) =>
+    route.fulfill({ status: 403, json: { detail: 'Privileges insuffisants' } }));
+  const auditor = { ...tenantAdminProfile, id: 'audit', label: 'Auditeur', backendRole: 'auditor', backendRoleLabel: 'Auditeur' };
+  await openSummary(page, (p) => signInAs(p, auditor));
+  await expect(page.getByText('Impossible de charger les rapports pour le moment.')).toHaveCount(0);
+  // Refus attendu pour ce rôle : aucune alerte « Privileges insuffisants ».
+  await expect(page.getByText('Privileges insuffisants')).toHaveCount(0);
+  await attachShot(page, testInfo, 'synthese-auditeur-1440.png');
   expectAllMocked(unmocked);
 });

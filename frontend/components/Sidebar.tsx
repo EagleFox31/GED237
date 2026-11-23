@@ -8,6 +8,7 @@ import { Logo } from './Logo';
 import { APP_VERSION } from '../constants';
 import { usePendingTaskCount } from '../hooks/usePendingTaskCount';
 import { taskBadgeLabel } from '../lib/taskCount';
+import { canOpenReports } from '../lib/reportsAccess';
 
 interface SidebarProps {
   activeTab: string;
@@ -119,8 +120,10 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, userProfile, 
                 { id: 'ingestion', label: 'Ranger / Importer', icon: 'folder_managed' },
                 { id: 'local_library', label: 'Bibliothèque locale', icon: 'local_library' },
               ]),
-          // Manager : rapports de son service (le serveur limite les données au service).
-          ...(userProfile?.id === 'manager'
+          // Rapports : profils que l'API autorise (backend/app/services/reports_scope.py). Le serveur limite
+          // admin de service et manager à leur service ; l'auditeur lit l'institution. Collaborateur et
+          // lecteur sont refusés : pas d'entrée (même règle que la route, lib/reportsAccess.ts).
+          ...(canOpenReports(userProfile?.id)
             ? [{ id: 'reports', label: 'Rapports', icon: 'legend_toggle' }]
             : []),
           // Auditeur : journal d'audit (la page et la route /audit existent déjà).
