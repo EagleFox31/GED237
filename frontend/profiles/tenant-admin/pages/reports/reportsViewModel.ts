@@ -1,6 +1,7 @@
-import type { ClassificationReview, TenantMetrics } from '../../../../types';
+import type { TenantMetrics } from '../../../../types';
 import type {
   ReportsDocumentActivityResponse,
+  ReportsDocumentActivitySignals,
   ReportsServiceActivityResponse,
   ReportsWorkflowActivityResponse,
 } from '../../../../services/resources/reports.api';
@@ -76,13 +77,12 @@ export interface ReportsViewModel {
   summaryActions: ReportsPriorityAction[];
 }
 
-const classifyReviewCounts = (reviews: ClassificationReview[]) => {
-  const openReviews = reviews.filter((review) => review.review_status === 'open');
-  return {
-    open: openReviews.length,
-    importSource: openReviews.filter((review) => review.review_source === 'import_job_item').length,
-    documentSource: openReviews.filter((review) => review.review_source === 'document').length,
-  };
+// Décisions de classement ouvertes, comptées par le serveur dans le périmètre du rapport : l'auditeur,
+// sans accès à la file de revue, voit le même nombre que l'administrateur, le manager celui de son service.
+const reviewCountsFromSignals = (signals: ReportsDocumentActivitySignals | undefined) => {
+  const open = signals?.open_reviews ?? 0;
+  const importSource = signals?.imports_needing_review ?? 0;
+  return { open, importSource, documentSource: Math.max(0, open - importSource) };
 };
 
 const toneFromRatio = (value: number, warningFrom: number): ReportsKpiItem['tone'] =>
@@ -95,7 +95,6 @@ export function buildReportsViewModel(params: {
   documentActivity: ReportsDocumentActivityResponse | null;
   workflowActivity: ReportsWorkflowActivityResponse | null;
   serviceActivity: ReportsServiceActivityResponse | null;
-  classificationReviews: ClassificationReview[];
 }): ReportsViewModel {
   const {
     tenantMetrics,
@@ -104,7 +103,6 @@ export function buildReportsViewModel(params: {
     documentActivity,
     workflowActivity,
     serviceActivity,
-    classificationReviews,
   } = params;
 
   const docsTotal = tenantMetrics?.documents?.total ?? documentStats?.total ?? 0;
@@ -133,7 +131,7 @@ export function buildReportsViewModel(params: {
     0,
   );
 
-  const reviewCounts = classifyReviewCounts(classificationReviews);
+  const reviewCounts = reviewCountsFromSignals(documentActivity?.signals);
   const autoClassified = Number(byStatus.archived ?? 0) + Number(byStatus.signed ?? 0) + Number(byStatus.validated ?? 0);
   const autoRate = docsTotal > 0 ? Math.round((autoClassified / docsTotal) * 100) : 0;
   const processedDocs = Number(byStatus.validated ?? 0)

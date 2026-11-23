@@ -83,6 +83,8 @@ export interface ReportsDocumentActivitySignals {
     documents_missing_information: number;
     documents_needing_review: number;
     imports_needing_review: number;
+    /** Décisions de classement ouvertes (imports et documents) du périmètre du rapport, auditeur compris. */
+    open_reviews: number;
     /** Compteurs anonymes du mode « Ranger sur mon poste ». */
     local_organize_runs: number;
     local_organize_files: number;

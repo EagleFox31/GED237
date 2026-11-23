@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { ClassificationReview, TenantMetrics } from '../../../../types';
+import type { TenantMetrics } from '../../../../types';
 import { api } from '../../../../services/api';
 import type {
   ReportsDocumentActivityResponse,
@@ -19,7 +19,6 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
   const [tenantMetrics, setTenantMetrics] = useState<TenantMetrics | null>(null);
   const [documentStats, setDocumentStats] = useState<any | null>(null);
   const [workflowStats, setWorkflowStats] = useState<any | null>(null);
-  const [classificationReviews, setClassificationReviews] = useState<ClassificationReview[]>([]);
   const [documentActivity, setDocumentActivity] = useState<ReportsDocumentActivityResponse | null>(null);
   const [documentActivityError, setDocumentActivityError] = useState<string | null>(null);
   const [workflowActivity, setWorkflowActivity] = useState<ReportsWorkflowActivityResponse | null>(null);
@@ -40,7 +39,6 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
         tenantMetricsResult,
         documentStatsResult,
         workflowStatsResult,
-        reviewsResult,
         documentActivityResult,
         workflowActivityResult,
         serviceActivityResult,
@@ -49,7 +47,7 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
         scope === 'tenant' ? api.getTenantAnalytics() : Promise.resolve(null),
         scope === 'tenant' ? api.getDocumentStats() : Promise.resolve(null),
         scope === 'tenant' ? api.getWorkflowStats() : Promise.resolve(null),
-        scope === 'tenant' ? api.getClassificationReviews() : Promise.resolve([]),
+        // Décisions de classement ouvertes : signals.open_reviews, pas la file de revue (403 pour l'auditeur).
         api.getReportsDocumentActivity(),
         api.getReportsWorkflowActivity(),
         api.getReportsServiceActivity(),
@@ -59,7 +57,6 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
         tenantMetricsResult.status !== 'fulfilled'
         || documentStatsResult.status !== 'fulfilled'
         || workflowStatsResult.status !== 'fulfilled'
-        || reviewsResult.status !== 'fulfilled'
       ) {
         throw new Error('core_reports_loading_failed');
       }
@@ -67,7 +64,6 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
       setTenantMetrics(tenantMetricsResult.value ?? null);
       setDocumentStats(documentStatsResult.value ?? null);
       setWorkflowStats(workflowStatsResult.value ?? null);
-      setClassificationReviews(Array.isArray(reviewsResult.value) ? reviewsResult.value : []);
 
       if (documentActivityResult.status === 'fulfilled') {
         setDocumentActivity(documentActivityResult.value ?? null);
@@ -113,9 +109,8 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
         documentActivity,
         workflowActivity,
         serviceActivity,
-        classificationReviews,
       }),
-    [classificationReviews, documentActivity, documentStats, serviceActivity, tenantMetrics, workflowActivity, workflowStats],
+    [documentActivity, documentStats, serviceActivity, tenantMetrics, workflowActivity, workflowStats],
   );
 
   return {
@@ -131,7 +126,6 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
     workflowActivityError,
     serviceActivity,
     serviceActivityError,
-    classificationReviews,
     viewModel,
   };
 }
