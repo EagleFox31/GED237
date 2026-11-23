@@ -55,7 +55,9 @@ const openLocalPreview = async (page: Page, names: string[]) => {
     names.map((name) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })),
   );
   await page.getByRole('button', { name: 'Continuer vers la destination' }).click();
-  await page.getByRole('button', { name: 'Continuer vers la vérification' }).click();
+  // Chromium sait écrire dans un dossier : sans dossier choisi, l'étape reste bloquée. Le ZIP n'en demande pas.
+  await page.getByRole('button', { name: /Télécharger un ZIP organisé/ }).click();
+  await page.getByRole('button', { name: /Voir l.aperçu du rangement/ }).click();
   await expect(page.getByText('Arborescence proposée')).toBeVisible();
   return unmocked;
 };
