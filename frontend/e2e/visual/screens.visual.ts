@@ -3,6 +3,7 @@
 import { expect, test as base } from '@playwright/test';
 import { mockApi, signInAsTenantAdmin } from './api-mock';
 import { ERROR_SCREEN_TITLE, GUARD_MESSAGES, expectAllMocked, expectScreen } from './screen-guard';
+import { expectReferenceShot } from './reference-shot';
 
 /** `unmocked` branche la maquette ; à la fin du test, la liste doit être restée vide (même après la capture). */
 const test = base.extend<{ unmocked: string[] }>({
@@ -26,7 +27,7 @@ test('connexion', async ({ page, unmocked }) => {
   await expectScreen(page, institutions, unmocked);
   await expect(institutions.getByRole('option', { name: 'Ministère des Finances (MINFI)' })).toHaveCount(1);
   await expect(page.getByRole('heading', { level: 1, name: 'Connexion' })).toBeVisible();
-  await expect(page).toHaveScreenshot('login.png', { fullPage: true });
+  await expectReferenceShot(page, 'login.png');
 });
 
 test('accueil tenant_admin', async ({ page, unmocked }) => {
@@ -35,7 +36,7 @@ test('accueil tenant_admin', async ({ page, unmocked }) => {
 
   await expectScreen(page, page.getByText('Résumé Des Workflows'), unmocked);
   await expect(page.getByRole('heading', { name: "Vue D'Ensemble" })).toBeVisible();
-  await expect(page).toHaveScreenshot('dashboard-tenant-admin.png', { fullPage: true });
+  await expectReferenceShot(page, 'dashboard-tenant-admin.png');
 });
 
 test('plan de classement', async ({ page, unmocked }) => {
@@ -44,7 +45,7 @@ test('plan de classement', async ({ page, unmocked }) => {
 
   await expectScreen(page, page.getByText('Finances publiques').first(), unmocked);
   await expect(page.getByRole('heading', { level: 1, name: 'Plan de classement' })).toBeVisible();
-  await expect(page).toHaveScreenshot('classement.png', { fullPage: true });
+  await expectReferenceShot(page, 'classement.png');
 });
 
 // Preuve de la garde : une situation par clause, et c'est bien cette clause qui refuse.
