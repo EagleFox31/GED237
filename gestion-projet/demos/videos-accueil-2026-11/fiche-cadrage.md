@@ -1,0 +1,129 @@
+# Fiche de cadrage — Vidéos de la page d'accueil, E-Dossier Cameroun
+
+Date : 2026-11-22 — Produit et version : E-Dossier Cameroun, version en ligne de démonstration (recette du 22/11/2026) — Rédigée par : équipe produit, scénarisation
+
+Cette fiche vaut pour les quatre vidéos. Rien n'a été tourné ni rejoué : ce dossier s'arrête au scénario, aux rôles, aux données et à la liste de tournage préremplie (étapes 1 à 5 de la méthode). La répétition, le tournage et la relecture restent à faire.
+
+Documents du dossier :
+
+- `scenario-1-rangement.md`, `scenario-2-recherche.md`, `scenario-3-validation.md`, `scenario-4-rapports.md`
+- `roles-et-donnees.md`
+- `liste-tournage.md`
+
+## Objectif
+
+- Ce que les vidéos doivent provoquer : une demande de présentation du produit par un responsable de service ou d'administration.
+- Comment on saura qu'elles ont réussi : le prospect qui reçoit les vidéos par messagerie répond ou demande un rendez-vous ; sur la page d'accueil, le visiteur clique sur « Demander une présentation ».
+
+## Public
+
+- Public principal (un seul) : prospect non technique.
+- Qui précisément : un responsable de bureau ou de service, dans une administration ou une entreprise camerounaise, qui a des ordinateurs pleins de fichiers en désordre.
+- Ce qu'il sait déjà du produit : rien, ou presque. Il n'a rien installé.
+- Ses mots pour dire son problème : « un truc pour ranger les fichiers du bureau des machines : plein de fichiers, ça analyse, ça crée des dossiers et ça les range ».
+- Où et comment il regardera : sur téléphone, dans la messagerie, souvent en données mobiles ; ou sur la page d'accueil, depuis un ordinateur de bureau. Son : non. Les vidéos sont muettes.
+
+## Message
+
+- La phrase qu'il doit pouvoir répéter : « Je montre un dossier en désordre, et le logiciel le range tout seul dans des dossiers clairs. »
+- Douleurs, par ordre d'importance, et résultat montré en face :
+
+| # | Douleur (ses mots) | Résultat montré à l'écran | Vidéo |
+|---|---|---|---|
+| 1 | « Les machines du bureau sont pleines de fichiers en vrac. » | Un dossier de 33 fichiers rangé dans des dossiers par thème et par année | 1 — Rangement |
+| 2 | « On ne retrouve jamais le bon document. » | Un mot tapé, la liste se réduit, le document s'ouvre | 2 — Recherche |
+| 3 | « Le document attend sur un bureau, personne ne sait où il en est. » | Le chef vise à l'écran, l'agent voit son document validé | 3 — Validation |
+| 4 | « Je ne sais pas ce que le service a traité. » | Les chiffres du service sur un seul écran | 4 — Rapports |
+
+La méthode recommande trois douleurs au plus. La quatrième (rapports) est une décision du propriétaire du produit. Elle vient en dernier : un spectateur qui s'arrête avant n'a rien perdu d'essentiel.
+
+## Action attendue
+
+- Ce qu'il fait ensuite : il demande une présentation.
+- Par quel moyen : sur la page, le bouton « Demander une présentation » (libellé relevé dans le brouillon de la page d'accueil, `frontend/public/landing.html`) ; par messagerie, une réponse au message qui accompagne la vidéo.
+- L'appel à l'action n'est pas dans les clips de la page. Il est porté par le bouton de la page. Seule la version envoyée par messagerie se termine par cette phrase.
+
+## Format
+
+- Canal : vidéo de page d'accueil (canal principal), plus une version unique envoyée par messagerie (les quatre clips à la suite).
+- Durée cible : 6 à 30 secondes par clip (repère de la méthode pour une page d'accueil). Version messagerie : 90 secondes au plus (repère de la méthode : 30 à 90 secondes).
+
+| Vidéo | Durée du scénario | Repère de la méthode | Remarque |
+|---|---|---|---|
+| 1 — Rangement | 28 s | 6 à 30 s | Dépasse la règle maison de 20 s par clip de fonctionnalité : dérogation assumée, c'est la séquence la plus importante |
+| 2 — Recherche | 18 s | 6 à 20 s | |
+| 3 — Validation | 20 s | 6 à 20 s | |
+| 4 — Rapports | 16 s | 6 à 20 s | 12 s si l'étape facultative est retirée |
+| Boucle d'en-tête | 12 s | 6 à 15 s | Extrait de la vidéo 1, sans tournage en plus |
+| Version messagerie | 90 s | 30 à 90 s | 28 + 18 + 20 + 16 + fin de 8 s. Aucune marge : si une prise dépasse, retirer l'étape facultative de la vidéo 4 |
+
+- Résolution et orientation : 1440 × 900, paysage (décision du propriétaire du produit). Même résolution, même échelle et même thème pour les quatre vidéos.
+- Langue de l'interface et des textes : français.
+- Intertitres : six mots au plus, incrustés au montage sur un bandeau de fond plein, même police partout.
+- Poids maximal par fichier :
+
+| Fichier | Poids maximal | Débit vidéo correspondant |
+|---|---|---|
+| Boucle d'en-tête (12 s) | 1,5 Mo | environ 1 000 kbit/s |
+| Vidéo 1 (28 s) | 2 Mo | environ 570 kbit/s |
+| Vidéo 2 (18 s) | 1,5 Mo | environ 660 kbit/s |
+| Vidéo 3 (20 s) | 1,5 Mo | environ 600 kbit/s |
+| Vidéo 4 (16 s) | 1,2 Mo | environ 600 kbit/s |
+| Image d'attente de chaque vidéo | 100 Ko | |
+| Version messagerie (90 s) | 6 Mo | environ 530 kbit/s |
+
+- Pour la page d'accueil : formats retenus : une boucle d'en-tête et quatre clips de fonctionnalité, pas de vidéo explicative. Budget vidéo au premier affichage : 1,5 Mo (la boucle d'en-tête seule ; les autres clips ne se chargent qu'à l'approche de l'écran). Budget total si tout est regardé : 8 Mo au plus.
+- Chaque clip est placé à côté du texte de la page qui fait la même promesse. Correspondance proposée avec le brouillon de la page :
+
+| Vidéo | Texte voisin dans le brouillon de la page |
+|---|---|
+| 1 — Rangement | « Ranger les ordinateurs du service » |
+| 2 — Recherche | « Retrouver un ancien courrier en deux secondes » |
+| 3 — Validation | « On sait toujours où est le dossier » |
+| 4 — Rapports | [texte voisin à écrire : aucune carte du brouillon ne parle des rapports] |
+
+## Rôles à l'écran
+
+Détail dans `roles-et-donnees.md`. Trois comptes en tout, un ou deux par vidéo.
+
+| Compte | Prénom et métier de fiction | Ce qu'il fait |
+|---|---|---|
+| MINFI001 | Marie, responsable de l'organisation du service | Range un dossier de son poste (vidéo 1), consulte les rapports (vidéo 4) |
+| MINFI002 | Rosine, agent du service financier | Retrouve un document (vidéo 2), voit son document validé (vidéo 3) |
+| MGR001 | Célestin, chef de service | Vise le document de Rosine (vidéo 3) |
+
+## Environnement et données
+
+- Environnement de tournage : la version en ligne de démonstration, celle de la recette du 22/11/2026. Son adresse n'est pas écrite ici et ne doit pas apparaître à l'écran.
+- Jeu de données : profil de démonstration du projet (environ 400 documents, trois directions, deux bordereaux à valider) et jeu de 33 fichiers factices pour le rangement. Commande de remise à zéro et contrôles : `roles-et-donnees.md`.
+- Ce qui ne doit jamais apparaître : l'écran de connexion et le code de vérification qui se remplit seul ; la barre d'adresse ; les matricules et mots de passe ; les adresses électroniques des comptes de démonstration (elles portent un nom de domaine réel) ; le nom d'utilisateur et les chemins du poste de tournage ; les mots techniques encore présents dans l'interface (« IndexedDB », « manifeste », « KB ») ; l'option figée sur « Chargement… ».
+
+## Hors périmètre
+
+- Connexion et code de vérification : coupés, ils ne servent pas le message.
+- Import des fichiers vers le serveur, règles de classement, plan de classement, gestion des agents : réglages d'administrateur, sans intérêt pour ce public.
+- Rejet d'un document : le second bordereau (« à rejeter ») n'est pas montré. Une seule idée par clip : le visa.
+- Signature finale par l'administrateur : faite hors caméra dans la vidéo 3 (voir l'hypothèse 5).
+- Recherche dans le texte des documents scannés : plus parlante, mais non vérifiée pour ce dossier. À étudier pour une version suivante.
+- Menu « Bibliothèque locale » : il sert à retrouver ses rangements passés ; il n'ajoute rien au message en 28 secondes.
+
+## Plan B (démonstration en direct)
+
+Sans objet : aucune démonstration en direct dans ce dossier.
+
+## Hypothèses à confirmer
+
+Chaque hypothèse ci-dessous a été retenue par défaut pour écrire les scénarios. Le propriétaire du produit confirme ou corrige.
+
+1. **Nom de l'institution à l'écran.** Les comptes de démonstration appartiennent à une institution nommée `MINFI`, qui est le sigle d'un ministère réel. Les vidéos seront publiques et copiées. Nous supposons que ce nom, ainsi que les noms de famille et les adresses des comptes de démonstration, ne doivent pas apparaître, et qu'il faut soit tourner sur une institution de fiction, soit cadrer pour que ces noms restent hors champ. Confirmez-vous, et laquelle des deux solutions préférez-vous ?
+2. **Durée de la vidéo de rangement.** Le scénario du rangement dure 28 secondes. C'est dans le repère de la méthode pour un clip de page d'accueil (30 secondes au plus), mais au-dessus de la règle plus stricte de 20 secondes par clip. Nous supposons que vous acceptez cette exception parce que le rangement est la séquence la plus importante. Est-ce bien le cas ?
+3. **Boucle d'en-tête.** Pour tenir 1,5 Mo au premier affichage de la page, nous supposons qu'une boucle de 12 secondes, extraite de la vidéo de rangement, s'affiche en haut de page, et que la vidéo complète de 28 secondes se trouve plus bas, près du texte sur le rangement. Cela fait cinq fichiers pour la page au lieu de quatre. Êtes-vous d'accord ?
+4. **Fenêtre des dossiers du poste.** La vidéo de rangement s'ouvre et se termine sur la fenêtre des dossiers de l'ordinateur (avant : tout en vrac ; après : des dossiers rangés), et non sur un écran du produit. Nous supposons que c'est l'image qui parle le plus à votre prospect. Acceptez-vous de montrer une fenêtre de l'ordinateur, cadrée sans chemin ni nom d'utilisateur ?
+5. **Signature finale hors caméra.** Dans le circuit de démonstration, le document n'est « Validé » chez l'agent qu'après deux étapes : le visa du chef de service, puis la signature finale de l'administrateur. Montrer trois personnes en 20 secondes embrouille le spectateur. Nous supposons donc que la signature finale est faite hors caméra, et qu'un intertitre le dit (« Après la signature finale : »). L'autre solution est de préparer, pour la vidéo seulement, un circuit à une seule étape où le visa du chef suffit. Laquelle retenez-vous ?
+6. **Compte de la recherche.** La recherche par le mot « facture » a été vérifiée dans « Mes Documents », mais ce dossier ne dit pas avec quel compte. Nous supposons qu'elle se tourne avec le compte de l'agent (MINFI002), dont le menu est le plus simple. Si ce compte ne voit pas assez de documents pour que la liste se réduise de façon visible, nous passerons au compte du chef de service. Cela vous convient-il ?
+7. **Compte des rapports.** Nous supposons que les rapports se tournent avec le compte de l'administrateur (MINFI001), qui voit l'institution entière, et non avec celui du chef de service, limité à son service. Est-ce le bon point de vue pour votre prospect ?
+8. **Version envoyée par messagerie.** Nous supposons une seule vidéo de 90 secondes au plus, faite des quatre clips à la suite et d'une fin de 8 secondes, en un seul fichier MP4 de 6 Mo au plus. L'autre solution est d'envoyer seulement la vidéo de rangement (28 secondes, 2 Mo). Laquelle voulez-vous envoyer à votre prospect ?
+9. **Résolution.** Vous avez fixé 1440 × 900. Nous supposons que l'enregistrement et l'export se font tous deux à cette taille, avec l'interface agrandie à 125 %, pour que le texte reste lisible sur un téléphone. Si le poids dépasse le budget, nous baisserons le débit avant de toucher à la taille. Êtes-vous d'accord ?
+10. **Phrase de fin.** La version messagerie se termine par « Demandez une présentation. », pour reprendre les mots du bouton de la page (« Demander une présentation »). Ce libellé vient d'un brouillon de la page qui n'est pas encore publié. Est-ce bien le libellé définitif ?
+11. **Texte voisin des rapports.** Le brouillon de la page n'a aucun texte sur les rapports. Nous supposons qu'un court texte sera ajouté à côté de la vidéo 4, par exemple « Voir ce que chaque service a traité ». Sans ce texte, le clip n'a pas de promesse à prouver et devrait sortir de la page. Voulez-vous ajouter ce texte ?
+12. **Promesse de la recherche.** Le texte voisin prévu dit « Retrouver un ancien courrier en deux secondes ». Le clip montre la recherche d'une facture, pas d'un courrier, et la durée réelle n'a pas été mesurée. Nous supposons que le mot cherché ou le texte de la page sera ajusté pour que les deux disent la même chose. Lequel préférez-vous changer ?
