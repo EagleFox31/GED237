@@ -58,6 +58,7 @@ Première version candidate d'E-Dossier Cameroun (GED237) pour la démonstration
 - La fiche « Voir le document » s'ouvre en plein écran, avec l'aperçu du fichier (#607).
 - Chaque carte de « Tâches & Validations » affiche une tuile du format du document (PDF, image…). L'affichage de la carte ne lit pas le document (#609).
 - Le bouton « Mettre à la corbeille » n'est plus affiché à une personne qui n'a pas le droit de supprimer le document (#612).
+- Espaces : changer de filtre avant la fin du chargement n'affiche plus « Une erreur inattendue est survenue. » ni de toast d'erreur. Une requête annulée par l'application n'est plus traitée comme une erreur (#614).
 
 ### Sécurité
 
