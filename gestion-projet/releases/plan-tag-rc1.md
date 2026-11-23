@@ -82,3 +82,67 @@ Premier geste dans tous les cas : **retirer la release de la circulation sans to
 | D | Mauvais SHA tagué (§3, dernière case) | Seul cas où l'on supprime, **avec l'accord du PO** et avant toute diffusion : `gh release delete $TAG --cleanup-tag --yes`, puis reprendre au §2. |
 
 Si le problème n'est pas résolu le 24 à 18:00, garder la release en brouillon et prévenir le PO. La démo du 30/11 ne dépend pas de la signature : les images viennent de la clé USB, construites la veille (checklist H-30).
+
+## 6. Report de `release/v1.0.0` dans main (après le tag)
+
+**Répétée le 23/11** en local, sans push. La release était à `f0268440519d5d99d4f780b10d0e50588b9cadee` et main à `526e0ef235c1c19f3aee7bb8da69a310960cf24c`. La base commune est `a1c15f61`.
+
+**À rejouer avant le 24** si la release reçoit d'autres fichiers que ceux de #580, #586 et #589. Cette liste ne vaut que pour la version répétée. #580 ne touche que `frontend/` et #586 que `backend/` (classement). Main n'a changé aucun de ces fichiers depuis la coupure, donc ces deux PR n'ajoutent pas de conflit. #589 ne touche que `deroule-demo.md`, déjà en conflit et traité ci-dessous. Pour le vérifier, la commande suivante doit seulement afficher les fichiers de doc listés ci-dessous :
+
+```bash
+git fetch -q origin && comm -12 \
+  <(git diff --name-only $(git merge-base origin/main origin/release/v1.0.0) origin/main | sort) \
+  <(git diff --name-only $(git merge-base origin/main origin/release/v1.0.0) origin/release/v1.0.0 | sort)
+```
+
+On fusionne, sans rebase et sans cherry-pick. C'est le chemin retenu par O, à la place de la méthode par PR de #552.
+
+```bash
+git worktree add --no-track -b chore/report-release-v1.0.0 ../wt-report origin/main
+cd ../wt-report && git merge --no-ff --no-commit origin/release/v1.0.0
+git diff --name-only --diff-filter=U   # attendu : les 10 fichiers ci-dessous
+```
+
+### 6.1 Conflits et résolution retenue
+
+Les 10 conflits sont tous dans la documentation. Il n'y en a aucun dans `backend/`, `frontend/`, `scripts/` ou `.github/`.
+
+| Fichier | Version retenue | Raison |
+|---|---|---|
+| `CHANGELOG.md` | release (`git checkout --theirs`) | Sur main, c'est la copie de #104 ; la release l'a complétée depuis (#537). |
+| `gestion-projet/innovateur/criteres-acceptation.md` | release | Main est égal à la copie de #104 ; la release l'a mise à jour depuis. |
+| `gestion-projet/innovateur/deroule-demo-https.md` | release | Même cas : main est égal à la copie de #104, la release est plus récente. |
+| `gestion-projet/innovateur/matrice-recette.md` | release | Même cas : main est égal à la copie de #104, la release est plus récente. |
+| `gestion-projet/innovateur/notes-version-rc1.md` | release | Même cas, avec les limites connues de #537. |
+| `gestion-projet/innovateur/notes-version-v1.0.0-rc.1.md` | release | Même cas, avec les limites connues de #537 et les ajouts suivants. |
+| `gestion-projet/innovateur/checklist-demo.md` | release | Elle suit la révision du 22/11 (`/classement`, `/needs-review`) ; main gardait `/rules` et `/classification-reviews` (#452). |
+| `gestion-projet/innovateur/deroule-demo.md` | release, avec le texte de #589 | Elle suit la révision du 22/11 de toutes les lignes P1 à P8. #589 (I) corrige la ligne P4 et l'étape 1 du § 1 ter : le manager arrive sur `/tasks` (`frontend/lib/defaultRoute.ts`) et n'a pas d'entrée « Espaces » dans son menu, donc on saisit `/spaces` dans la barre d'adresse. Si #589 est fusionnée sur la release, `--theirs` suffit. Sinon, prendre le fichier de #589 : `git show a084e8cb:gestion-projet/innovateur/deroule-demo.md`. |
+| `gestion-projet/innovateur/plan-presentation.md` | main (`git checkout --ours`) | La réponse OCR de main date du 18/11 (#452) ; celle de la release est la copie de #104, plus ancienne. |
+| `DOCS/engineering/lessons-learned.md` | les deux blocs | Main ajoute LESSON-2026-083, la release ajoute 084 et 086 à 090 : aucun numéro en commun, donc rien à renuméroter. Retirer les trois marqueurs et garder une ligne vide avant le titre de LESSON-2026-084. Le numéro 085 n'existe nulle part ; ce trou existe déjà sur la release. |
+
+Un fichier vaut « égal à la copie de #104 » quand sa version sur main est identique à celle du commit `377337e9` (#535) de la release. Un `git rev-parse` de chaque côté suffit à le contrôler.
+
+```bash
+for f in CHANGELOG.md gestion-projet/innovateur/{criteres-acceptation,deroule-demo-https,matrice-recette,notes-version-rc1,notes-version-v1.0.0-rc.1,checklist-demo,deroule-demo}.md; do git checkout --theirs -- "$f"; done
+git checkout --ours -- gestion-projet/innovateur/plan-presentation.md
+# lessons-learned.md : supprimer à la main les lignes <<<<<<<, ======= et >>>>>>>, en gardant les deux blocs
+git add -A && git grep -n -E '^(<<<<<<<|>>>>>>>) ' -- . ; git diff --name-only --diff-filter=U   # attendu : rien
+```
+
+### 6.2 Migrations
+
+Contrôlées dans Docker, sur postgres 16.
+
+- Il n'y a qu'une tête Alembic, `a7c8d9e0f1b2`, la même sur la release et sur l'arbre fusionné. Le report n'apporte aucune migration.
+- Sur une base vide, `alembic upgrade head` réussit (rc=0).
+- Sur une base amenée à la tête de la release, `upgrade head` depuis l'arbre fusionné n'a rien à faire.
+- `pg_dump -s` donne le même schéma sur les deux bases. Seules diffèrent les clés aléatoires `\restrict`.
+
+### 6.3 Suite serveur sur l'arbre fusionné
+
+Lancée dans Docker sur le commit local `84dcb2fb` : la fusion `e82bb2df`, plus le texte de #589. Postgres 16 tournait avec `fsync=off`, ce qui ne change que la vitesse.
+
+- 693 tests réussis, 0 échec, 0 ignoré, 0 erreur, 19 avertissements, en 16 min 04.
+- Le report n'ajoute aucun fichier serveur : la suite de l'arbre fusionné est celle de la release.
+
+Le 24, on relance la même suite sur le commit de report avant de pousser. Le nombre attendu est 693, plus les tests ajoutés à la release après `f0268440`.
