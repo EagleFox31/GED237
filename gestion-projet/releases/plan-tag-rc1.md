@@ -87,13 +87,19 @@ Si le problème n'est pas résolu le 24 à 18:00, garder la release en brouillon
 
 **Répétée le 23/11** en local, sans push. La release était à `f0268440519d5d99d4f780b10d0e50588b9cadee` et main à `526e0ef235c1c19f3aee7bb8da69a310960cf24c`. La base commune est `a1c15f61`.
 
-**À rejouer avant le 24** si la release reçoit d'autres fichiers que ceux de #580, #586 et #589. Cette liste ne vaut que pour la version répétée. #580 ne touche que `frontend/` et #586 que `backend/` (classement). Main n'a changé aucun de ces fichiers depuis la coupure, donc ces deux PR n'ajoutent pas de conflit. #589 ne touche que `deroule-demo.md`, déjà en conflit et traité ci-dessous. Pour le vérifier, la commande suivante doit seulement afficher les fichiers de doc listés ci-dessous :
+**À rejouer avant le 24** si la release reçoit d'autres fichiers que ceux de #580, #586, #587, #588 et #589. Ces PR n'ajoutent aucun conflit :
+
+- #580 ne touche que `frontend/`, #586 que `backend/` (classement) et #588 que `.github/workflows/ci.yml` (une ligne). Main n'a changé aucun de ces fichiers depuis la coupure.
+- #589 ne touche que `deroule-demo.md`, déjà en conflit et traité ci-dessous.
+- #587 ne modifie que le texte de LESSON-2026-088, sans créer de numéro. Ce texte est dans le bloc de la release de `lessons-learned.md`, que la résolution garde en entier.
+
+Une fois #580 et #588 fusionnées (release à `2e8e214f`), le contrôle donne toujours les mêmes 10 fichiers. La commande suivante simule la fusion sans rien écrire et liste les fichiers en conflit. Elle doit afficher exactement les 10 fichiers de la table 6.1 :
 
 ```bash
-git fetch -q origin && comm -12 \
-  <(git diff --name-only $(git merge-base origin/main origin/release/v1.0.0) origin/main | sort) \
-  <(git diff --name-only $(git merge-base origin/main origin/release/v1.0.0) origin/release/v1.0.0 | sort)
+git fetch -q origin && git merge-tree --write-tree --name-only --no-messages origin/main origin/release/v1.0.0 | tail -n +2
 ```
+
+Ne pas comparer les listes de fichiers modifiés de chaque côté (`git diff --name-only` puis `comm -12`). Cette comparaison affiche aussi les fichiers changés à l'identique des deux côtés, comme la copie de #104 : 37 fichiers au lieu de 10, alors que ces fichiers fusionnent sans conflit.
 
 On fusionne, sans rebase et sans cherry-pick. C'est le chemin retenu par O, à la place de la méthode par PR de #552.
 
