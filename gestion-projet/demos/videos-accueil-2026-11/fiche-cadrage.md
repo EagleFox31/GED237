@@ -133,7 +133,18 @@ Ces décisions remplacent les hypothèses 1, 2 et 5 ci-dessous, et les durées d
 
 5. **Version envoyée par messagerie (hypothèse 8).** Les quatre vidéos à la suite, plus la fin, en un seul fichier MP4, soit environ 2 min 30. Au débit retenu (environ 550 kbit/s), le fichier pèse environ 10 Mo au lieu de 6 Mo. Ce poids est à vérifier contre la limite d'envoi de la messagerie choisie, et le débit est à baisser s'il la dépasse.
 
-Toujours ouvertes : les hypothèses 3, 4, 6, 7 et 9 à 12.
+6. **Hypothèses 3, 4, 6, 7 et 9 à 12 (deuxième série du 23/11).** Le PO retient les recommandations qu'on lui a soumises.
+   - **3.** Une boucle muette de 12 s, extraite de la vidéo de rangement, passe en haut de la page. La vidéo complète est placée plus bas, à côté du texte sur le rangement. La page compte donc cinq fichiers vidéo.
+   - **4.** La vidéo de rangement s'ouvre et se termine sur la fenêtre des dossiers de l'ordinateur, cadrée sans chemin ni nom d'utilisateur.
+   - **6.** La règle de repli s'applique tout de suite, et la recherche se tourne avec le compte du chef de service (`MGR001`). Le relevé du 22/11 l'avait déjà montré : avec `MINFI002`, la recherche affiche « Aucun document trouvé. » (`releves-ecran-2026-11-22.md`). La personne à l'écran dans `scenario-2-recherche.md` change donc, de `MINFI002` à `MGR001`. Cette mise à jour est à faire avant la répétition.
+   - **7.** Les rapports se tournent avec le compte de l'administrateur (`MINFI001`), qui voit toute l'institution.
+   - **9.** L'enregistrement et l'export se font en 1440 × 900, avec l'interface agrandie à 125 %. Si un fichier est trop lourd, on baisse le débit avant de réduire la taille.
+   - **10.** La phrase de fin est « Demandez une présentation. ». Le bouton de la page porte bien ce libellé (« Demander une présentation », `frontend/public/landing.html`, lignes 463, 492 et 849 de #553).
+   - **11.** Une phrase courte est ajoutée à côté de la vidéo 4, par exemple « Voir ce que chaque service a traité ». Elle est posée sur la page avec les vidéos.
+   - **12.** La page et la vidéo doivent dire la même chose. La page de #553 dit maintenant « Retrouver un ancien courrier en quelques secondes » (ligne 603), et tout son message parle de courriers, à commencer par le titre (ligne 486). Corriger le texte de la page aurait donc défait ce message : la vidéo cherche un courrier plutôt qu'une facture. Le mot cherché est « lettre ». La recette l'a trouvé dans 4 documents de la DAF (REC-10), mais le relevé du 22/11 juge les titres du jeu actuel non présentables : noms de personnes, coquilles volontaires, devis mêlés aux factures. Le jeu propre prévu pour la vidéo est donc un jeu de courriers aux titres neutres, et non plus un jeu de factures. Les mentions de « facture » dans `scenario-2-recherche.md`, `roles-et-donnees.md` et `liste-tournage.md` sont à remplacer avant la répétition. La rapidité ne se prouve pas par une durée, puisque l'écran n'en affiche aucune.
+   - **Messagerie (hypothèse 8).** La version envoyée par messagerie part sur WhatsApp. Les sources lues ne s'accordent pas sur la taille maximale d'une vidéo envoyée directement dans la conversation : 16 Mo, 64 Mo ou 100 Mo selon les cas. Aucune source officielle n'a été lue. On vise donc la limite la plus basse, 16 Mo, et le fichier prévu d'environ 10 Mo y tient. On envoie aussi un essai depuis un téléphone avant la diffusion. Au-delà de 16 Mo, on envoie le fichier comme un document (2 Go maximum selon les mêmes sources).
+
+Toutes les hypothèses sont tranchées.
 
 ## Hypothèses à confirmer
 
