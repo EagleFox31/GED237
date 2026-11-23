@@ -129,6 +129,8 @@ Ces décisions remplacent les hypothèses 1, 2 et 5 ci-dessous, et les durées d
    - **Écart relevé.** Avant le visa, les rapports comptent déjà cette étape « En attente de signature », car ils incluent les étapes qui ne sont pas encore ouvertes (`backend/app/services/reports_service.py:851`). C'est ce qui donnait « En attente de signature 2 » sans aucune tâche à l'écran.
    - **Libellé du bouton.** Sur cet écran, le bouton s'appelle « Valider », pas « Signer » (`frontend/components/WorkflowTasks.tsx:102`). L'écran du chef de service, lui, affiche « Signer » pour ce type d'étape (`frontend/profiles/manager/pages/ValidationHub.tsx:54`).
 
+4. **Découpage.** Une vidéo par fonctionnalité, et non par profil, est confirmé. Le visiteur de la page est un décideur qui cherche si l'outil règle son problème. Une série de vidéos par profil (agent, chef de service, administrateur) servirait à la formation des utilisateurs. Elle n'est pas prévue dans ce dossier.
+
 Toujours ouvertes : les hypothèses 3, 4 et 6 à 12. La question 8 (version envoyée par messagerie) doit être reposée avec les nouvelles durées : les quatre clips à la suite feraient maintenant environ 2 min 30.
 
 ## Hypothèses à confirmer
