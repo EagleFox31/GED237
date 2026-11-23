@@ -25,6 +25,10 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
+from app.core.errors.classification import (
+    ClassificationRefusal,
+    classification_refusal,
+)
 from app.core.errors.domain import FileTooLargeError, IngestPathForbiddenError
 from app.core.authz import can_perform, authorize_or_403, ctx_from_resource
 from app.core.tenant_guard import assert_org_unit_scope
@@ -1613,9 +1617,9 @@ async def update_document(
             )
             domain = domain_result.scalar_one_or_none()
             if domain is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Classification domain is invalid.",
+                raise classification_refusal(
+                    ClassificationRefusal.DOMAIN_INVALID,
+                    "Classification domain is invalid.",
                 )
 
         activity = None
@@ -1629,14 +1633,14 @@ async def update_document(
             )
             activity = activity_result.scalar_one_or_none()
             if activity is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Classification activity is invalid.",
+                raise classification_refusal(
+                    ClassificationRefusal.ACTIVITY_INVALID,
+                    "Classification activity is invalid.",
                 )
             if domain and activity.domain_id != domain.id:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Classification activity does not belong to the selected domain.",
+                raise classification_refusal(
+                    ClassificationRefusal.ACTIVITY_DOMAIN_MISMATCH,
+                    "Classification activity does not belong to the selected domain.",
                 )
 
         target_user = None
@@ -1650,16 +1654,16 @@ async def update_document(
             )
             target_user = target_user_result.scalar_one_or_none()
             if target_user is None or not target_user.org_unit_id:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Classification target user is invalid.",
+                raise classification_refusal(
+                    ClassificationRefusal.TARGET_USER_INVALID,
+                    "Classification target user is invalid.",
                 )
 
         if requested_scope == "person":
             if target_user is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="A target user is required for person scope.",
+                raise classification_refusal(
+                    ClassificationRefusal.TARGET_USER_REQUIRED,
+                    "A target user is required for person scope.",
                 )
             requested_target_org_unit_id = target_user.org_unit_id
         elif requested_target_org_unit_id is not None:
@@ -1671,9 +1675,9 @@ async def update_document(
                 )
             )
             if target_unit_result.scalar_one_or_none() is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Classification target org unit is invalid.",
+                raise classification_refusal(
+                    ClassificationRefusal.TARGET_ORG_UNIT_INVALID,
+                    "Classification target org unit is invalid.",
                 )
 
         logical_space_path = document.logical_space_path
