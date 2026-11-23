@@ -68,6 +68,12 @@
 >
 > Est-ce que vous retenez ces deux chiffres ?
 
+### Décision du PO (23/11)
+
+- **Option C retenue** : « En cours » = documents en attente de visa ou revenus pour correction (`in_review` + `returned`), avec un chiffre séparé « À ranger ».
+- La répartition des travaux et la date restent à fixer par O : B pour la constante et les tests, F pour la tuile et les infobulles, Q pour le rejeu de la recette des rapports.
+- Le point lié, le « Taux de traitement », n'a pas été tranché.
+
 ## 7. Non vérifié
 
 - Je n'ai rien exécuté : la lecture du code porte sur `808cb27e`, sans données réelles.
