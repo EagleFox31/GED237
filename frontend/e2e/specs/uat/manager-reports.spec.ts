@@ -4,7 +4,8 @@ import { test, expect, API_URL, apiLogin } from '../../fixtures/uat.fixture';
  * Rapports du Manager : entrée de menu et données limitées à son service.
  * La Synthèse lui est montrée au titre de son service : ses cartes lisent les réponses /reports/*,
  * que le serveur borne au service. Les compteurs de toute l'institution (/analytics/tenant,
- * /documents/stats, /workflows/stats) et les revues de classement ne sont jamais demandés.
+ * /documents/stats, /workflows/stats) et les revues de classement ne sont jamais demandés,
+ * sur aucun des onglets qu'il voit.
  */
 const TENANT_WIDE = /\/(analytics\/tenant|documents\/stats|workflows\/stats|classification-reviews)\/?$/;
 
@@ -12,7 +13,7 @@ type ServiceActivity = { services: Array<{ id: string }> };
 type DocumentActivity = { total_active_documents: number };
 
 test.describe('Rapports — profil Manager', () => {
-  test('menu Rapports, synthèse de son service, aucun compteur de toute l’institution', async ({ page, loginAs }) => {
+  test('menu Rapports, chaque onglet de son service, aucun compteur de toute l’institution', async ({ page, loginAs }) => {
     const tenantWideCalls: string[] = [];
     page.on('request', (r) => {
       if (TENANT_WIDE.test(new URL(r.url()).pathname)) tenantWideCalls.push(r.url());
@@ -36,6 +37,30 @@ test.describe('Rapports — profil Manager', () => {
     await expect(tracked.locator('p').nth(1)).toHaveText(String(serviceTotal));
     await expect(page.getByRole('button', { name: /Générer un rapport/ })).toHaveCount(0);
     await expect(page.getByRole('tabpanel')).toBeVisible();
+
+    // Chaque onglet que voit le manager est ouvert, son contenu attendu : un appel à toute
+    // l'institution lancé depuis l'un d'eux serait relevé ci-dessous.
+    await expect(page.getByRole('tab')).toHaveText([/Synthèse/, /Traitement & délais/, /Services/, /Activité documentaire/]);
+    const tabContent: Array<[RegExp, string[]]> = [
+      [/Traitement & délais/, ['Situation actuelle du traitement']],
+      [/Services/, ['Charge comparée des services']],
+      [/Activité documentaire/, ['Indicateurs documentaires', 'Évolution dans le temps']],
+    ];
+    for (const [name, regions] of tabContent) {
+      await page.getByRole('tab', { name }).click();
+      await expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByRole('heading', { level: 2, name: /^Votre service/ })).toBeVisible();
+      for (const region of regions) {
+        await expect(page.getByRole('tabpanel').getByRole('region', { name: region })).toBeVisible();
+      }
+    }
+    // Seul contrôle qui rappelle le serveur dans un onglet : la courbe, bornée au service.
+    const weekly = page.waitForResponse(
+      (r) => r.url().includes('/reports/evolution') && r.url().includes('granularity=week') && r.ok(),
+    );
+    await page.getByRole('tabpanel').getByRole('button', { name: 'Semaines', exact: true }).click();
+    await weekly;
+
     expect(tenantWideCalls).toEqual([]);
   });
 
