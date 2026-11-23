@@ -962,10 +962,16 @@ Dans les deux cas, la documentation décrit un réglage qui ne fait rien en Dock
 
 **Contexte** — Pour la mise en ligne, le code est envoyé au serveur sous forme d'archive produite par `git archive` depuis un poste Windows, puis les images sont construites sur le serveur.
 **Échec / near miss** — Le build échoue sur le serveur : les scripts shell de l'archive se terminent par CRLF, et l'interpréteur refuse leur première ligne.
-**Cause racine** — Sur ce poste, `core.autocrlf=true`. `git archive` applique la même conversion qu'une extraction : les fichiers texte sortent en CRLF. Le dépôt n'a pas de `.gitattributes` qui imposerait LF pour les scripts.
+**Cause racine** — Sur ce poste (Git for Windows 2.56, `core.autocrlf=true` au niveau système), `git archive` sort les fichiers texte en CRLF. Le `.gitattributes` du dépôt (`* text=auto eol=lf`, LESSON-2026-003) ne l'empêche pas : l'index et l'extraction sont en LF, mais l'archive ne l'est pas. Mesure du 23/11 sur `scripts/push_image.sh` (110 lignes), en comptant les CR dans l'archive :
+- 110 avec `core.autocrlf=true` ;
+- 110 avec `core.autocrlf=false` seul ;
+- 110 avec une règle supplémentaire `*.sh text eol=lf` ;
+- 110 avec `--worktree-attributes` ;
+- 0 avec `-c core.autocrlf=false -c core.eol=lf` ;
+- 0 avec `-c core.autocrlf=input`.
 **Résolution** — Archive refaite avec `git -c core.autocrlf=false -c core.eol=lf archive …`.
 **Prévention** — Toute archive destinée à un serveur Linux se produit avec `git -c core.autocrlf=false -c core.eol=lf archive`. Vérification avant l'envoi : `tar -xOzf <archive> <script.sh> | grep -c $'\r'` doit renvoyer 0.
-**Leçon généralisée** — Un artefact produit sous Windows pour Linux hérite des réglages du poste. Fixer les options de conversion dans la commande elle-même, puis contrôler l'artefact, pas le dépôt.
+**Leçon généralisée** — Un artefact produit sous Windows pour Linux hérite des réglages du poste. Un `.gitattributes` correct ne suffit pas : il faut fixer les options de conversion dans la commande elle-même, puis contrôler l'artefact, pas le dépôt.
 
 ### LESSON-2026-087 — `$$` dans une requête SQL passée en argument de ssh : remplacé par un numéro de processus
 
