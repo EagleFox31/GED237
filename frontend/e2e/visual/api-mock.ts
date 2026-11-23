@@ -134,12 +134,17 @@ export async function mockApi(page: Page, { omit = [] }: MockApiOptions = {}): P
   return unmocked;
 }
 
-/** Session tenant_admin sans connexion réelle : mêmes clés que `persistAuthTokens`. */
-export async function signInAsTenantAdmin(page: Page): Promise<void> {
+/** Session sans connexion réelle pour un profil donné : mêmes clés que `persistAuthTokens`. */
+export async function signInAs(page: Page, userProfile: UserProfile): Promise<void> {
   await page.addInitScript((profile) => {
     for (const key of ['access_token', 'refresh_token', 'token']) {
       sessionStorage.setItem(key, 'visual-capture-token');
     }
     sessionStorage.setItem('user_profile', JSON.stringify(profile));
-  }, tenantAdminProfile);
+  }, userProfile);
+}
+
+/** Session tenant_admin sans connexion réelle. */
+export async function signInAsTenantAdmin(page: Page): Promise<void> {
+  await signInAs(page, tenantAdminProfile);
 }
