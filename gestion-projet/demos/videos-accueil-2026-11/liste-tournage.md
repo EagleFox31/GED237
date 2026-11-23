@@ -58,8 +58,8 @@ Ordre conseillé après une remise à zéro : vidéo 4, vidéo 2, vidéo 3, puis
 | 4 — Rapports | S1 | 2 | accueil-v4-prise2 | | 16 s | | |
 | 2 — Recherche | S1 (E2 à E5), puis E1 et E6 | 1 | accueil-v2-prise1 | | 18 s | | La première image se tourne à la fin |
 | 2 — Recherche | S1 | 2 | accueil-v2-prise2 | | 18 s | | |
-| 3 — Validation | S1 (E2, E3), signature filmée (E4, E5), (E6, E7), puis E1 et E8 | 1 | accueil-v3-prise1 | | 39 s au moins | | Remise à zéro avant la prise suivante |
-| 3 — Validation | S1 | 2 | accueil-v3-prise2 | | 39 s au moins | | Remise à zéro avant la prise |
+| 3 — Validation | S1 (E2, E2 bis, E3), signature filmée (E4, E5), (E6, E7), puis E1 et E8 | 1 | accueil-v3-prise1 | | 42 s au moins | | Remise à zéro avant la prise suivante |
+| 3 — Validation | S1 | 2 | accueil-v3-prise2 | | 42 s au moins | | Remise à zéro avant la prise |
 
 Depuis le 23/11, les durées de ce tableau sont des minimums : la règle de rythme de la fiche de cadrage (« Décisions du PO ») s'applique, et la répétition fixe la durée réelle.
 | 1 — Rangement | S1 (E2), (E3 à E7), puis E1 et E8 | 1 | accueil-v1-prise1 | | 28 s | | Remise à zéro du poste avant la prise suivante |

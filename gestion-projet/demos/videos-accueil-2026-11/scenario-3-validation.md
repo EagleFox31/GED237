@@ -1,6 +1,6 @@
 # Scénario — Vidéo 3 : faire valider un document
 
-Fiche de cadrage : `fiche-cadrage.md` — Durée cible : pas de maximum, règle de rythme du 23/11 (voir « Décisions du PO » dans la fiche) — Durée totale du scénario : 39 s au moins
+Fiche de cadrage : `fiche-cadrage.md` — Durée cible : pas de maximum, règle de rythme du 23/11 (voir « Décisions du PO » dans la fiche) — Durée totale du scénario : 42 s au moins
 
 **Mis à jour le 23/11/2026** : la signature finale se fait devant la caméra (décision du PO). Elle ajoute un troisième rôle, Marie.
 
@@ -19,7 +19,7 @@ Les boutons du tournage sont donc « Viser » et « Signer ». Q a mesuré « Vi
 
 | Séquence | Idée unique | Douleur traitée | Rôles à l'écran | Durée |
 |---|---|---|---|---|
-| S1 | Le chef vise, la responsable signe, l'agent sait que c'est validé | « Le document attend sur un bureau, personne ne sait où il en est. » | Célestin, chef de service (MGR001), puis Marie, responsable (MINFI001), puis Rosine, agent (MINFI002) | 39 s |
+| S1 | Le chef vise, la responsable signe, l'agent sait que c'est validé | « Le document attend sur un bureau, personne ne sait où il en est. » | Célestin, chef de service (MGR001), puis Marie, responsable (MINFI001), puis Rosine, agent (MINFI002) | 42 s |
 | Fin | Aucune dans le clip : le bouton de la page porte l'action | | | 0 s |
 
 Trois comptes : le message exige de suivre le document d'un bureau à l'autre, du visa à la signature, jusqu'à celle qui attend. Chaque changement de rôle est annoncé par l'intertitre.
@@ -34,7 +34,7 @@ Trois comptes : le message exige de suivre le document d'un bureau à l'autre, d
 |---|---|---|---|---|---|
 | S1-E1 | Circuit terminé pour « Bordereau de mandatement - à viser » (prise faite après E7) | Aucune : annonce | Chez Rosine : la carte du document avec la mention « Validé » | « Votre document est validé. » | 5 s |
 | S1-E2 | Chez Célestin : « Tâches & Validations », la tâche du bordereau en attente | Aucune : changement de rôle annoncé | L'écran « Tâches & Validations », la tâche « Visa du chef de service », la ligne « Document : Bordereau de mandatement - à viser », la tuile « PDF » du document sur la carte, les boutons « Viser » et « Rejeter ». Recadrer sur cette tâche | « Le chef reçoit le document. » | 5 s |
-| S1-E2 bis (facultative, décision du PO à venir) | Tâche affichée | Clic sur la tuile « PDF » de la carte, puis fermeture de la fiche (« Quitter la fiche ») | La fiche plein écran avec l'aperçu du bordereau, puis retour à la carte | (l'intertitre de E2 reste) | 3 s |
+| S1-E2 bis (retenue, accord du PO du 23/11) | Tâche affichée | Clic sur la tuile « PDF » de la carte, puis fermeture de la fiche (« Quitter la fiche ») | La fiche plein écran avec l'aperçu du bordereau, puis retour à la carte | (l'intertitre de E2 reste) | 3 s |
 | S1-E3 | Tâche affichée | La souris s'arrête sur « Viser », puis clic | La tâche disparaît de la liste ; message « Document visé : « Bordereau de mandatement - à viser » » (`workflowAction.ts:30`) | « Il le vise en un clic. » | 5 s |
 | S1-E4 | Chez Marie (MINFI001) : « Tâches & Validations », la tâche de signature du bordereau. Elle n'apparaît qu'après le visa de E3 | Aucune : changement de rôle annoncé | L'écran « Tâches & Validations » de Marie, la tâche [libellé à relever : nom de l'étape de signature dans le jeu de démonstration] pour « Bordereau de mandatement - à viser ». Menu latéral hors champ | « La responsable signe à son tour. » | 5 s |
 | S1-E5 | Tâche de signature affichée | La souris s'arrête sur « Signer », puis clic ; dans la boîte « Signer ce document ? », clic sur « Signer » | La tâche disparaît de la liste | (l'intertitre de E4 reste) | 5 s |
@@ -42,7 +42,7 @@ Trois comptes : le message exige de suivre le document d'un bureau à l'autre, d
 | S1-E7 | Notification non lue | Clic sur la cloche | La notification qui annonce la validation [libellé à relever : texte exact de la notification], puis la carte « Validé ». **À revérifier avant tournage** | (l'intertitre de E6 reste) | 6 s |
 | S1-E8 | Carte « Validé » affichée | Aucune : image tenue | La même image que E1, immobile. Elle enchaîne sans à-coup sur E1 pour la boucle | (aucun nouveau texte) | 3 s |
 
-Total : 5 + 5 + 5 + 5 + 5 + 5 + 6 + 3 = 39 s (E1 et E2 durent 5 s chacune, selon la règle de rythme du 23/11). C'est un minimum : la répétition fixe la durée réelle.
+Total : 5 + 5 + 3 + 5 + 5 + 5 + 5 + 6 + 3 = 42 s (E1 et E2 durent 5 s chacune, selon la règle de rythme du 23/11 ; E2 bis, 3 s, retenue par le PO le 23/11). C'est un minimum : la répétition fixe la durée réelle.
 
 Transition vers la suite : aucune dans le clip. Dans la version messagerie : coupe franche vers la vidéo 4.
 
