@@ -8,6 +8,7 @@ import { Logo } from './Logo';
 import { APP_VERSION } from '../constants';
 import { usePendingTaskCount } from '../hooks/usePendingTaskCount';
 import { taskBadgeLabel } from '../lib/taskCount';
+import { canOpenReports } from '../lib/reportsAccess';
 
 interface SidebarProps {
   activeTab: string;
@@ -17,12 +18,6 @@ interface SidebarProps {
   open?: boolean;
   onClose?: () => void;
 }
-
-/**
- * Menu par défaut : profils qui ont l'entrée « Rapports » (admin de service, manager, auditeur). L'admin
- * d'institution l'a dans son propre menu.
- */
-const REPORTS_MENU_PROFILES: ReadonlySet<string> = new Set(['unit', 'manager', 'audit']);
 
 /** Pastille du nombre de tâches en attente ; « tâches en attente » n'est lu que par les lecteurs d'écran. */
 const TaskBadge: React.FC<{ count: number }> = ({ count }) => {
@@ -127,8 +122,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, userProfile, 
               ]),
           // Rapports : profils que l'API autorise (backend/app/services/reports_scope.py). Le serveur limite
           // admin de service et manager à leur service ; l'auditeur lit l'institution. Collaborateur et
-          // lecteur sont refusés : pas d'entrée.
-          ...(REPORTS_MENU_PROFILES.has(userProfile?.id ?? '')
+          // lecteur sont refusés : pas d'entrée (même règle que la route, lib/reportsAccess.ts).
+          ...(canOpenReports(userProfile?.id)
             ? [{ id: 'reports', label: 'Rapports', icon: 'legend_toggle' }]
             : []),
           // Auditeur : journal d'audit (la page et la route /audit existent déjà).
