@@ -357,6 +357,10 @@ class ReportsService:
             org_unit_id=org_unit_id,
             recursive=recursive,
         )
+        # A row rolls up its sub-units, except when the request names one unit
+        # without its sub-units: rows and total then follow the Synthèse.
+        rolls_up = recursive or org_unit_id is None
+        listed_ids = [unit.id for unit in base_org_units]
         services: list[ReportsServiceActivityItem] = []
 
         for unit in base_org_units:
@@ -366,7 +370,7 @@ class ReportsService:
                 date_from=None,
                 date_to=None,
                 org_unit_id=unit.id,
-                recursive=True,
+                recursive=rolls_up,
                 domain_id=domain_id,
                 activity_id=activity_id,
                 document_category_id=document_category_id,
@@ -374,7 +378,7 @@ class ReportsService:
             workflow_filters = self._workflow_filters(
                 tenant_id=tenant_id,
                 org_unit_id=unit.id,
-                recursive=True,
+                recursive=rolls_up,
                 domain_id=domain_id,
                 activity_id=activity_id,
                 document_category_id=document_category_id,
@@ -400,7 +404,7 @@ class ReportsService:
             active_users, inactive_users = await self._count_users_activity(
                 tenant_id=tenant_id,
                 org_unit_id=unit.id,
-                recursive=True,
+                recursive=rolls_up,
             )
 
             if any(
@@ -450,7 +454,7 @@ class ReportsService:
                 document_category_id=document_category_id,
             ),
             Document.org_unit_id.in_(
-                units_subtree_ids([unit.id for unit in base_org_units])
+                units_subtree_ids(listed_ids) if rolls_up else listed_ids
             ),
         ]
         documents_in_progress_total = await self._count_documents(

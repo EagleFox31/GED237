@@ -147,3 +147,23 @@ async def test_both_figures_follow_the_category_filter(db_session, db_seed):
 
     assert documents.in_progress_documents == 0
     assert documents.to_classify_documents == 0
+
+
+@pytest.mark.asyncio
+async def test_one_unit_without_sub_units_matches_the_services_total(
+    db_session, db_seed
+):
+    # ROOT itself holds a filed draft and a validated document; the two
+    # documents in progress sit in its sub-unit B, outside this request.
+    root, _ = await _dataset(db_session, db_seed)
+    service = ReportsService(db_session)
+    query = {**_query(db_seed, root), "recursive": False}
+
+    documents = await service.get_document_activity(**query)
+    services = await service.get_service_activity(**query)
+
+    assert documents.in_progress_documents == 0
+    assert services.documents_in_progress_total == 0
+    assert [(row.label, row.documents_in_progress) for row in services.services] == [
+        ("Service ROOT", 0)
+    ]
