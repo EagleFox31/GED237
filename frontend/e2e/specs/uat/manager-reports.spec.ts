@@ -2,15 +2,17 @@ import { test, expect, API_URL, apiLogin } from '../../fixtures/uat.fixture';
 
 /**
  * Rapports du Manager : entrée de menu et données limitées à son service.
- * Les compteurs de toute l'institution (/analytics/tenant, /documents/stats, /workflows/stats)
- * et les revues de classement ne doivent jamais être demandés depuis le profil Manager.
+ * La Synthèse lui est montrée au titre de son service : ses cartes lisent les réponses /reports/*,
+ * que le serveur borne au service. Les compteurs de toute l'institution (/analytics/tenant,
+ * /documents/stats, /workflows/stats) et les revues de classement ne sont jamais demandés.
  */
 const TENANT_WIDE = /\/(analytics\/tenant|documents\/stats|workflows\/stats|classification-reviews)\/?$/;
 
 type ServiceActivity = { services: Array<{ id: string }> };
+type DocumentActivity = { total_active_documents: number };
 
 test.describe('Rapports — profil Manager', () => {
-  test('menu Rapports, aucun compteur de toute l’institution', async ({ page, loginAs }) => {
+  test('menu Rapports, synthèse de son service, aucun compteur de toute l’institution', async ({ page, loginAs }) => {
     const tenantWideCalls: string[] = [];
     page.on('request', (r) => {
       if (TENANT_WIDE.test(new URL(r.url()).pathname)) tenantWideCalls.push(r.url());
@@ -23,10 +25,15 @@ test.describe('Rapports — profil Manager', () => {
     );
     await page.getByRole('button', { name: 'Rapports' }).click();
     await expect(page).toHaveURL(/\/reports/);
-    await Promise.all(reports);
+    const [documentActivity] = await Promise.all(reports);
+    const { total_active_documents: serviceTotal } = (await documentActivity!.json()) as DocumentActivity;
 
     await expect(page.getByRole('tablist')).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Synthèse/ })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /Synthèse/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('heading', { level: 2, name: /^Votre service/ })).toBeVisible();
+    // La carte affiche le total du service renvoyé par le serveur, pas un compteur de l'institution.
+    const tracked = page.getByRole('article').filter({ has: page.getByText('Documents suivis', { exact: true }) });
+    await expect(tracked.locator('p').nth(1)).toHaveText(String(serviceTotal));
     await expect(page.getByRole('button', { name: /Générer un rapport/ })).toHaveCount(0);
     await expect(page.getByRole('tabpanel')).toBeVisible();
     expect(tenantWideCalls).toEqual([]);
