@@ -107,6 +107,8 @@ class ReportsDocumentActivityResponse(BaseModel):
     validated_documents: int = 0
     archived_documents: int = 0
     reviewed_documents: int = 0
+    # Classified stock (classification_status == "classified"), trash excluded.
+    classified_documents: int = 0
     by_status: list[ReportsDocumentActivityBreakdownItem] = Field(default_factory=list)
     by_file_type: list[ReportsDocumentActivityBreakdownItem] = Field(
         default_factory=list
@@ -148,6 +150,8 @@ class ReportsWorkflowActivityResponse(BaseModel):
     open_workflows: int = 0
     completed_workflows: int = 0
     blocked_workflows_estimated: int = 0
+    # Distinct documents with at least one circuit step, whatever its status.
+    validation_documents: int = 0
     by_step: list[ReportsWorkflowActivityBreakdownItem] = Field(default_factory=list)
     pending_actions: list[ReportsWorkflowActivityBreakdownItem] = Field(
         default_factory=list
