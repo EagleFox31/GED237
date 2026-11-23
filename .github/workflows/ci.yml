@@ -97,6 +97,9 @@ jobs:
       # The API image is built here with the layer cache, then compose runs it as is (--no-build).
       # Only push and manual runs write the cache: a pull request reads the cache of its base
       # branch, and a cache written in a pull request would serve that pull request alone.
+      # Layer keys come from the Dockerfile instructions and the checksums of the copied files:
+      # a changed requirements.txt, Dockerfile or app file rebuilds from that layer on. A missing
+      # cache builds from scratch; an export error (quota, rate limit) only loses the cache.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build API image (layer cache)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -107,7 +110,7 @@ jobs:
           tags: edossier-e2e-api:latest
           load: true
           cache-from: type=gha,scope=e2e-api
-          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=e2e-api' || '' }}
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=e2e-api,ignore-error=true' || '' }}
       - name: Run smoke suite
         run: docker compose -f docker-compose.e2e.yml up --no-build --abort-on-container-exit --exit-code-from e2e
       - name: API logs on failure
