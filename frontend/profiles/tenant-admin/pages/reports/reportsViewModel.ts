@@ -127,6 +127,9 @@ export function buildReportsViewModel(params: {
   const workflowRejectedSteps = workflowActivity?.rejected_steps ?? workflowRejected;
   const workflowOpenCases = workflowActivity?.open_workflows ?? workflowPending;
   const workflowBlockedEstimated = workflowActivity?.blocked_workflows_estimated ?? 0;
+  // Champs récents : un serveur qui ne les envoie pas encore donne 0.
+  const classifiedDocuments = documentActivity?.classified_documents ?? 0;
+  const validationDocuments = workflowActivity?.validation_documents ?? 0;
   const slowestWorkflowStep = workflowActivity?.slowest_steps?.[0] ?? null;
   const slowestWorkflowOrgUnit = workflowActivity?.delay_by_org_unit?.[0] ?? null;
   const servicesTracked = serviceActivity?.total_services ?? 0;
@@ -281,6 +284,14 @@ export function buildReportsViewModel(params: {
       tone: 'neutral',
     },
     {
+      id: 'documents_classified',
+      label: 'Documents classés',
+      value: String(classifiedDocuments),
+      helper: 'Documents rangés dans le plan de classement, hors corbeille.',
+      shortHelper: 'Rangés dans le plan de classement',
+      tone: classifiedDocuments > 0 ? 'good' : 'neutral',
+    },
+    {
       id: 'documents_in_progress',
       label: 'Documents en cours',
       value: String(documentsInProgress),
@@ -295,6 +306,14 @@ export function buildReportsViewModel(params: {
       helper: 'Documents ayant déjà abouti à une décision visible dans la GED.',
       shortHelper: 'Décision déjà visible',
       tone: processedDocs > 0 ? 'good' : 'neutral',
+    },
+    {
+      id: 'validation_documents',
+      label: 'Validations',
+      value: String(validationDocuments),
+      helper: 'Documents passés par un circuit de validation, en cours ou terminé.',
+      shortHelper: 'Passés par un circuit de validation',
+      tone: validationDocuments > 0 ? 'info' : 'neutral',
     },
     {
       id: 'estimated_delay_pressure',
