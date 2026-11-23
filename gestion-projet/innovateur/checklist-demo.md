@@ -27,7 +27,7 @@
 
 - [ ] **O** — Poste principal : Docker Desktop (ou Engine) démarré, ≥ 16 Go RAM, ≥ 20 Go libres, mode avion testé (la démo ne dépend d'aucun accès réseau : vérifier qu'aucune image ne se re-télécharge, `docker compose up` avec `--pull never`).
 - [ ] **O** — Poste de secours préparé **à l'identique** depuis la clé USB (`docker load`, même `.env`, même jeu de données), démarré une fois, parcours P1 joué, puis éteint ; câble HDMI/USB-C et adaptateur dans le sac.
-- [ ] **O** — Navigateur : profil dédié, zoom 110–125 %, favoris des 8 routes (`/login`, `/ingestion`, `/classement` (règles de classement, export, import et simulateur, révision du 22/11), `/rules`, `/needs-review`, `/spaces`, `/documents`, `/audit`), notifications et mises à jour désactivées, onglets fermés.
+- [ ] **O** — Navigateur : profil dédié, zoom 110–125 %, favoris des 10 routes, toutes sous `/edossier/` (révision du 23/11) : `/edossier/` (écran de connexion : il n'existe pas de route `/login`, l'application affiche la connexion tant qu'on n'est pas connecté), `/edossier/ingestion`, `/edossier/classement` (règles de classement, export, import et simulateur, révision du 22/11), `/edossier/rules`, `/edossier/classification-reviews` (cible directe : `/needs-review` y redirige), `/edossier/spaces`, `/edossier/documents`, `/edossier/tasks`, `/edossier/audit`, `/edossier/dashboard` ; notifications et mises à jour désactivées, onglets fermés.
 - [ ] **O** — Alimentation secteur + batterie chargée sur les deux postes ; veille et économiseur d'écran désactivés.
 
 ### Données
