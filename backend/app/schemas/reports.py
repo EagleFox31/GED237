@@ -109,6 +109,10 @@ class ReportsDocumentActivityResponse(BaseModel):
     reviewed_documents: int = 0
     # Classified stock (classification_status == "classified"), trash excluded.
     classified_documents: int = 0
+    # « En cours »: in a circuit or returned for correction (IN_PROGRESS_STATUSES).
+    in_progress_documents: int = 0
+    # « À ranger »: same value as signals.unclassified_documents.
+    to_classify_documents: int = 0
     by_status: list[ReportsDocumentActivityBreakdownItem] = Field(default_factory=list)
     by_file_type: list[ReportsDocumentActivityBreakdownItem] = Field(
         default_factory=list
