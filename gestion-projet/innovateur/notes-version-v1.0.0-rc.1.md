@@ -48,6 +48,9 @@ Première version candidate d'E-Dossier Cameroun (GED237) pour la démonstration
 - Écrans des droits et de la revue de classement : plus de texte brut du serveur ni de code technique à l'écran (#286).
 - Menus : l'entrée d'administration qui ouvrait une page introuvable est retirée ; le bouton des permissions répond ; l'auditeur a son entrée « Audit » (#198, #233).
 - Exploitation : l'interface redémarre après un redémarrage du serveur (#200) ; `/health` et la documentation de l'API derrière un proxy (#120) ; installation du moteur OCR relancée en cas d'échec réseau (#129).
+- Rapports : « Documents en cours », « À ranger » et « Taux de traitement » viennent du serveur ; l'admin de service, le manager et l'auditeur ont l'entrée « Rapports » du menu, et la page de l'auditeur s'affiche, sans le compteur de la revue de classement qui lui est refusée ; un collaborateur ou un lecteur qui ouvre l'adresse des rapports revient à son accueil ; le bouton « Signer » n'apparaît qu'à l'étape de signature finale, avec le même libellé sur « Mes tâches » (#580).
+- Rapports : les compteurs « En attente de… » ne comptent que les étapes à traiter maintenant, et plus celles que le circuit n'a pas encore atteintes (décision du PO du 23/11, #581).
+- Plan de classement : un domaine désactivé n'est plus proposé dans les filtres, les règles de rangement ne classent plus vers lui, un fichier d'un import analysé avant sa désactivation passe en revue au lieu de s'y ranger, et le classement manuel le refuse (REC-05, #586).
 
 ### Sécurité
 
