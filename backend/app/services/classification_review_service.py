@@ -11,6 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.authz import can_perform, ctx_from_resource
+from app.core.errors.classification import (
+    ClassificationRefusal,
+    classification_refusal,
+)
 from app.core.classification_reasons import (
     DUPLICATE_IN_TENANT_MESSAGE,
     REVIEW_AMBIGUOUS,
@@ -251,9 +255,9 @@ class ClassificationReviewService:
             org_unit_ids=org_unit_ids,
         )
         if review.review_status != "open":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Classification review is not open.",
+            raise classification_refusal(
+                ClassificationRefusal.REVIEW_NOT_OPEN,
+                "Classification review is not open.",
             )
 
         domain = await self._get_domain_or_400(
@@ -345,9 +349,9 @@ class ClassificationReviewService:
             for_update=True,
         )
         if document.classification_status not in {"pending", "needs_review"}:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Document is not in a reviewable classification state.",
+            raise classification_refusal(
+                ClassificationRefusal.REVIEW_DOCUMENT_STATE_INVALID,
+                "Document is not in a reviewable classification state.",
             )
         await self._ensure_not_locked_for_write(document=document, actor=current_user)
 
@@ -375,9 +379,9 @@ class ClassificationReviewService:
             classification_year=payload.classification_year,
         )
         if not logical_space_path:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Unable to build logical space path from the provided classification.",
+            raise classification_refusal(
+                ClassificationRefusal.PATH_UNBUILDABLE,
+                "Unable to build logical space path from the provided classification.",
             )
 
         document.classification_domain_id = domain.id
@@ -455,14 +459,15 @@ class ClassificationReviewService:
             for_update=True,
         )
         if item.status not in {"pending", "needs_review"}:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Import item is not in a reviewable state.",
+            raise classification_refusal(
+                ClassificationRefusal.REVIEW_IMPORT_ITEM_STATE_INVALID,
+                "Import item is not in a reviewable state.",
             )
         if not item.staging_file_path or not item.checksum_sha256:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="The staged file is no longer available for this review.",
+            raise classification_refusal(
+                ClassificationRefusal.REVIEW_STAGED_FILE_MISSING,
+                "The staged file is no longer available for this review.",
+                status.HTTP_409_CONFLICT,
             )
 
         if payload.document_category_id:
@@ -486,9 +491,9 @@ class ClassificationReviewService:
             classification_year=payload.classification_year,
         )
         if not logical_space_path:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Unable to build logical space path from the provided classification.",
+            raise classification_refusal(
+                ClassificationRefusal.PATH_UNBUILDABLE,
+                "Unable to build logical space path from the provided classification.",
             )
 
         final_relative_path = self._build_final_relative_path(
@@ -858,8 +863,9 @@ class ClassificationReviewService:
         )
         domain = result.scalar_one_or_none()
         if domain is None:
-            raise HTTPException(
-                status_code=400, detail="Classification domain is invalid."
+            raise classification_refusal(
+                ClassificationRefusal.DOMAIN_INVALID,
+                "Classification domain is invalid.",
             )
         return domain
 
@@ -880,8 +886,9 @@ class ClassificationReviewService:
         )
         activity = result.scalar_one_or_none()
         if activity is None:
-            raise HTTPException(
-                status_code=400, detail="Classification activity is invalid."
+            raise classification_refusal(
+                ClassificationRefusal.ACTIVITY_INVALID,
+                "Classification activity is invalid.",
             )
         return activity
 
@@ -895,8 +902,9 @@ class ClassificationReviewService:
     ) -> tuple[OrgUnit, Optional[User]]:
         if scope == "person":
             if not target_user_id:
-                raise HTTPException(
-                    status_code=400, detail="Target user is required for person scope."
+                raise classification_refusal(
+                    ClassificationRefusal.TARGET_USER_REQUIRED,
+                    "Target user is required for person scope.",
                 )
             result = await self.db.execute(
                 select(User).where(
@@ -907,9 +915,9 @@ class ClassificationReviewService:
             )
             user = result.scalar_one_or_none()
             if user is None or not user.org_unit_id:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Target user is invalid or has no org unit assigned.",
+                raise classification_refusal(
+                    ClassificationRefusal.TARGET_USER_INVALID,
+                    "Target user is invalid or has no org unit assigned.",
                 )
             unit = await self._get_org_unit_or_400(
                 org_unit_id=user.org_unit_id, tenant_id=tenant_id
@@ -917,9 +925,9 @@ class ClassificationReviewService:
             return unit, user
 
         if not target_org_unit_id:
-            raise HTTPException(
-                status_code=400,
-                detail="Target org unit is required for this scope.",
+            raise classification_refusal(
+                ClassificationRefusal.TARGET_ORG_UNIT_REQUIRED,
+                "Target org unit is required for this scope.",
             )
         unit = await self._get_org_unit_or_400(
             org_unit_id=target_org_unit_id, tenant_id=tenant_id
@@ -938,7 +946,10 @@ class ClassificationReviewService:
         )
         org_unit = result.scalar_one_or_none()
         if org_unit is None:
-            raise HTTPException(status_code=400, detail="Target org unit is invalid.")
+            raise classification_refusal(
+                ClassificationRefusal.TARGET_ORG_UNIT_INVALID,
+                "Target org unit is invalid.",
+            )
         return org_unit
 
     async def _validate_category_for_tenant(
@@ -953,7 +964,10 @@ class ClassificationReviewService:
         )
         category = result.scalar_one_or_none()
         if category is None:
-            raise HTTPException(status_code=400, detail="Document category is invalid.")
+            raise classification_refusal(
+                ClassificationRefusal.DOCUMENT_CATEGORY_INVALID,
+                "Document category is invalid.",
+            )
 
     def _rename_document_file(
         self, *, document: Document, new_filename: str
@@ -962,7 +976,9 @@ class ClassificationReviewService:
         current_ext = os.path.splitext(current_filename)[1]
         requested_name = new_filename.strip()
         if not requested_name:
-            raise HTTPException(status_code=400, detail="new_filename cannot be empty.")
+            raise classification_refusal(
+                ClassificationRefusal.FILENAME_EMPTY, "new_filename cannot be empty."
+            )
         if not os.path.splitext(requested_name)[1]:
             requested_name = f"{requested_name}{current_ext}"
 
