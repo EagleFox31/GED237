@@ -2,7 +2,7 @@
 // la largeur, et l'aperçu garde le nom de chaque dossier. Contrôles « soft » : les quatre captures sont jointes
 // au rapport même si une étape déborde, puis le test échoue avec la liste des écarts.
 // Mode d'emploi : e2e/visual/README.md.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import type {
   LocalArrangementSnapshotEnvelope,
   LocalOrganizeEventResponse,
@@ -62,6 +62,8 @@ const openStep3 = async (page: Page) => {
 };
 
 const folderRows = (page: Page) => page.getByRole('listitem').filter({ hasText: /fichier\(s\) ·/ });
+// Dans une ligne : icône puis chemin du dossier.
+const folderName = (row: Locator) => row.locator(':scope > div > span').nth(1);
 
 /** Aucune barre de défilement horizontale sur la page. */
 const expectNoHorizontalScroll = async (page: Page) => {
@@ -96,15 +98,14 @@ test.describe('petit écran 390×844', () => {
     const title = page.getByRole('heading', { name: 'Arborescence proposée' });
     const titleOverflow = await title.evaluate((el) => el.scrollWidth - el.clientWidth);
     expect.soft(titleOverflow, 'débordement du titre (px)').toBeLessThanOrEqual(0);
-    // Chaque ligne montre un nom de dossier lisible : avant, le compteur le réduisait à rien.
+    // Chaque ligne montre le chemin entier : la fin du chemin (« Courriers/2026 ») distingue des dossiers
+    // qui commencent pareil. Avant, il était coupé, voire réduit à rien par le compteur.
     const rows = folderRows(page);
     await expect(rows.first()).toBeVisible();
-    // Un nom court reste entier ; un nom long garde au moins 80 px avant les points de suspension.
     for (const row of await rows.all()) {
-      const { width, full } = await row
-        .locator('span.truncate')
-        .evaluate((el) => ({ width: el.getBoundingClientRect().width, full: el.scrollWidth }));
-      expect.soft(width, 'largeur du nom de dossier (px)').toBeGreaterThanOrEqual(Math.min(full, 80) - 1);
+      const name = folderName(row);
+      const cut = await name.evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect.soft(cut, `nom tronqué « ${await name.innerText()} » (px masqués)`).toBeLessThanOrEqual(0);
     }
     await attachStep(page, testInfo, 'etape-3-390.png');
 
@@ -124,7 +125,7 @@ test('grand écran : l’aperçu garde nom et compteur sur une même ligne', asy
   await openStep3(page);
 
   const row = folderRows(page).first();
-  const name = await row.locator('span.truncate').boundingBox();
+  const name = await folderName(row).boundingBox();
   const counter = await row.getByText(/fichier\(s\) ·/).boundingBox();
   expect(name && counter, 'nom et compteur affichés').toBeTruthy();
   // Même ligne : les deux centres verticaux coïncident à quelques pixels près.
