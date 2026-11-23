@@ -39,6 +39,12 @@ export interface ReportsTableRow {
   actionHref?: string;
 }
 
+/** Bas de tableau des exports : total fourni par le serveur et note de lecture. */
+export interface ReportsExportFooter {
+  total: Pick<ReportsTableRow, 'family' | 'indicator' | 'value'> & { detail?: string; actionHint?: string };
+  note: string;
+}
+
 // --- Synthèse opérationnelle (Eckerson : Monitor → Analyze → Act) -------
 
 /**
@@ -72,6 +78,8 @@ export interface ReportsViewModel {
   serviceKpis: ReportsKpiItem[];
   insights: ReportsInsightItem[];
   rowsByMode: Record<ReportsViewMode, ReportsTableRow[]>;
+  /** Total et note ajoutés sous les lignes exportées, quand additionner les lignes serait faux. */
+  exportFooterByMode: Partial<Record<ReportsViewMode, ReportsExportFooter>>;
   summaryStatus: ReportsSummaryStatus;
   summaryActions: ReportsPriorityAction[];
 }
@@ -119,19 +127,18 @@ export function buildReportsViewModel(params: {
   const workflowRejectedSteps = workflowActivity?.rejected_steps ?? workflowRejected;
   const workflowOpenCases = workflowActivity?.open_workflows ?? workflowPending;
   const workflowBlockedEstimated = workflowActivity?.blocked_workflows_estimated ?? 0;
+  // Champs récents : un serveur qui ne les envoie pas encore donne 0.
+  const classifiedDocuments = documentActivity?.classified_documents ?? 0;
+  const validationDocuments = workflowActivity?.validation_documents ?? 0;
   const slowestWorkflowStep = workflowActivity?.slowest_steps?.[0] ?? null;
   const slowestWorkflowOrgUnit = workflowActivity?.delay_by_org_unit?.[0] ?? null;
   const servicesTracked = serviceActivity?.total_services ?? 0;
   const overloadedServices = serviceActivity?.overloaded_services ?? 0;
   const servicesWithReviews = serviceActivity?.services_with_reviews ?? 0;
-  const servicesDocumentsInProgress = (serviceActivity?.services ?? []).reduce(
-    (sum, service) => sum + service.documents_in_progress,
-    0,
-  );
-  const servicesEstimatedDelays = (serviceActivity?.services ?? []).reduce(
-    (sum, service) => sum + service.estimated_delays,
-    0,
-  );
+  // Totals from the server: a parent unit's row already includes its
+  // sub-units, so adding the rows would count those documents twice.
+  const servicesDocumentsInProgress = serviceActivity?.documents_in_progress_total ?? 0;
+  const servicesEstimatedDelays = serviceActivity?.estimated_delays_total ?? 0;
 
   const reviewCounts = classifyReviewCounts(classificationReviews);
   const autoClassified = Number(byStatus.archived ?? 0) + Number(byStatus.signed ?? 0) + Number(byStatus.validated ?? 0);
@@ -147,7 +154,9 @@ export function buildReportsViewModel(params: {
       + Number(byStatus.returned ?? 0),
   );
   const processingRate = docsTotal > 0 ? Math.round((processedDocs / docsTotal) * 100) : 0;
-  const estimatedDelayPressure = reviewCounts.open + workflowPending;
+  // Same measure as the Circuits and Services tabs: open steps older than 5 days.
+  // Open reviews stay visible in the « Alerte importante » card.
+  const estimatedDelayPressure = workflowBlockedEstimated;
   const mainBlockage = reviewCounts.open > 0
     ? 'Décisions manuelles en attente'
     : workflowPending > 0
@@ -275,6 +284,14 @@ export function buildReportsViewModel(params: {
       tone: 'neutral',
     },
     {
+      id: 'documents_classified',
+      label: 'Documents classés',
+      value: String(classifiedDocuments),
+      helper: 'Documents rangés dans le plan de classement, hors corbeille.',
+      shortHelper: 'Rangés dans le plan de classement',
+      tone: classifiedDocuments > 0 ? 'good' : 'neutral',
+    },
+    {
       id: 'documents_in_progress',
       label: 'Documents en cours',
       value: String(documentsInProgress),
@@ -291,11 +308,19 @@ export function buildReportsViewModel(params: {
       tone: processedDocs > 0 ? 'good' : 'neutral',
     },
     {
+      id: 'validation_documents',
+      label: 'Validations',
+      value: String(validationDocuments),
+      helper: 'Documents passés par un circuit de validation, en cours ou terminé.',
+      shortHelper: 'Passés par un circuit de validation',
+      tone: validationDocuments > 0 ? 'info' : 'neutral',
+    },
+    {
       id: 'estimated_delay_pressure',
       label: 'Retards estimés',
       value: String(estimatedDelayPressure),
-      helper: 'Estimation fondée sur les reprises manuelles et les circuits encore ouverts.',
-      shortHelper: 'Reprises et circuits ouverts',
+      helper: 'Documents dont une étape de validation attend depuis plus de 5 jours.',
+      shortHelper: 'En attente depuis plus de 5 jours',
       tone: toneFromRatio(estimatedDelayPressure, 1),
       estimated: true,
     },
@@ -376,7 +401,7 @@ export function buildReportsViewModel(params: {
       family: 'Retards',
       indicator: 'Retards estimés',
       value: estimatedDelayPressure,
-      detail: 'Estimation fondée sur les reprises manuelles et les circuits encore ouverts.',
+      detail: 'Documents dont une étape de validation attend depuis plus de 5 jours.',
       status: estimatedDelayPressure > 0 ? 'attention' : 'stable',
       actionHint: 'Confirmer les vrais retards avec les vues de circuits et de reprise.',
     },
@@ -671,6 +696,20 @@ export function buildReportsViewModel(params: {
       workflows: workflowRows,
       services: servicesRows,
     },
+    exportFooterByMode: servicesRows.length > 0
+      ? {
+          services: {
+            // Totaux du serveur, ceux de l'écran ; « Détail » n'a pas de total fiable : laissé vide.
+            total: {
+              family: 'Services',
+              indicator: 'Total',
+              value: `${servicesDocumentsInProgress} en cours`,
+              actionHint: `${servicesEstimatedDelays} retard(s) estimé(s)`,
+            },
+            note: "Un service compte aussi les services qui lui sont rattachés : n'additionnez pas les lignes. Le total est celui affiché à l'écran.",
+          },
+        }
+      : {},
     summaryStatus,
     summaryActions,
   };

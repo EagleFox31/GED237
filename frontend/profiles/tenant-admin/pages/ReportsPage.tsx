@@ -155,6 +155,10 @@ const ReportsPage: React.FC = () => {
       rows,
       seriesTitle,
       seriesPoints,
+      // Total du serveur seulement sur tout l'établissement : un service seul n'a pas de total à part.
+      footer: request.reportType === 'by_service' && request.scopeId === 'institution'
+        ? viewModel.exportFooterByMode.services
+        : undefined,
     });
   };
 
@@ -163,7 +167,7 @@ const ReportsPage: React.FC = () => {
       exportReportsSeriesCsv(evolutionViewModel.points, selectedSeries);
       return;
     }
-    void exportReportsRowsExcel(currentRows, activeTab);
+    void exportReportsRowsExcel(currentRows, activeTab, viewModel.exportFooterByMode[activeTab]);
   };
 
   const handleRefresh = () => {
@@ -358,7 +362,7 @@ const ReportsPage: React.FC = () => {
                     <Empty icon="monitoring" msg={activeMeta.empty} />
                   </div>
                 ) : (
-                  <ReportsTableSection rows={currentRows} viewMode={activeTab} loading={isLoading} />
+                  <ReportsTableSection rows={currentRows} viewMode={activeTab} loading={isLoading} exportFooter={viewModel.exportFooterByMode[activeTab]} />
                 )
               ) : null}
             </div>

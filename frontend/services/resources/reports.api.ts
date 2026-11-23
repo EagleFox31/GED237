@@ -101,6 +101,8 @@ export interface ReportsDocumentActivityResponse {
     validated_documents: number;
     archived_documents: number;
     reviewed_documents: number;
+    /** Documents classés, hors corbeille. */
+    classified_documents: number;
     by_status: ReportsDocumentActivityBreakdownItem[];
     by_file_type: ReportsDocumentActivityBreakdownItem[];
     by_org_unit: ReportsDocumentActivityBreakdownItem[];
@@ -134,6 +136,8 @@ export interface ReportsWorkflowActivityResponse {
     open_workflows: number;
     completed_workflows: number;
     blocked_workflows_estimated: number;
+    /** Documents distincts, hors corbeille, ayant au moins une étape de circuit. */
+    validation_documents: number;
     by_step: ReportsWorkflowActivityBreakdownItem[];
     pending_actions: ReportsWorkflowActivityBreakdownItem[];
     slowest_steps: ReportsWorkflowDelayItem[];
@@ -159,6 +163,8 @@ export interface ReportsServiceActivityResponse {
     total_services: number;
     overloaded_services: number;
     services_with_reviews: number;
+    documents_in_progress_total: number;
+    estimated_delays_total: number;
     availability: Record<string, boolean>;
 }
 
