@@ -55,6 +55,8 @@ Première version candidate d'E-Dossier Cameroun (GED237) pour la démonstration
 - Rapports : « Documents en cours », « À ranger » et « Taux de traitement » sont calculés par le serveur. L'administrateur de service, le manager et l'auditeur ont l'entrée « Rapports » dans leur menu. La page de l'auditeur s'affiche sans le compteur des documents à revoir, car l'auditeur n'a pas accès à la revue. Un collaborateur ou un lecteur qui ouvre l'adresse des rapports revient à son accueil. Le bouton « Signer » n'apparaît qu'à l'étape de signature finale, avec le même libellé dans « Tâches & Validations » (#580).
 - Rapports : « En attente de… » ne compte que les étapes à traiter maintenant. Par exemple, un document qui attend encore le visa n'est plus compté « En attente de signature » (décision du PO du 23/11, #581).
 - Plan de classement : un domaine désactivé n'est plus une destination. Il disparaît des filtres, les règles ne rangent plus de fichiers vers lui, et le classement manuel le refuse. Un fichier importé qui avait été analysé avant la désactivation passe en revue au lieu d'y être rangé (#586).
+- La fiche « Voir le document » s'ouvre en plein écran, avec l'aperçu du fichier (#607).
+- Chaque carte de « Tâches & Validations » affiche une tuile du format du document (PDF, image…). L'affichage de la carte ne lit pas le document (#609).
 
 ### Sécurité
 
@@ -80,7 +82,7 @@ Première version candidate d'E-Dossier Cameroun (GED237) pour la démonstration
 
 - Guide de test fonctionnel, exploitation (sauvegarde, données de démonstration), passations par rôle, dossiers de décision et fiches de lots (#3, #15, #24, #34, #36, #40, #43, #49, #57, #68, #72).
 - Guides utilisateur et d'installation alignés sur la rc.1 (#292) ; installation : navigateur sans Internet, lien vers l'accès HTTPS local (#114, #115, #139) ; clé publique et vérification de la signature (#124).
-- Plan et contrôles du tag rc.1 (#131, #158, #160, #226) ; recette : plan et checklists du 20 au 23/11, fiche UAT du 23/11, essai d'installation sans Internet du 25/11, checklist de démonstration (#90, #96, #119, #128, #217, #244).
+- Plan et contrôles du tag rc.1 (#131, #158, #160, #226) ; recette : plan et checklists du 20 au 23/11, fiche UAT du 23/11, essai d'installation sans Internet prévu le 25/11, checklist de démonstration (#90, #96, #119, #128, #217, #244).
 - Mémoire d'échecs du projet (#103, #125, #132, #178).
 
 ### Dépendances et outillage
@@ -133,7 +135,7 @@ Limites hors `fixme` :
 ### Écarts d'exploitation connus
 
 - **HTTPS (item CDC 27)** : l'accès chiffré `https://localhost:8443` utilise un certificat local (mkcert) installé sur le poste de démonstration ; aucun certificat public (pas de nom de domaine, démonstration sur place). Un autre poste affiche un avertissement tant que `mkcert -install` n'y a pas été lancé. Le HTTP sur le port 8080 reste disponible. Livré par #109 ; décision du PO du 16/11 : la démonstration se fait en HTTPS.
-- **Disponibilité (item CDC 29)** : mesurée par `scripts/probe_c6.sh` (#106) du 17 au 21/11 ; relevés bruts, sans arrondi. Mesuré à ce jour :
+- **Disponibilité (item CDC 29)** : mesurée par `scripts/probe_c6.sh` (#106) du 17 au 22/11 ; relevés bruts, sans arrondi. Mesuré à ce jour :
   - **19/11, C6 verte** : 7 relevés verts consécutifs, de 21:35:19Z à 22:05:27Z, sans échec ni trou. Ils portent sur une pile construite depuis le SHA de coupe `a1c15f61`, provenance vérifiée par le contenu. Les séries lues plus tôt dans la journée mesuraient la pile de démonstration du 16/11 (`7898387b`) : elles ne sont pas retenues.
   - **20/11, trou de sonde** : aucun relevé de 06:29:52Z à 12:40:26Z sur la pile de démonstration (Docker arrêté, disque plein). Ce trou est compté comme un trou, pas comme un succès.
   - **20/11, ajout du 22/11** : deux autres interruptions le même jour sur la pile de démonstration.
@@ -145,7 +147,7 @@ Limites hors `fixme` :
     - Deux trous : de 04:09:06Z à 04:22:07Z (13 min, cause non identifiée), puis de 13:18:27Z au 22/11 10:30:28Z (1 272 min, machine en veille).
     - Les trous sont comptés comme des trous, pas comme des succès.
   - **Pile mesurée pour le tag** : la pile de démonstration passe sur la release après le verdict de la recette. Cette bascule ajoute une coupure, et les relevés retenus pour le tag sont ceux de la pile basculée.
-- **Déploiement sur serveur distant (item CDC 28)** : non livré dans la rc.1, décision du PO du 9/11 (démonstration sur place, mêmes conteneurs). La preuve d'installation retenue est l'essai d'installation sans Internet du 25/11. La mise en service sur le serveur distant vient en V1.1, avec un accès par VPN seulement (#288) ; l'accès public en HTTPS suit en V1.2.
+- **Déploiement sur serveur distant (item CDC 28)** : non livré dans la rc.1, décision du PO du 9/11 (démonstration sur place, mêmes conteneurs). La preuve d'installation retenue est l'essai d'installation sans Internet prévu le 25/11. La mise en service sur le serveur distant vient en V1.1, avec un accès par VPN seulement (#288) ; l'accès public en HTTPS suit en V1.2.
 - **Volumétrie (item CDC 8)** : 420 documents mesurés ; les 100 000 fichiers du cahier des charges sont mesurés en décembre.
 
 ### Ce qui se règle où
