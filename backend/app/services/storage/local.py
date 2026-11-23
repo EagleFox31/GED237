@@ -114,3 +114,17 @@ class LocalStorageService(IStorageService):
             with open(full_path, "rb") as f:
                 return f.read()
         return b""
+
+    def write_bytes(self, relative_path: str, content: bytes) -> bool:
+        full_path = self.get_full_path(relative_path)
+        part_path = full_path + ".part"
+        try:
+            os.makedirs(os.path.dirname(full_path), exist_ok=True)
+            with open(part_path, "wb") as buffer:
+                buffer.write(content)
+            os.replace(part_path, full_path)
+            return True
+        except OSError:
+            if os.path.exists(part_path):
+                os.remove(part_path)
+            return False

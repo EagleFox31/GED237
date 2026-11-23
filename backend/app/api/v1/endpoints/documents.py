@@ -18,6 +18,7 @@ from fastapi import (
     status,
 )
 from app.core.rate_limit import limiter
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -68,7 +69,7 @@ from app.models.tenant import Tenant
 from app.services.ingest_watch import read_last_run, status_for_tenant
 from app.services.ingestion import DirectoryIngestionService
 from app.services.classification_rule_engine import ClassificationRuleEngine
-from app.services import trash_service
+from app.services import document_thumbnail, trash_service
 from app.services.storage.factory import get_storage_service
 from app.workers.tasks import process_document_ocr
 
@@ -1387,6 +1388,56 @@ async def get_document_versions(
         }
         for version, user in versions
     ]
+
+
+# A task list shows several cards at once: more requests than /content.
+@router.get("/{document_id}/thumbnail")
+@limiter.limit("120/minute")
+async def get_document_thumbnail(
+    request: Request,
+    document_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Small WebP image of the document for the task cards (#610).
+
+    Same read rights as /content (404 across tenants and outside the visible
+    scope), but no ``content_viewed`` entry: a card is not a consultation.
+    A format without a thumbnail answers 404 ``THUMBNAIL_UNAVAILABLE``; the
+    card then keeps its format tile.
+    """
+    document = await _get_document_or_404(db, current_user.tenant_id, document_id)
+    if not await _can_read_document(current_user, document, db):
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    thumbnail = await run_in_threadpool(
+        document_thumbnail.get_or_create, storage_service, document
+    )
+    if thumbnail is None:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "error": "THUMBNAIL_UNAVAILABLE",
+                "message": "This document has no thumbnail.",
+            },
+        )
+
+    etag = f'"{thumbnail.etag}"'
+    headers = {
+        "ETag": etag,
+        # Private: one tenant's image never sits in a shared cache.
+        "Cache-Control": "private, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Referrer-Policy": "no-referrer",
+    }
+    if etag in request.headers.get("if-none-match", ""):
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(
+        content=thumbnail.content,
+        media_type=document_thumbnail.MEDIA_TYPE,
+        headers=headers,
+    )
 
 
 @router.get("/{document_id}/content")

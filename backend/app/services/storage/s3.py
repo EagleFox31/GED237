@@ -126,3 +126,13 @@ class S3StorageService(IStorageService):
             return response["Body"].read()
         except ClientError:
             return b""
+
+    def write_bytes(self, relative_path: str, content: bytes) -> bool:
+        # A PUT is atomic: the object appears whole or not at all.
+        try:
+            self.s3_client.put_object(
+                Bucket=self.bucket_name, Key=relative_path, Body=content
+            )
+            return True
+        except ClientError:
+            return False

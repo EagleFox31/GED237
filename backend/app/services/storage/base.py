@@ -65,6 +65,15 @@ class IStorageService(ABC):
         """
         pass
 
+    @abstractmethod
+    def write_bytes(self, relative_path: str, content: bytes) -> bool:
+        """
+        Write ``content`` at exactly ``relative_path`` (derived files such as
+        thumbnails, whose key is computed). Never half-written under the final
+        name. Returns True if successful.
+        """
+        pass
+
 
 # Filesystems cap a file name at 255 bytes; local storage also writes "<name>.part".
 _MAX_STORED_NAME_BYTES = 240
