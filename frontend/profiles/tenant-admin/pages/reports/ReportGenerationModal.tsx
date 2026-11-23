@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 
 import type {
   ReportsGeneratedReportFormat,
@@ -86,6 +86,7 @@ export const ReportGenerationModal: React.FC<ReportGenerationModalProps> = ({
   const [periodLabel, setPeriodLabel] = useState(defaultPeriodLabel);
   const [scopeId, setScopeId] = useState(scopeOptions[0]?.id ?? 'institution');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const titleId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -120,13 +121,17 @@ export const ReportGenerationModal: React.FC<ReportGenerationModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-4">
-      <div className="w-full max-w-3xl rounded-[2rem] border border-slate-200 bg-white p-7 shadow-[0_24px_80px_rgba(15,23,42,0.18)]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full max-w-3xl rounded-[2rem] border border-slate-200 bg-white p-7 shadow-[0_24px_80px_rgba(15,23,42,0.18)]">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
               Génération de rapport
             </p>
-            <h3 className="mt-2 text-3xl font-black uppercase italic tracking-tight text-slate-900">
+            <h3 id={titleId} className="mt-2 text-3xl font-black uppercase italic tracking-tight text-slate-900">
               Générer un rapport
             </h3>
             <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-600">
