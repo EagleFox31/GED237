@@ -94,8 +94,22 @@ jobs:
             echo "::error file=docker-compose.e2e.yml::Set the e2e image to mcr.microsoft.com/playwright:v${want}-noble (@playwright/test ${want} in frontend/package-lock.json)"
             exit 1
           fi
+      # The API image is built here with the layer cache, then compose runs it as is (--no-build).
+      # Only push and manual runs write the cache: a pull request reads the cache of its base
+      # branch, and a cache written in a pull request would serve that pull request alone.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build API image (layer cache)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          # Default compose image name: <project name in docker-compose.e2e.yml>-<service>.
+          tags: edossier-e2e-api:latest
+          load: true
+          cache-from: type=gha,scope=e2e-api
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=e2e-api' || '' }}
       - name: Run smoke suite
-        run: docker compose -f docker-compose.e2e.yml up --build --abort-on-container-exit --exit-code-from e2e
+        run: docker compose -f docker-compose.e2e.yml up --no-build --abort-on-container-exit --exit-code-from e2e
       - name: API logs on failure
         if: failure()
         run: docker compose -f docker-compose.e2e.yml logs --tail=200 api
