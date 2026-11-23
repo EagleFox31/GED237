@@ -225,3 +225,72 @@ async def test_rule_without_domain_still_applies(
 
     assert response.status_code == 200, response.text
     assert response.json()["status"] == "classified"
+
+
+async def _draft_document(test_engine, db_seed) -> uuid.UUID:
+    document_id = uuid.uuid4()
+    async with _sessions(test_engine)() as session:
+        session.add(
+            Document(
+                id=document_id,
+                tenant_id=db_seed["tenant_id"],
+                org_unit_id=db_seed["org_unit_id"],
+                owner_id=db_seed["user_id"],
+                title="courrier",
+                file_path="tenant/unit/courrier.pdf",
+                file_type="pdf",
+                mime_type="application/pdf",
+                file_size=128,
+                document_category_id=db_seed["category_id"],
+                status="draft",
+                processing_mode="archive",
+            )
+        )
+        await session.commit()
+    return document_id
+
+
+@pytest.mark.asyncio
+async def test_manual_classification_refuses_an_activity_of_an_inactive_domain(
+    admin_client: AsyncClient, test_engine, db_seed
+):
+    ids = await _taxonomy(test_engine, db_seed)
+    document_id = await _draft_document(test_engine, db_seed)
+
+    response = await admin_client.patch(
+        f"/api/v1/documents/{document_id}",
+        json={
+            "classification_activity_id": str(ids["orpheline"]),
+            "classification_status": "pending",
+        },
+    )
+
+    assert response.status_code == 400, response.text
+    assert response.json()["detail"] == (
+        "Classification activity belongs to a deactivated domain."
+    )
+    async with _sessions(test_engine)() as session:
+        document = await session.get(Document, document_id)
+        assert document.classification_activity_id is None
+
+
+@pytest.mark.asyncio
+async def test_manual_classification_accepts_an_activity_of_an_active_domain(
+    admin_client: AsyncClient, test_engine, db_seed
+):
+    ids = await _taxonomy(test_engine, db_seed)
+    document_id = await _draft_document(test_engine, db_seed)
+
+    response = await admin_client.patch(
+        f"/api/v1/documents/{document_id}",
+        json={
+            "classification_domain_id": str(ids["ouvert"]),
+            "classification_activity_id": str(ids["courante"]),
+            "classification_status": "pending",
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    async with _sessions(test_engine)() as session:
+        document = await session.get(Document, document_id)
+        assert document.classification_activity_id == ids["courante"]
