@@ -32,7 +32,7 @@ Retenu : **« transmission »**. C'est le mot des courriers administratifs qui a
 | DEMO-COURRIER-07 | Courrier de transmission - état des paiements - décembre 2025 | 12/01/2026 | Transmission de l'état des paiements de décembre 2025, pour rapprochement. |
 | DEMO-COURRIER-08 | Courrier de transmission - plan de passation des marchés 2026 | 16/02/2026 | Transmission du plan de passation des marchés 2026, pour publication. |
 
-Le titre porte l'objet, et le corps reprend le même mot. La recherche trouve donc chaque courrier par le titre comme par le texte.
+Le titre porte le mot « transmission » : c'est lui que la recherche trouve. Le texte du PDF n'est pas indexé, car le chargement ne lance ni OCR ni extraction (réponse de B, 23/11). Le corps reprend le même mot pour la lecture à l'écran.
 
 ## Mise en place (à faire par B, après le tag, sur main)
 
@@ -50,5 +50,5 @@ Le titre porte l'objet, et le corps reprend le même mot. La recherche trouve do
 
 ## Non vérifié
 
-- La recherche porte-t-elle aussi sur le texte reconnu pour un PDF déposé par le seed (OCR lancé ou non) ? Le titre suffit pour l'affichage, mais c'est à vérifier à la répétition.
+- Tranché par B le 23/11 : seul le titre est trouvé (texte du PDF non indexé), ce qui suffit. Mise en place retenue par B : une story sans action, avec une date absolue, sur main après le report du 24.
 - L'ordre d'affichage des 8 résultats, et donc la position du courrier de 2024, est à relever à la répétition.
