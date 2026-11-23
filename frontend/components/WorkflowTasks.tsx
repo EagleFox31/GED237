@@ -1,11 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
-import { Icons } from '../constants';
 import type { PendingWorkflowTask } from '../types';
 import { api } from '../services/api';
 import type { WorkflowDecision } from '../services/resources/workflows.api';
 import { RejectReasonDialog } from './workflow/RejectReasonDialog';
 import { ViewDocumentButton } from './workflow/ViewDocumentButton';
+import { DocumentThumbnail } from './workflow/DocumentThumbnail';
 import { ApiError } from '../lib/errors';
 import { notifyTasksChanged } from '../lib/taskCount';
 import { pushClientOperationError } from '../lib/errors/clientOperationError';
@@ -100,9 +100,11 @@ const WorkflowTasks: React.FC = () => {
       <div className="grid grid-cols-1 gap-6">
         {tasks.map((task) => (
           <div key={task.id} className="glass p-6 rounded-[2rem] border-white group hover:shadow-2xl hover:bg-white transition-all flex flex-col sm:flex-row sm:items-center gap-6">
-            <div className="w-16 h-16 rounded-[1.5rem] flex items-center justify-center shrink-0 bg-blue-50 text-blue-500 shadow-blue-100 shadow-inner">
-              <Icons.CheckCircle className="w-8 h-8" />
-            </div>
+            <DocumentThumbnail
+              documentId={task.document_id}
+              title={task.document?.title || 'Document sans titre'}
+              fileType={task.document?.file_type}
+            />
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 mb-1">

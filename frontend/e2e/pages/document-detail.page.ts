@@ -69,8 +69,8 @@ export class DocumentDetailModal {
     this.workflowSteps = page.locator('.relative.flex.items-start.gap-8');
     this.workflowEmpty = page.getByText('Aucune étape de workflow définie.');
     this.workflowLoading = page.locator('.fixed.inset-0 .animate-spin');
-    this.approveButton = page.getByRole('button', { name: /valider/i });
-    this.rejectButton = page.getByRole('button', { name: /rejeter/i });
+    this.approveButton = page.getByRole('button', { name: /^valider/i });
+    this.rejectButton = page.getByRole('button', { name: /^rejeter/i });
 
     // Footer
     this.signButton = page.getByRole('button', { name: /signer numériquement/i });
