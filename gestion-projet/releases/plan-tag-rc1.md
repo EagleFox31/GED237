@@ -7,6 +7,7 @@
 ```bash
 TAG=v1.0.0-rc.1
 REPO=EagleFox31/GED237
+BRANCH=release/v1.0.0   # le tag se pose sur la release, pas sur main
 FPR=7776361468B5DF0CFF903723A00188980F856DF1
 ```
 
@@ -17,20 +18,20 @@ FPR=7776361468B5DF0CFF903723A00188980F856DF1
 - [ ] **#121 est la dernière fusion avant le tag** (décision O du 17/11) : les notes de version (#104 et la PR des notes) et toute PR de documentation sont fusionnées avant elle ; aucune fusion après elle. Seuls restent ouverts les brouillons `post-rc1` et les PR reportées après le tag : `gh pr list --state open --json number,isDraft,title`.
 - [ ] `gh pr view 121 --json state,mergeStateStatus,headRefOid` : OPEN, et pas BEHIND (sinon, la file la met à jour).
 - [ ] Fusionner #121 via la file.
-- [ ] `git fetch -q origin main && git show origin/main:frontend/package.json | grep '"version"'` affiche `"version": "1.0.0-rc.1"`.
+- [ ] `git fetch -q origin $BRANCH && git show origin/$BRANCH:frontend/package.json | grep '"version"'` affiche `"version": "1.0.0-rc.1"`.
 
-## 2. SHA de main, vert
+## 2. SHA de la release, vert
 
-Raccourci : `bash scripts/tag_preflight.sh $TAG release/v1.0.0` enchaîne (sans le second argument, le script contrôle la branche par défaut du dépôt, c'est-à-dire main, et non la release) les contrôles de ce paragraphe et celui de la présence des notes (§ 3), en lecture seule, avec une ligne `OK` ou `KO` par contrôle et un arrêt au premier `KO`. La dernière ligne `PRÊT : … peut être posé sur <SHA>` donne le SHA à noter. Les cases ci-dessous restent la référence en cas de `KO`.
+Raccourci : `bash scripts/tag_preflight.sh $TAG $BRANCH` enchaîne (sans le second argument, le script contrôle la branche par défaut du dépôt, c'est-à-dire main, et non la release) les contrôles de ce paragraphe et celui de la présence des notes (§ 3), en lecture seule, avec une ligne `OK` ou `KO` par contrôle et un arrêt au premier `KO`. La dernière ligne `PRÊT : … peut être posé sur <SHA>` donne le SHA à noter. Les cases ci-dessous restent la référence en cas de `KO`.
 
-- [ ] Le SHA de tête de main est celui de la fusion de #121 : `gh pr view 121 --json mergeCommit -q .mergeCommit.oid` est égal à `git rev-parse origin/main`. Raison : la CI ne construit le frontend que si la fusion le touche ; après une fusion de documentation seule, `Frontend / Build` et l'artefact `frontend-build` n'existent pas sur le SHA, et le garde-fou « interface sans Internet » ne peut pas être rejoué (constat du 17/11 sur 3db30d5). Si une fusion est passée après #121 : **Stop**, prévenir O.
-- [ ] `SHA=$(git rev-parse origin/main) && echo $SHA`. Noter le SHA ici : `________`.
+- [ ] Le SHA de tête de la release est celui de la fusion de #121 : `gh pr view 121 --json mergeCommit -q .mergeCommit.oid` est égal à `git rev-parse origin/$BRANCH`. Raison : la CI ne construit le frontend que si la fusion le touche ; après une fusion de documentation seule, `Frontend / Build` et l'artefact `frontend-build` n'existent pas sur le SHA, et le garde-fou « interface sans Internet » ne peut pas être rejoué (constat du 17/11 sur 3db30d5). Si une fusion est passée après #121 : **Stop**, prévenir O.
+- [ ] `SHA=$(git rev-parse origin/$BRANCH) && echo $SHA`. Noter le SHA ici : `________`.
 - [ ] Aucun run en échec ni en cours sur ce SHA :
   `gh run list -c $SHA --json workflowName,status,conclusion -q '.[]|"\(.workflowName) \(.status) \(.conclusion)"'`
   Attendu : toutes les lignes en `completed success` (ou `skipped`), au minimum CI et Security.
-- [ ] Relancer la recette nocturne sur le SHA final, avant les contrôles suivants : `gh workflow run e2e-uat-nightly.yml --ref main`, puis `gh run watch $(gh run list -w e2e-uat-nightly.yml -b main -L 1 --json databaseId -q '.[0].databaseId') --exit-status`.
-- [ ] Le dernier run `E2E UAT nightly` sur main est vert et porte ce SHA :
-  `gh run list -w e2e-uat-nightly.yml -b main -L 1 --json status,conclusion,headSha -q '.[0]|"\(.status) \(.conclusion) \(.headSha)"'` affiche `completed success $SHA`. Un run vert sur un SHA antérieur ne suffit pas pour le tag.
+- [ ] Relancer la recette nocturne sur le SHA final, avant les contrôles suivants : `gh workflow run e2e-uat-nightly.yml --ref $BRANCH`, puis `gh run watch $(gh run list -w e2e-uat-nightly.yml -b $BRANCH -L 1 --json databaseId -q '.[0].databaseId') --exit-status`.
+- [ ] Le dernier run `E2E UAT nightly` sur la release est vert et porte ce SHA :
+  `gh run list -w e2e-uat-nightly.yml -b $BRANCH -L 1 --json status,conclusion,headSha -q '.[0]|"\(.status) \(.conclusion) \(.headSha)"'` affiche `completed success $SHA`. Un run vert sur un SHA antérieur ne suffit pas pour le tag.
 - [ ] Le tag n'existe pas encore : `git ls-remote --tags origin $TAG` ne renvoie rien.
 - [ ] Le garde-fou « interface sans Internet » (#146) est passé sur ce SHA : le job `Frontend CI / Build` est vert. Contrôle direct, sans Docker, sur le dist de ce SHA :
   `gh run download $(gh run list -c $SHA -w ci.yml --json databaseId -q '.[0].databaseId') -n frontend-build -D /tmp/fb/dist && bash scripts/check_offline_frontend.sh /tmp/fb` (à lancer depuis un clone au SHA) affiche `OK : aucune URL externe`. Sinon : **Stop**, l'interface dépend d'Internet (salle de démonstration sans réseau).
@@ -85,7 +86,7 @@ Si le problème n'est pas résolu le 24 à 18:00, garder la release en brouillon
 
 ## 6. Report de `release/v1.0.0` dans main (après le tag)
 
-**Répétée le 23/11** en local, sans push. La release était à `f0268440519d5d99d4f780b10d0e50588b9cadee` et main à `526e0ef235c1c19f3aee7bb8da69a310960cf24c`. La base commune est `a1c15f61`.
+**Répétée le 23/11** en local, sans push, deux fois. La première avec la release à `f0268440519d5d99d4f780b10d0e50588b9cadee`, la seconde avec la release figée, à `cae4834f1ccdfc44b202bd4572cf8f2a302ee5d7` (après #580, #586, #587, #588 et #589). Main est à `526e0ef235c1c19f3aee7bb8da69a310960cf24c` les deux fois. La base commune est `a1c15f61`. La seconde répétition retrouve les mêmes 10 conflits, résolus de la même façon. `lessons-learned.md` ne diffère de la première résolution que par le texte de #587.
 
 **À rejouer avant le 24** si la release reçoit d'autres fichiers que ceux de #580, #586, #587, #588 et #589. Ces PR n'ajoutent aucun conflit :
 
@@ -93,7 +94,7 @@ Si le problème n'est pas résolu le 24 à 18:00, garder la release en brouillon
 - #589 ne touche que `deroule-demo.md`, déjà en conflit et traité ci-dessous.
 - #587 ne modifie que le texte de LESSON-2026-088, sans créer de numéro. Ce texte est dans le bloc de la release de `lessons-learned.md`, que la résolution garde en entier.
 
-Une fois #580 et #588 fusionnées (release à `2e8e214f`), le contrôle donne toujours les mêmes 10 fichiers. La commande suivante simule la fusion sans rien écrire et liste les fichiers en conflit. Elle doit afficher exactement les 10 fichiers de la table 6.1 :
+Avec la release figée (`cae4834f`), et aussi avec la tête de #596 (CHANGELOG, notes et LESSON-2026-091), le contrôle donne toujours les mêmes 10 fichiers. La commande suivante simule la fusion sans rien écrire et liste les fichiers en conflit. Elle doit afficher exactement les 10 fichiers de la table 6.1 :
 
 ```bash
 git fetch -q origin && git merge-tree --write-tree --name-only --no-messages origin/main origin/release/v1.0.0 | tail -n +2
@@ -146,9 +147,10 @@ Contrôlées dans Docker, sur postgres 16.
 
 ### 6.3 Suite serveur sur l'arbre fusionné
 
-Lancée dans Docker sur le commit local `84dcb2fb` : la fusion `e82bb2df`, plus le texte de #589. Postgres 16 tournait avec `fsync=off`, ce qui ne change que la vitesse.
+Lancée dans Docker, avec Postgres 16 en `fsync=off`, ce qui ne change que la vitesse.
 
-- 693 tests réussis, 0 échec, 0 ignoré, 0 erreur, 19 avertissements, en 16 min 04.
-- Le report n'ajoute aucun fichier serveur : la suite de l'arbre fusionné est celle de la release.
+- Release à `f0268440` : sur le commit local `84dcb2fb` (la fusion `e82bb2df`, plus le texte de #589), 693 tests réussis, 0 échec, 0 ignoré, 0 erreur, 19 avertissements, en 16 min 04.
+- Release figée `cae4834f` : sur la fusion locale `6d7f6b1bfa234e7e3f1690080d90e773eb3ac714`, 711 tests réussis, 0 échec, 19 avertissements, en 14 min 22. Les 18 tests de plus ont été ajoutés à la release après `f0268440` : seule #586 y touche `backend/`.
+- Le report n'ajoute aucun fichier serveur : `backend/` de l'arbre fusionné est identique à celui de la release, et la suite est la même.
 
-Le 24, on relance la même suite sur le commit de report avant de pousser. Le nombre attendu est 693, plus les tests ajoutés à la release après `f0268440`.
+Le 24, on relance la même suite sur le commit de report avant de pousser. Le nombre attendu est 711, plus les tests ajoutés à la release après `cae4834f` (aucun si #596 est la seule fusion qui reste avant #121).
