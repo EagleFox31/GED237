@@ -21,7 +21,7 @@ FPR=7776361468B5DF0CFF903723A00188980F856DF1
 
 ## 2. SHA de main, vert
 
-Raccourci : `bash scripts/tag_preflight.sh $TAG` enchaîne les contrôles de ce paragraphe et celui de la présence des notes (§ 3), en lecture seule, avec une ligne `OK` ou `KO` par contrôle et un arrêt au premier `KO`. La dernière ligne `PRÊT : … peut être posé sur <SHA>` donne le SHA à noter. Les cases ci-dessous restent la référence en cas de `KO`.
+Raccourci : `bash scripts/tag_preflight.sh $TAG release/v1.0.0` enchaîne (sans le second argument, le script contrôle la branche par défaut du dépôt, c'est-à-dire main, et non la release) les contrôles de ce paragraphe et celui de la présence des notes (§ 3), en lecture seule, avec une ligne `OK` ou `KO` par contrôle et un arrêt au premier `KO`. La dernière ligne `PRÊT : … peut être posé sur <SHA>` donne le SHA à noter. Les cases ci-dessous restent la référence en cas de `KO`.
 
 - [ ] Le SHA de tête de main est celui de la fusion de #121 : `gh pr view 121 --json mergeCommit -q .mergeCommit.oid` est égal à `git rev-parse origin/main`. Raison : la CI ne construit le frontend que si la fusion le touche ; après une fusion de documentation seule, `Frontend / Build` et l'artefact `frontend-build` n'existent pas sur le SHA, et le garde-fou « interface sans Internet » ne peut pas être rejoué (constat du 17/11 sur 3db30d5). Si une fusion est passée après #121 : **Stop**, prévenir O.
 - [ ] `SHA=$(git rev-parse origin/main) && echo $SHA`. Noter le SHA ici : `________`.
@@ -45,7 +45,7 @@ Raccourci : `bash scripts/tag_preflight.sh $TAG` enchaîne les contrôles de ce 
   `head -n 5 /tmp/notes-rc1.md | grep -Eiq 'brouillon|Pour\**[[:space:]]*:' && echo "STOP: en-tête interne présent" || echo OK`
 - [ ] Relire `/tmp/notes-rc1.md` : le fichier n'est pas vide et il ne reste aucun texte d'attente (« relevé O reporté ici le 19 au soir », « brouillon vivant ») ni l'en-tête interne (puces « Pour », « Format », « Périmètre » avant `---`).
 - [ ] La section `## [1.0.0-rc.1]` de `CHANGELOG.md`, qui fait référence, concorde avec les notes :
-  `diff <(git show $SHA:CHANGELOG.md | awk '/^## \[1\.0\.0-rc\.1\]/{f=1} f&&/^## \[/&&!/rc\.1/{exit} f') <(sed -n '/^## \[1\.0\.0-rc\.1\]/,$p' /tmp/notes-rc1.md)` ne renvoie rien, ou seulement des écarts expliqués.
+  `diff -B <(git show $SHA:CHANGELOG.md | awk '/^## \[1\.0\.0-rc\.1\]/{f=1} f&&/^## \[/&&!/rc\.1/{exit} f') <(awk '/^## \[1\.0\.0-rc\.1\]/{f=1;print;next} f&&(/^## /||/^---$/){exit} f' /tmp/notes-rc1.md)` ne renvoie rien, ou seulement des écarts expliqués. L'extraction des notes s'arrête au titre `## ` suivant ou au séparateur `---` qui le précède, pour ne pas prendre « Delta du gel » ; `-B` ignore la ligne vide laissée avant ce séparateur.
 - [ ] Publier (pré-version ; le tag est créé par GitHub sur le SHA vérifié) :
   `gh release create $TAG --repo $REPO --target $SHA --title "E-Dossier Cameroun $TAG" --notes-file /tmp/notes-rc1.md --prerelease`
 - [ ] `git fetch -q --tags && git rev-parse $TAG^{commit}` est égal à `$SHA`.
