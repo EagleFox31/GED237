@@ -63,3 +63,49 @@ test.describe('rapports : totaux comptés une seule fois', () => {
     expect(kpi(vm.kpis, 'estimated_delay_pressure')).toBe('0');
   });
 });
+
+test.describe('Synthèse : cartes « Documents classés » et « Validations »', () => {
+  const card = (items: { id: string; label: string }[], id: string) => items.find((item) => item.id === id);
+
+  test('les valeurs viennent des champs du serveur', () => {
+    const vm = build({
+      documentActivity: { classified_documents: 349, signals: {} } as never,
+      workflowActivity: { blocked_workflows_estimated: 2, validation_documents: 12 } as never,
+    });
+    expect(card(vm.kpis, 'documents_classified')?.label).toBe('Documents classés');
+    expect(kpi(vm.kpis, 'documents_classified')).toBe('349');
+    expect(card(vm.kpis, 'validation_documents')?.label).toBe('Validations');
+    expect(kpi(vm.kpis, 'validation_documents')).toBe('12');
+  });
+
+  test('champ absent ou réponse en échec : 0', () => {
+    // Serveur qui n'envoie pas encore les champs.
+    const older = build({ documentActivity: { reviewed_documents: 3, signals: {} } as never });
+    expect(kpi(older.kpis, 'documents_classified')).toBe('0');
+    expect(kpi(older.kpis, 'validation_documents')).toBe('0');
+    // Appels en échec : pas de réponse du tout.
+    const failed = build({ documentActivity: null, workflowActivity: null });
+    expect(kpi(failed.kpis, 'documents_classified')).toBe('0');
+    expect(kpi(failed.kpis, 'validation_documents')).toBe('0');
+  });
+
+  test('les autres cartes ne changent pas', () => {
+    const before = build();
+    const after = build({
+      documentActivity: { classified_documents: 349, signals: {} } as never,
+      workflowActivity: { blocked_workflows_estimated: 2, validation_documents: 12 } as never,
+    });
+    for (const id of ['documents_in_progress', 'processing_rate']) {
+      expect(kpi(after.kpis, id), id).toBe(kpi(before.kpis, id));
+    }
+    expect(after.kpis.map((item) => item.id)).toEqual([
+      'documents_total',
+      'documents_classified',
+      'documents_in_progress',
+      'documents_processed',
+      'validation_documents',
+      'estimated_delay_pressure',
+      'processing_rate',
+    ]);
+  });
+});
