@@ -37,7 +37,11 @@ from app.schemas.reports import (
 )
 from app.models.user import User
 
-IN_PROGRESS_STATUSES = ("draft", "in_review", "returned")
+# « En cours »: in a validation circuit or sent back for correction. A draft,
+# filed or not, is not in progress (PO decision 23/11, option C of
+# gestion-projet/innovateur/rapports-chiffre-en-cours.md); the documents not
+# filed yet are reported apart as « À ranger » (to_classify_documents).
+IN_PROGRESS_STATUSES = ("in_review", "returned")
 OPEN_STEP_STATUSES = ("current", "pending", "pending_assignment")
 # One delay rule for every tab: an open step older than this many days.
 DELAY_THRESHOLD_DAYS = 5
@@ -182,6 +186,9 @@ class ReportsService:
         classified_documents = await self._count_documents(
             [*common_filters, Document.classification_status == "classified"]
         )
+        in_progress_documents = await self._count_documents(
+            [*common_filters, Document.status.in_(IN_PROGRESS_STATUSES)]
+        )
 
         by_status = await self._group_documents_by_status(common_filters)
         by_file_type = await self._group_documents_by_file_type(common_filters)
@@ -229,6 +236,8 @@ class ReportsService:
             archived_documents=archived_documents,
             reviewed_documents=reviewed_documents,
             classified_documents=classified_documents,
+            in_progress_documents=in_progress_documents,
+            to_classify_documents=signals.unclassified_documents,
             by_status=by_status,
             by_file_type=by_file_type,
             by_org_unit=by_org_unit,

@@ -97,10 +97,11 @@ async def test_totals_count_each_document_once(db_session, db_seed, scoped):
 
     rows = {item.label: item for item in activity.services}
     # Rows stay cumulative per branch: the root holds its sub-units.
-    assert rows["Service ROOT"].documents_in_progress == 4
-    assert sum(item.documents_in_progress for item in activity.services) == 7
-    # Totals: the 4 documents of the tree, once each.
-    assert activity.documents_in_progress_total == 4
+    # Only the 2 documents in a circuit are in progress; drafts are not (PO, 23/11).
+    assert rows["Service ROOT"].documents_in_progress == 2
+    assert sum(item.documents_in_progress for item in activity.services) == 4
+    # Totals: the 2 documents in a circuit, once each.
+    assert activity.documents_in_progress_total == 2
     assert activity.estimated_delays_total == 1
 
 
