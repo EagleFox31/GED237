@@ -9,8 +9,8 @@ Trois comptes à l'écran. Le public regarde ; ces trois personnages agissent.
 | Compte | Prénom et métier de fiction | Rôle dans le produit | Ce qu'il fait dans les vidéos | Vidéos |
 |---|---|---|---|---|
 | MINFI001 | Marie, responsable de l'organisation du service | Administrateur de l'institution | Range un dossier de son poste ; consulte les rapports. Donne la signature finale devant la caméra (décision du PO du 23/11) | 1, 3, 4 |
-| MINFI002 | Rosine, agent du service financier | Agent, propriétaire des documents à valider | Retrouve une facture ; voit que son bordereau est validé | 2, 3 |
-| MGR001 | Célestin, chef de service | Chef de service (manager) | Vise le bordereau de Rosine | 3 |
+| MINFI002 | Rosine, agent du service financier | Agent, propriétaire des documents à valider | Voit que son bordereau est validé | 3 |
+| MGR001 | Célestin, chef de service | Chef de service (manager) | Retrouve un courrier ; vise le bordereau de Rosine | 2, 3 |
 
 Comptes non utilisés : READ001 (lecteur) et AUDIT001 (auditeur). Aucune vidéo n'a besoin de leur point de vue.
 
@@ -47,9 +47,9 @@ Si le nombre de fichiers « À arbitrer » reste élevé après correctifs, adap
 | Élément | Besoin | État connu |
 |---|---|---|
 | Documents | Environ 400 documents de démonstration, trois directions (DRH, DAF, DSI) | En place dans le profil de démonstration |
-| Documents visibles par Rosine | Assez pour une longue liste | [à relever : compteur de « Mes Documents » avec MINFI002] |
-| Résultats pour « facture » | Plus de trois, tous des factures | [à relever : nombre et titres] |
-| Facture ouverte | Titre, montant et date plausibles, aperçu lisible | [à relever : titre retenu] |
+| Documents visibles par Célestin | Assez pour une longue liste | [à relever : compteur de la liste avec MGR001] |
+| Résultats pour « transmission » | Les 8 courriers de `courriers-demo.md` | À charger : lot « vidéos », après le tag (B) |
+| Courrier ouvert | Titre, date et objet lisibles, sans nom de personne | DEMO-COURRIER-01 (`courriers-demo.md`) |
 
 ### Vidéo 3 — Validation
 
@@ -134,9 +134,9 @@ Deux lancements de suite doivent donner le même état : dossier de destination 
 
 ### Vidéo 2
 
-- Écran « Mes Documents » avec le compte de Rosine, champ de recherche vide.
+- Liste des documents avec le compte de Célestin, champ de recherche vide.
 - Compteur de la liste : [valeur à relever].
-- Résultats pour « facture » : [valeur à relever], tous des factures.
+- Résultats pour « transmission » : les 8 courriers, et aucun autre document.
 - La recherche répond en moins de deux secondes.
 
 ### Vidéo 3

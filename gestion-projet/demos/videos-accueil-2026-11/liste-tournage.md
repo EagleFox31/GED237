@@ -17,7 +17,7 @@ Un test rejoué tel quel n'est pas une prise. Un script d'enregistrement suit le
 | Zone capturée | La page seule : ni barre d'adresse, ni onglets, ni favoris, ni barre des tâches |
 | Son | Aucun : micro et son du système coupés à la prise |
 | Curseur | Taille par défaut, sans effet ni traînée ; trajets lents et directs ; court arrêt avant chaque clic ; immobile quand il n'agit pas |
-| Saisie | Lettre par lettre, à vitesse humaine (le mot « facture ») |
+| Saisie | Lettre par lettre, à vitesse humaine (le mot « transmission ») |
 | Pauses | Une à deux secondes après chaque effet visible |
 | Langue et fuseau | Français, heure du Cameroun |
 | Notifications du poste | Coupées (système, messagerie, navigateur) |
@@ -39,8 +39,8 @@ Un test rejoué tel quel n'est pas une prise. Un script d'enregistrement suit le
 | Vidéo 1 — historique des rangements | Vide | |
 | Vidéo 1 — ligne de l'aperçu | « 33 fichier(s) · 11 KB · 15 dossier(s) à créer » le 22/11 ; [nouvelle valeur à relever après correctifs] | |
 | Vidéo 1 — ligne du résultat | « Dossiers créés 15 · Fichiers rangés 33 · À arbitrer 12 » le 22/11 ; [nouvelle valeur à relever après correctifs] | |
-| Vidéo 2 — compteur de « Mes Documents » (Rosine) | [à relever] | |
-| Vidéo 2 — résultats pour « facture » | [à relever], tous des factures | |
+| Vidéo 2 — compteur de la liste (Célestin) | [à relever] | |
+| Vidéo 2 — résultats pour « transmission » | 8, les courriers de `courriers-demo.md` | |
 | Vidéo 3 — tâches en attente chez Célestin | 2, dont « Bordereau de mandatement - à viser » | |
 | Vidéo 3 — cloche de Rosine | Vide | |
 | Vidéo 4 — chiffres de l'onglet « Synthèse » | [à relever], non nuls | |
