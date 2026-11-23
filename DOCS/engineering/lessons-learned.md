@@ -991,14 +991,14 @@ Dans les deux cas, la documentation décrit un réglage qui ne fait rien en Dock
 
 - **Date :** 2026-11-23
 - **Catégorie :** ci / process
-- **Statut :** open (règle de fusion appliquée ; l'ajout de l'E2E au gate attend une décision)
-- **Liens :** `.github/workflows/ci.yml` (job `gate`), DEC-2026-002
+- **Statut :** resolved (#583 : `e2e` dans les `needs` du gate)
+- **Liens :** `.github/workflows/ci.yml` (job `gate`), DEC-2026-002, #579, #583, `scripts/ci_gate_check.sh`
 
 **Contexte** — Les fusions se décident sur le contrôle requis « CI Gate ».
 **Échec / near miss** — « CI Gate » était vert alors que des jobs « E2E smoke (Playwright) » tournaient encore. Une fusion à ce moment-là n'aurait pas attendu leur résultat.
 **Cause racine** — L'E2E est volontairement absent des `needs` du job `gate` : la dérogation RAIDER-D (DEC-2026-002) le rendait non bloquant jusqu'au 2026-11-21. Le commentaire du workflow prévoit de l'ajouter ensuite, mais cela n'a pas été fait à l'échéance. Un E2E rouge ne rend donc pas non plus le gate rouge.
-**Résolution** — Les fusions attendent qu'aucun contrôle ne soit en cours.
-**Prévention** — Avant une fusion : `gh pr checks <n>` ne doit montrer aucun contrôle `pending` ni `fail`, quel que soit l'état de « CI Gate ». L'ajout de `e2e` aux `needs` du gate, prévu par la dérogation échue, est à décider explicitement.
+**Résolution** — Les fusions attendent qu'aucun contrôle ne soit en cours. Puis #583 (23/11) ajoute `e2e` aux `needs` du job `gate`, qui reste en `if: always()`. Un E2E en échec ou annulé fait échouer le gate ; un E2E écarté par la carte d'impact le laisse passer.
+**Prévention** — `scripts/test_ci_gate_check.sh`, joué en CI, couvre un E2E rouge, annulé et écarté. Avant une fusion, `gh pr checks <n>` ne doit toujours montrer aucun contrôle `pending` ni `fail`.
 **Leçon généralisée** — Une dérogation datée doit avoir une action de clôture suivie. Un contrôle agrégé ne garantit que ce dont il dépend vraiment : lire ses `needs` avant de s'y fier.
 
 ### LESSON-2026-089 — Comportement décrit au PO sans lire le code : « Documents en cours » comptait aussi les brouillons
