@@ -1177,7 +1177,7 @@ const DirectoryIngestion: React.FC = () => {
         onConfirm={openDirectoryPicker}
       />
 
-      <div className="rounded-[3rem] border border-slate-200 bg-white shadow-[0_18px_48px_rgba(15,23,42,0.06)] p-8 md:p-10 space-y-8">
+      <div className="rounded-[3rem] border border-slate-200 bg-white shadow-[0_18px_48px_rgba(15,23,42,0.06)] p-4 sm:p-8 md:p-10 space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {WIZARD_STEPS.map((step) => {
             const isCurrent = currentStep === step.id;
@@ -1266,7 +1266,7 @@ const DirectoryIngestion: React.FC = () => {
           </div>
         )}
 
-        <div className="rounded-[2.5rem] border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.05)] p-8 md:p-10 space-y-8">
+        <div className="rounded-[2.5rem] border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.05)] p-4 sm:p-8 md:p-10 space-y-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-lg">
@@ -1849,11 +1849,11 @@ const DirectoryIngestion: React.FC = () => {
                   </p>
                 </div>
               ) : null}
-              <div className="rounded-[2rem] border-2 border-slate-100 bg-white p-5">
+              <div className="rounded-[2rem] border-2 border-slate-100 bg-white p-4 sm:p-5">
                 <div className="mb-3 flex items-start justify-between gap-4">
                   <div>
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Étape 3 · Aperçu</p>
-                    <h3 className="mt-1 text-lg font-black uppercase italic tracking-tight text-slate-900">
+                    <h3 className="mt-1 text-base sm:text-lg font-black uppercase italic tracking-tight text-slate-900 break-words">
                       Arborescence proposée
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
@@ -1963,10 +1963,10 @@ const DirectoryIngestion: React.FC = () => {
                 ) : (
                   <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white max-h-96 overflow-auto custom-scrollbar">
                     {effectiveLocalTree.folders.map((folder) => (
-                      <li key={folder.path} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                        <div className="flex items-center gap-2 min-w-0">
+                      <li key={folder.path} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5">
+                        <div className="flex min-w-[8rem] flex-1 items-center gap-2">
                           <span className="material-symbols-outlined text-slate-400 text-base shrink-0">folder</span>
-                          <span className="text-sm font-bold text-slate-700 truncate">{folder.path || '(racine)'}</span>
+                          <span className="text-sm font-bold text-slate-700 break-all sm:truncate">{folder.path || '(racine)'}</span>
                         </div>
                         <span className="text-xs text-slate-500 whitespace-nowrap">
                           {folder.count} fichier(s) · {formatFileSize(folder.bytes)}
