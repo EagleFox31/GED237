@@ -33,3 +33,30 @@ export const isRestoreReservedToAdmin = (
 ): boolean => !canDelete && Boolean(doc.deleted_by) && doc.deleted_by !== myUserId;
 
 export const RESTORE_RESERVED_HELP = 'Retiré par un administrateur. Demandez-lui de le restaurer.';
+
+/**
+ * Miroir de `OWNER_MUTABLE_STATUSES` (backend documents.py) : le propriétaire ne met son
+ * document à la corbeille que tant qu'il est modifiable, jamais pendant ou après une validation.
+ */
+export const OWNER_TRASHABLE_STATUSES: ReadonlyArray<Document['status']> = ['draft', 'rejected', 'returned'];
+
+export interface TrashRights {
+  delete: boolean;
+  deleteOwn: boolean;
+  trashOwn: boolean;
+}
+
+/**
+ * Bouton « Mettre à la corbeille » de la fiche : même règle que DELETE /documents/{id}
+ * (`_can_trash_via_delete`). `delete` (administrateurs) : tout statut. `delete_own` / `trash_own` :
+ * son propre document, et seulement s'il est modifiable. Lecteur et auditeur : jamais.
+ */
+export const canMoveToTrash = (
+  doc: Pick<Document, 'owner_id' | 'status'>,
+  myUserId: string | undefined,
+  rights: TrashRights,
+): boolean => {
+  if (rights.delete) return true;
+  const isOwner = Boolean(myUserId) && String(doc.owner_id) === myUserId;
+  return isOwner && (rights.deleteOwn || rights.trashOwn) && OWNER_TRASHABLE_STATUSES.includes(doc.status);
+};

@@ -11,6 +11,8 @@ import { RejectReasonDialog } from './workflow/RejectReasonDialog';
 import { downloadName } from '../lib/downloadName';
 import { notifyTasksChanged } from '../lib/taskCount';
 import { useEscapeToClose } from '../hooks/useEscapeToClose';
+import { useCan } from '../hooks/useCan';
+import { canMoveToTrash } from '../lib/trashRules';
 
 // Profils autorisés à archiver (parité avec « documents, archive » de backend/app/core/authz/policy.csv,
 // super_admin via manage). Liste blanche : l'API fait foi, l'écran n'est jamais plus permissif qu'elle.
@@ -34,6 +36,14 @@ const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({ document: ini
   const [archiving, setArchiving] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [trashing, setTrashing] = useState(false);
+  // Même règle que DELETE /documents/{id} (lib/trashRules) : le bouton n'est proposé qu'à qui peut le faire.
+  const userId = useAuthStore((s) => s.userProfile?.userId);
+  const rights = useCan('documents:delete', 'documents:delete_own', 'documents:trash_own');
+  const canTrash = canMoveToTrash(document, userId, {
+    delete: rights['documents:delete'],
+    deleteOwn: rights['documents:delete_own'],
+    trashOwn: rights['documents:trash_own'],
+  });
   const handleTrash = async () => {
     setTrashing(true);
     try {
@@ -463,7 +473,7 @@ const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({ document: ini
 
         {/* Footer actions */}
         <div className="p-6 bg-slate-100/50 border-t border-slate-200/50 flex justify-end gap-3">
-          {onTrashed && (
+          {onTrashed && canTrash && (
             <button
               type="button"
               onClick={() => handleTrash()}
