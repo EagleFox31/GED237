@@ -13,6 +13,7 @@ import { workflowStepStatusLabel } from '../lib/workflowStepStatus';
 import { ConfirmationModal } from './ui/ConfirmationModal';
 import {
   isFinalSignature,
+  workflowActionLabel,
   workflowConfirmLabel,
   workflowConfirmTitle,
   workflowDoneMessage,
@@ -121,7 +122,7 @@ const WorkflowTasks: React.FC = () => {
                 disabled={processingId === task.id}
                 className="px-6 py-3 bg-green-500 hover:bg-green-600 text-white rounded-2xl text-xs font-bold transition-all shadow-lg shadow-green-100 disabled:opacity-50"
               >
-                {isFinalSignature(task.expected_action_type) ? 'Signer' : 'Valider'}
+                {workflowActionLabel(task.expected_action_type)}
               </button>
               <button
                 onClick={() => setRejecting(task)}

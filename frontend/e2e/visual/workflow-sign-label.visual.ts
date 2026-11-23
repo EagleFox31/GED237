@@ -1,6 +1,6 @@
 // Étape de signature finale : « Signer » sur « Tâches & Validations » (/tasks) et dans l'espace manager
 // (accueil du manager), avec une confirmation et un message qui parlent de signature. Les autres étapes
-// gardent leur libellé (« Valider » sur /tasks, « Viser » pour un visa dans l'espace manager). À 390 et 1440 px.
+// gardent leur libellé, le même sur les deux écrans (« Viser » pour un visa). À 390 et 1440 px.
 // Seuls les appels des circuits sont simulés en plus du socle commun.
 // Mode d'emploi : e2e/visual/README.md.
 import { expect, test, type Page } from '@playwright/test';
@@ -57,7 +57,7 @@ const mockTasks = async (page: Page) => {
 };
 
 const SCREENS = [
-  { where: 'Tâches & Validations', profile: tenantAdminProfile, path: 'tasks', otherLabel: 'Valider' },
+  { where: 'Tâches & Validations', profile: tenantAdminProfile, path: 'tasks', otherLabel: 'Viser' },
   { where: 'espace manager', profile: manager, path: 'dashboard', otherLabel: 'Viser' },
 ];
 
