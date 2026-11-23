@@ -88,6 +88,16 @@ Les lots 4 (critères contenu/date) et 5 (surveillance d'un répertoire) n'ont p
 
 Un repli API ne se montre **qu'une fois** par séance : au second incident, captures directement.
 
+### Phrases du présentateur en cas d'incident (ajout du 23/11, accord de O)
+
+Le présentateur dit la phrase, puis fait le geste. La règle de la checklist § C s'applique : un F5 au plus, sinon bascule en moins de 60 s, sinon captures, et jamais de redémarrage.
+
+| Incident | Phrase | Geste |
+|---|---|---|
+| L'aperçu ne s'affiche pas (P8, fiche ouverte par la tuile) | « L'aperçu met du temps à venir, mais le document est bien enregistré. Le chef le vise, et ce visa est inscrit au journal. » | Fermer la fiche par la croix en haut (« Quitter la fiche », `DocumentDetailModal.tsx:238`), puis « Viser ». Le visa ne dépend pas de l'aperçu (§ 1 quater). Chaque visa écrit une ligne au journal (#515). |
+| La cloche ne sonne pas | Par défaut, toujours vraie : « La tâche est arrivée : la voici dans « Tâches & Validations ». » Variante, **seulement si la cloche a été vue pleine à la répétition du 27** : « La cloche se met à jour chaque minute. La tâche, elle, est déjà arrivée : la voici dans « Tâches & Validations ». » | Montrer la tâche et le compteur du menu (#442), puis continuer. Ne pas recharger devant les invités. La variante repose sur le rafraîchissement toutes les 60 s quand l'onglet est affiché (REC-03, #544). La cloche est à vérifier sur la release à la reprise Docker (Q). |
+| Le site répond lentement | Pile locale : « Tout tourne ici, sur cet ordinateur, qui fait à la fois le serveur et le poste. Pendant que la page se charge, je vous explique la suite. » Site public : « Pendant que la page se charge, je vous explique la suite. » | Dire la phrase du prochain écran pendant l'attente. Après 10 s sans réponse : un F5, puis la bascule ou les captures (checklist § C). Aucune des deux phrases ne donne la cause de la lenteur. |
+
 ## 3. Les deux moments où l'on dit volontairement ce qui manque
 
 1. **Fin de P3 (≈ 7:15)**, écran de simulation encore affiché : « La V1 classe sur type, origine, nom et format ; les critères contenu et date, la surveillance continue d'un répertoire et les tags arrivent en V1.1. » (écarts 2, 4, 16 du plan § 3). Dit ici parce que le jury vient de voir une règle : la limite est concrète, pas défensive. **Révision du 10/11** (DEC-002) : critères contenu/date, export/import des règles et surveillance continue sont réouverts, **livrés si fusionnés le 19/11 18:00, sinon V1.1** ; un élément livré se montre dans P3 et sort de la phrase, les autres y restent.
