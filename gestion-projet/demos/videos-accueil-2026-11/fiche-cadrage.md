@@ -131,7 +131,9 @@ Ces décisions remplacent les hypothèses 1, 2 et 5 ci-dessous, et les durées d
 
 4. **Découpage.** Une vidéo par fonctionnalité, et non par profil, est confirmé. Le visiteur de la page est un décideur qui cherche si l'outil règle son problème. Une série de vidéos par profil (agent, chef de service, administrateur) servirait à la formation des utilisateurs. Elle n'est pas prévue dans ce dossier.
 
-Toujours ouvertes : les hypothèses 3, 4 et 6 à 12. La question 8 (version envoyée par messagerie) doit être reposée avec les nouvelles durées : les quatre clips à la suite feraient maintenant environ 2 min 30.
+5. **Version envoyée par messagerie (hypothèse 8).** Les quatre vidéos à la suite, plus la fin, en un seul fichier MP4, soit environ 2 min 30. Au débit retenu (environ 550 kbit/s), le fichier pèse environ 10 Mo au lieu de 6 Mo. Ce poids est à vérifier contre la limite d'envoi de la messagerie choisie, et le débit est à baisser s'il la dépasse.
+
+Toujours ouvertes : les hypothèses 3, 4, 6, 7 et 9 à 12.
 
 ## Hypothèses à confirmer
 
