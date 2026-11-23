@@ -21,7 +21,7 @@ Un seul compte, aucun changement de rôle.
 
 | Étape | État de départ requis | Action à l'écran | Ce que le spectateur doit voir | Intertitre exact | Durée |
 |---|---|---|---|---|---|
-| S1-E1 | Un courrier de démonstration ouvert (prise faite après E5) | Aucune : annonce | Le document ouvert, lisible : son titre et son aperçu [libellé à relever : « Courrier de transmission - rapport d'exécution du budget 2024 », à confirmer] | « Le bon document, retrouvé. » | 3 s |
+| S1-E1 | Un courrier de démonstration ouvert (prise faite après E5) | Aucune : annonce | La fiche plein écran du courrier, onglet « Détails & Aperçu » : son titre et l'aperçu lisible du PDF (#607) [libellé à relever : « Courrier de transmission - rapport d'exécution du budget 2024 », à confirmer] | « Le bon document, retrouvé. » | 3 s |
 | S1-E2 | Écran « Mes Documents », recherche vide | Aucune : la liste complète est affichée | Une longue liste de documents et son nombre total [libellé à relever : compteur de la liste avec ce compte] | « Des centaines de documents. » | 3 s |
 | S1-E3 | Champ de recherche vide | Clic dans le champ de recherche, saisie lente du mot « transmission » | Le mot s'écrit dans le champ [libellé à relever : texte d'invite du champ ; relevé dans le code, non vu à l'écran : « Rechercher par titre, mot-clé ou catégorie… »] | « Tapez un mot. » | 4 s |
 | S1-E4 | Mot saisi | Touche Entrée : la liste ne se filtre qu'après (recette du 22/11) | La liste réduite aux 8 courriers de transmission [à relever : ordre d'affichage] | « Seuls les bons courriers restent. » | 3 s |
@@ -44,7 +44,7 @@ Transition vers la suite : aucune dans le clip. Dans la version messagerie : cou
 - La liste ne se filtre qu'après la touche Entrée (recette du 22/11) : la saisie lente reste, puis Entrée.
 - Temps d'affichage des résultats : plus de deux secondes sans changement se coupe au montage.
 - Titre, date et objet du courrier ouvert en E1 et E5 : ceux de DEMO-COURRIER-01, sans nom de personne.
-- Comment le document s'ouvre (fenêtre d'aperçu, nouvelle page) et le libellé du bouton ou du lien cliqué [libellé à relever].
+- Le document s'ouvre en fiche plein écran avec l'aperçu du fichier (#607, `DocumentDetailModal.tsx`, ouverte depuis « Mes Documents »). À vérifier : le PDF d'une page de `courriers-demo.md` s'affiche bien dans l'aperçu. La fiche n'est sur main qu'après le report du 24.
 - Le texte voisin de la page promet « en deux secondes » : chronométrer de la fin de la saisie à l'ouverture du document. Si c'est plus long, changer le texte de la page (hypothèse 12 de la fiche de cadrage).
 - Les colonnes de la liste ne montrent ni adresse électronique ni nom de famille d'un compte de démonstration ; sinon recadrer.
 

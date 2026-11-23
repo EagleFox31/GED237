@@ -80,7 +80,7 @@ Remettre à zéro entre deux prises des vidéos 1 et 3 : elles modifient l'état
 - Recadrages ou zooms demandés (zoom de 1,5 à 2 fois, tenu deux à trois secondes) :
   - vidéo 1 : la ligne du résultat (E6) ; la liste des dossiers (E1, E7) ;
   - vidéo 2 : le champ de recherche pendant la saisie (E3) ;
-  - vidéo 3 : la tâche et le bouton « Valider » (E2, E3) ; la cloche et la notification (E4, E5) ;
+  - vidéo 3 : la tâche, sa tuile et le bouton « Viser » (E2, E3), puis « Signer » (E5) ; la cloche et la notification (E4, E5) ;
   - vidéo 4 : les chiffres clés (E1).
 - Image d'attente à extraire : la première image de chaque vidéo (étape E1), sans intertitre ou avec l'intertitre de E1, au choix du montage, mais de la même façon pour les quatre.
 - Boucle d'en-tête : extraite de la vidéo 1 (E1, E2, E6, image de E7 tenue), 12 s.

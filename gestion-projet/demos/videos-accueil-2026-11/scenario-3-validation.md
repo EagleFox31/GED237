@@ -6,7 +6,14 @@ Fiche de cadrage : `fiche-cadrage.md` — Durée cible : pas de maximum, règle 
 
 Statut : scénario écrit, non répété, non tourné. **Séquence entière à revérifier avant tournage** : les notifications (la cloche) du valideur et du propriétaire sont en cours de correction. À la recette du 22/11/2026, le circuit lui-même fonctionnait (visa du chef, signature finale, carte « Validé » chez l'agent), mais ni le chef ni l'agent n'étaient prévenus dans la cloche.
 
-Libellés vérifiés à l'écran : « Tâches & Validations », « Valider », « Rejeter », le titre « Bordereau de mandatement - à viser », la carte « Validé » chez l'agent. Libellés relevés dans les données de démonstration, non vus à l'écran pour ce dossier : « Visa du chef de service » (étape 1), « Signature finale » (étape 2).
+Libellés vérifiés à l'écran le 22/11 : « Tâches & Validations », « Valider », « Rejeter », le titre « Bordereau de mandatement - à viser », la carte « Validé » chez l'agent. Libellés relevés dans les données de démonstration, non vus à l'écran pour ce dossier : « Visa du chef de service » (étape 1), « Signature finale » (étape 2).
+
+Révision du 23/11, d'après le code de la release `a4acba95` : le libellé du bouton dépend du type d'étape.
+- Le visa affiche « Viser » (`frontend/lib/workflowAction.ts:12`).
+- La signature finale affiche « Signer », puis une boîte « Signer ce document ? » dont le bouton est « Signer » (`workflowAction.ts:14`, `:22`, `:25`).
+- « Valider » ne s'affiche que pour un type d'étape sans libellé propre (`workflowAction.ts:16`).
+
+Les boutons du tournage sont donc « Viser » et « Signer ». Q a mesuré « Viser » le même jour. Depuis #609, chaque carte montre aussi une tuile de format qui ouvre la fiche plein écran. Ces libellés sont à revoir à l'écran sur main, après le report du 24.
 
 ## Vue d'ensemble
 
@@ -26,10 +33,11 @@ Trois comptes : le message exige de suivre le document d'un bureau à l'autre, d
 | Étape | État de départ requis | Action à l'écran | Ce que le spectateur doit voir | Intertitre exact | Durée |
 |---|---|---|---|---|---|
 | S1-E1 | Circuit terminé pour « Bordereau de mandatement - à viser » (prise faite après E7) | Aucune : annonce | Chez Rosine : la carte du document avec la mention « Validé » | « Votre document est validé. » | 5 s |
-| S1-E2 | Chez Célestin : « Tâches & Validations », la tâche du bordereau en attente | Aucune : changement de rôle annoncé | L'écran « Tâches & Validations », la tâche « Visa du chef de service », la ligne « Document : Bordereau de mandatement - à viser », les boutons « Valider » et « Rejeter ». Recadrer sur cette tâche | « Le chef reçoit le document. » | 5 s |
-| S1-E3 | Tâche affichée | La souris s'arrête sur « Valider », puis clic | La tâche disparaît de la liste [libellé à relever : message de confirmation éventuel] | « Il le vise en un clic. » | 5 s |
+| S1-E2 | Chez Célestin : « Tâches & Validations », la tâche du bordereau en attente | Aucune : changement de rôle annoncé | L'écran « Tâches & Validations », la tâche « Visa du chef de service », la ligne « Document : Bordereau de mandatement - à viser », la tuile « PDF » du document sur la carte, les boutons « Viser » et « Rejeter ». Recadrer sur cette tâche | « Le chef reçoit le document. » | 5 s |
+| S1-E2 bis (facultative, décision du PO à venir) | Tâche affichée | Clic sur la tuile « PDF » de la carte, puis fermeture de la fiche (« Quitter la fiche ») | La fiche plein écran avec l'aperçu du bordereau, puis retour à la carte | (l'intertitre de E2 reste) | 3 s |
+| S1-E3 | Tâche affichée | La souris s'arrête sur « Viser », puis clic | La tâche disparaît de la liste ; message « Document visé : « Bordereau de mandatement - à viser » » (`workflowAction.ts:30`) | « Il le vise en un clic. » | 5 s |
 | S1-E4 | Chez Marie (MINFI001) : « Tâches & Validations », la tâche de signature du bordereau. Elle n'apparaît qu'après le visa de E3 | Aucune : changement de rôle annoncé | L'écran « Tâches & Validations » de Marie, la tâche [libellé à relever : nom de l'étape de signature dans le jeu de démonstration] pour « Bordereau de mandatement - à viser ». Menu latéral hors champ | « La responsable signe à son tour. » | 5 s |
-| S1-E5 | Tâche de signature affichée | La souris s'arrête sur « Valider », puis clic. Sur cet écran, le bouton s'appelle « Valider », pas « Signer » | La tâche disparaît de la liste | (l'intertitre de E4 reste) | 5 s |
+| S1-E5 | Tâche de signature affichée | La souris s'arrête sur « Signer », puis clic ; dans la boîte « Signer ce document ? », clic sur « Signer » | La tâche disparaît de la liste | (l'intertitre de E4 reste) | 5 s |
 | S1-E6 | Chez Rosine : signature faite, cloche avec une notification non lue | Aucune : changement de rôle annoncé | L'écran de Rosine, la cloche qui porte un signe de nouveauté [libellé à relever : pastille ou compteur]. **À revérifier avant tournage** : la cloche de l'agent restait vide à la recette | « L'agent est prévenu. » | 5 s |
 | S1-E7 | Notification non lue | Clic sur la cloche | La notification qui annonce la validation [libellé à relever : texte exact de la notification], puis la carte « Validé ». **À revérifier avant tournage** | (l'intertitre de E6 reste) | 6 s |
 | S1-E8 | Carte « Validé » affichée | Aucune : image tenue | La même image que E1, immobile. Elle enchaîne sans à-coup sur E1 pour la boucle | (aucun nouveau texte) | 3 s |
@@ -58,7 +66,7 @@ Repli écrit, à n'utiliser que sur décision du propriétaire du produit : reti
 - Le correctif des notifications est en ligne : la cloche de Célestin annonce la tâche, la cloche de Rosine annonce la validation.
 - Nombre exact de tâches en attente chez Célestin. Le jeu de démonstration en prévoit deux ; la recette du 22/11/2026 en a relevé trois sur l'environnement en ligne. Remettre à zéro avant la prise.
 - Ce que Rosine voit entre le visa et la signature finale [libellé à relever : état intermédiaire de la carte]. Il ne doit pas apparaître dans le clip.
-- Le geste de signature est filmé (E4, E5). Lu dans le code le 23/11, pas encore vu à l'écran : la tâche apparaît dans « Tâches & Validations » de Marie après le visa, avec les boutons « Valider » et « Rejeter ». Nom exact de l'étape à relever.
+- Le geste de signature est filmé (E4, E5). Lu dans le code le 23/11, pas encore vu à l'écran : la tâche apparaît dans « Tâches & Validations » de Marie après le visa, avec les boutons « Signer » et « Rejeter » sur la release `a4acba95` (« Valider » sur main avant le report du 24). L'étape s'appelle « Signature finale » dans les données de démonstration.
 - Texte exact, date et heure de la notification de Rosine : pas de mot technique, pas de nom de famille.
 - La cloche de Rosine ne contient aucune notification d'une prise précédente.
 - Délai entre la signature finale et l'arrivée de la notification : s'il faut recharger la page, le faire hors caméra.
