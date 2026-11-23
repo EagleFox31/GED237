@@ -1,1 +1,0 @@
-Ceci est un document de test pour les E2E Playwright.
