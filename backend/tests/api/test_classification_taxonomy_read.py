@@ -145,3 +145,68 @@ async def test_tenant_admin_still_writes_the_taxonomy(client_as, db_seed):
             f"{BASE}/domains", json={"code": "rec05", "name": "REC-05"}
         )
         assert created.status_code == 201, created.text
+
+
+async def _seed_active_activity_under_inactive_domain(
+    db_session: AsyncSession, tenant_id
+) -> ClassificationDomain:
+    """REC-05 (recette Q): deactivating a domain leaves its activities active."""
+    closed = ClassificationDomain(
+        tenant_id=tenant_id, code="ferme", name="ferme", is_active=False
+    )
+    db_session.add(closed)
+    await db_session.flush()
+    db_session.add(
+        ClassificationActivity(
+            tenant_id=tenant_id,
+            domain_id=closed.id,
+            code="orpheline",
+            name="orpheline",
+            is_active=True,
+        )
+    )
+    await db_session.commit()
+    return closed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", SPACE_READERS + RULE_ADMINS)
+async def test_active_activity_of_an_inactive_domain_is_not_listed(
+    role, client_as, db_seed, db_session: AsyncSession
+):
+    await _seed_taxonomy(db_session, db_seed["tenant_id"])
+    closed = await _seed_active_activity_under_inactive_domain(
+        db_session, db_seed["tenant_id"]
+    )
+    async with client_as(
+        role, tenant_id=db_seed["tenant_id"], org_unit_id=db_seed["org_unit_id"]
+    ) as client:
+        assert _codes(await client.get(f"{BASE}/activities")) == {"paie"}
+        assert (
+            _codes(await client.get(f"{BASE}/activities?domain_id={closed.id}"))
+            == set()
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", RULE_ADMINS)
+async def test_rule_admins_still_see_activities_of_inactive_domains(
+    role, client_as, db_seed, db_session: AsyncSession
+):
+    await _seed_taxonomy(db_session, db_seed["tenant_id"])
+    closed = await _seed_active_activity_under_inactive_domain(
+        db_session, db_seed["tenant_id"]
+    )
+    async with client_as(
+        role, tenant_id=db_seed["tenant_id"], org_unit_id=db_seed["org_unit_id"]
+    ) as client:
+        assert _codes(await client.get(f"{BASE}/activities?include_inactive=true")) == {
+            "paie",
+            "archive",
+            "orpheline",
+        }
+        assert _codes(
+            await client.get(
+                f"{BASE}/activities?domain_id={closed.id}&include_inactive=true"
+            )
+        ) == {"orpheline"}
