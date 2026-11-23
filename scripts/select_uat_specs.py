@@ -78,22 +78,32 @@ def select(changed: list[str], cfg: dict, ignore: list[str], exists=lambda p: Pa
 
 
 def check(cfg: dict, tracked: list[str]) -> list[str]:
-    """Map errors: a spec no rule reaches, a rule naming a missing spec, a glob matching no tracked file."""
+    """Map errors: a spec no rule reaches, a missing spec, a glob matching no tracked file, a dead rule glob.
+
+    sharedOnly lists the specs whose screens are all shared code (in `all`): only `all` runs them.
+    """
     errors = []
     spec_re = glob_to_regex(f"{cfg['specDir']}/*.spec.ts")
     on_disk = {p for p in tracked if spec_re.match(p)}
     nightly = set(cfg.get("nightlyOnly", []))
+    shared = set(cfg.get("sharedOnly", []))
     named = {spec_path(cfg, name) for rule in cfg["rules"] for name in rule["specs"]}
-    for spec in sorted(on_disk - nightly - named):
+    for spec in sorted(on_disk - nightly - shared - named):
         errors.append(f"{spec}: no uatSpecs rule lists it, so no page change would run it in a pull request")
     for spec in sorted(named - on_disk):
         errors.append(f"uatSpecs names {spec}, which does not exist: rename or drop it")
-    for spec in sorted(nightly - on_disk):
-        errors.append(f"uatSpecs.nightlyOnly names {spec}, which does not exist")
-    globs = list(cfg["all"]) + [p for rule in cfg["rules"] for p in rule["paths"]]
-    for pattern in globs:
+    for key, listed in (("nightlyOnly", nightly), ("sharedOnly", shared)):
+        for spec in sorted(listed - on_disk):
+            errors.append(f"uatSpecs.{key} names {spec}, which does not exist")
+    for pattern in cfg["all"]:
         if not any(glob_to_regex(pattern).match(p) for p in tracked):
             errors.append(f"uatSpecs path '{pattern}' matches no tracked file: the page moved, update the map")
+    for pattern in (p for rule in cfg["rules"] for p in rule["paths"]):
+        hits = [p for p in tracked if glob_to_regex(pattern).match(p)]
+        if not hits:
+            errors.append(f"uatSpecs path '{pattern}' matches no tracked file: the page moved, update the map")
+        elif all(matches(p, cfg["all"]) for p in hits):
+            errors.append(f"uatSpecs rule path '{pattern}' only matches files of uatSpecs.all: the rule never applies, drop it")
     return errors
 
 

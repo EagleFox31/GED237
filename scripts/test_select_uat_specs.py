@@ -22,7 +22,7 @@ def pick(*paths: str) -> str:
 class Selection(unittest.TestCase):
     def test_reports_page_runs_manager_reports(self):
         # LESSON-2026-091: #580 changed this page and broke manager-reports, seen only at night.
-        self.assertEqual(pick("frontend/profiles/tenant-admin/pages/ReportsPage.tsx"), "e2e/specs/uat/manager-reports.spec.ts")
+        self.assertEqual(pick("frontend/profiles/tenant-admin/pages/ReportsPage.tsx"), "e2e/specs/uat/demo-scenario-30-11.spec.ts e2e/specs/uat/manager-reports.spec.ts")
 
     def test_unmapped_frontend_path_runs_everything(self):
         self.assertEqual(pick("frontend/profiles/tenant-admin/pages/NotInTheMap.tsx"), "all")
@@ -48,8 +48,20 @@ class Selection(unittest.TestCase):
         self.assertEqual(pick("frontend/e2e/specs/auth.spec.ts", "frontend/e2e/unit/x.spec.ts"), "none")
 
     def test_union_is_sorted_and_deduplicated(self):
-        got = pick("frontend/components/WorkflowTasks.tsx", "frontend/profiles/collaborator/pages/DraftWorkspace.tsx")
-        self.assertEqual(got, "e2e/specs/uat/atelier-resubmit.spec.ts e2e/specs/uat/task-badge.spec.ts e2e/specs/uat/validation-cycle.spec.ts")
+        got = pick("frontend/components/WorkflowTasks.tsx", "frontend/components/TrashPage.tsx")
+        want = ["atelier-resubmit", "duplicates", "task-badge", "trash", "validation-cycle"]
+        self.assertEqual(got, " ".join(f"e2e/specs/uat/{n}.spec.ts" for n in want))
+
+    def test_shell_and_landing_screens_run_everything(self):
+        # loginAs lands on /dashboard: the shell and each role's landing screen are in every signed-in spec.
+        for path in (
+            "frontend/components/Header.tsx",
+            "frontend/profiles/tenant-admin/menuConfig.ts",
+            "frontend/profiles/collaborator/pages/DraftWorkspace.tsx",
+            "frontend/profiles/auditor/pages/AuditLogs.tsx",
+            "frontend/components/workflow/ViewDocumentButton.tsx",
+        ):
+            self.assertEqual(pick(path), "all", path)
 
     def test_glob_rules(self):
         self.assertTrue(s.glob_to_regex("frontend/**").match("frontend/a/b.ts"))
@@ -76,6 +88,22 @@ class MapGuard(unittest.TestCase):
         cfg = copy.deepcopy(CFG)
         cfg["rules"][0]["specs"].append("no-such-journey")
         self.assertIn("no-such-journey.spec.ts, which does not exist", "\n".join(s.check(cfg, TRACKED)))
+
+    def test_mutation_spec_dropped_from_shared_only_is_reported(self):
+        cfg = copy.deepcopy(CFG)
+        cfg["sharedOnly"] = [p for p in cfg["sharedOnly"] if "notification-bell" not in p]
+        self.assertIn("notification-bell.spec.ts: no uatSpecs rule lists it", "\n".join(s.check(cfg, TRACKED)))
+
+    def test_mutation_unknown_shared_only_spec_is_reported(self):
+        cfg = copy.deepcopy(CFG)
+        cfg["sharedOnly"].append("frontend/e2e/specs/uat/no-such-journey.spec.ts")
+        self.assertIn("uatSpecs.sharedOnly names frontend/e2e/specs/uat/no-such-journey.spec.ts", "\n".join(s.check(cfg, TRACKED)))
+
+    def test_mutation_rule_shadowed_by_all_is_reported(self):
+        # A rule whose files are all in `all` never applies: the selection returns all first.
+        cfg = copy.deepcopy(CFG)
+        cfg["rules"].append({"paths": ["frontend/components/Header*"], "specs": ["header-help-escape"]})
+        self.assertIn("'frontend/components/Header*' only matches files of uatSpecs.all", "\n".join(s.check(cfg, TRACKED)))
 
 
 if __name__ == "__main__":
