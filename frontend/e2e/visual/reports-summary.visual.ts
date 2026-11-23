@@ -8,7 +8,7 @@ import type {
   ReportsServiceActivityResponse,
   ReportsWorkflowActivityResponse,
 } from '../../services/resources/reports.api';
-import { mockApi, signInAsTenantAdmin } from './api-mock';
+import { mockApi, signInAs, signInAsTenantAdmin, tenantAdminProfile } from './api-mock';
 import { expectAllMocked } from './screen-guard';
 
 const KPI_LABELS = [
@@ -112,8 +112,8 @@ const mockReports = async (page: Page) => {
 
 const kpiCards = (page: Page) => page.getByRole('region', { name: 'Indicateurs principaux' }).locator('article');
 
-const openSummary = async (page: Page) => {
-  await signInAsTenantAdmin(page);
+const openSummary = async (page: Page, signIn: (page: Page) => Promise<void> = signInAsTenantAdmin) => {
+  await signIn(page);
   await page.goto('reports');
   const cards = kpiCards(page);
   await expect(cards).toHaveCount(KPI_LABELS.length);
@@ -172,5 +172,21 @@ test('grand écran 1440×900 : quatre cartes puis quatre, sans débordement', as
   await expectCardsFit(page);
   expect.soft(await cardsPerRow(page)).toEqual([4, 4]);
   await attachShot(page, testInfo, 'synthese-1440.png');
+  expectAllMocked(unmocked);
+});
+
+// L'auditeur n'a pas accès aux reprises de classement (403) : la page s'affiche quand même,
+// avec les compteurs auxquels il a droit, au lieu de « Impossible de charger les rapports ».
+test('auditeur : un compteur refusé (403) ne fait pas tomber la page', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const unmocked = await mockReports(page);
+  await page.route(/\/api\/v1\/classification-reviews(\?|$)/, (route) =>
+    route.fulfill({ status: 403, json: { detail: 'Privileges insuffisants' } }));
+  const auditor = { ...tenantAdminProfile, id: 'audit', label: 'Auditeur', backendRole: 'auditor', backendRoleLabel: 'Auditeur' };
+  await openSummary(page, (p) => signInAs(p, auditor));
+  await expect(page.getByText('Impossible de charger les rapports pour le moment.')).toHaveCount(0);
+  // Refus attendu pour ce rôle : aucune alerte « Privileges insuffisants ».
+  await expect(page.getByText('Privileges insuffisants')).toHaveCount(0);
+  await attachShot(page, testInfo, 'synthese-auditeur-1440.png');
   expectAllMocked(unmocked);
 });
