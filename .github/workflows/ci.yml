@@ -132,6 +132,9 @@ jobs:
       # Fake docker, no daemon: offline image import on containerd and overlay2 stores.
       - name: Offline images import (both image stores)
         run: bash scripts/test_images_import.sh
+      # Fake docker, ssh and scp, no network: resumable image push, no-op rerun, old image removed by id.
+      - name: Image push over ssh
+        run: bash scripts/test_push_image.sh
       # Fake gh and a throwaway repo, no network: the push-to-main reuse decision (one skip case, every doubt runs all).
       - name: CI reuse decision
         run: bash scripts/test_ci_reuse_validated_tree.sh
