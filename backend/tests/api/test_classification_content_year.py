@@ -255,7 +255,7 @@ async def test_ocr_of_a_document_never_classified_changes_nothing(
 
 
 @pytest.mark.asyncio
-async def test_simulator_shows_seven_checks_and_reads_the_content_sample(
+async def test_simulator_shows_eight_checks_and_reads_the_content_sample(
     admin_client: AsyncClient, test_engine, db_seed
 ):
     await _add_rule(
@@ -277,7 +277,9 @@ async def test_simulator_shows_seven_checks_and_reads_the_content_sample(
     ).json()
 
     checks = without["diagnostics"][0]["checks"]
-    assert len(checks) == 7
+    # REC-05: the eighth check skips a rule whose domain or activity is deactivated.
+    assert len(checks) == 8
+    assert checks[-1]["key"] == "target_taxonomy"
     content = next(c for c in checks if c["key"] == "content_pattern")
     assert (content["passed"], content["detail"]) == (
         False,
