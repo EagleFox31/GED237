@@ -32,6 +32,7 @@ import {
   LocalWriteResult,
   pickLocalDirectory,
   prepareBusinessRulesForLocalMatching,
+  probableCopiesNotice,
   supportsFileSystemAccess,
   writeArrangedToDirectory,
 } from '../../../services/localOrganizer';
@@ -789,6 +790,11 @@ const DirectoryIngestion: React.FC = () => {
   const effectiveLocalTree = useMemo(
     () => (localTree ? applyLocalFolderPathOverrides(localTree, localPathOverrides) : null),
     [localTree, localPathOverrides],
+  );
+
+  const localCopiesNotice = useMemo(
+    () => (effectiveLocalTree ? probableCopiesNotice(effectiveLocalTree.files) : null),
+    [effectiveLocalTree],
   );
 
   const localAmbiguousFiles = useMemo(() => {
@@ -1853,6 +1859,30 @@ const DirectoryIngestion: React.FC = () => {
                     <p className="mt-1 text-xs text-slate-500">
                       {effectiveLocalTree.total} fichier(s) · {formatFileSize(effectiveLocalTree.totalBytes)} · {effectiveLocalTree.folders.length} dossier(s) à créer
                     </p>
+                    {localCopiesNotice ? (
+                      <Tooltip
+                        side="bottom"
+                        align="left"
+                        className="mt-1.5"
+                        content={
+                          <span>
+                            <span className="block font-bold text-slate-700">Copies probables :</span>
+                            {localCopiesNotice.names.map((name, index) => (
+                              <span key={`${name}-${index}`} className="block truncate" title={name}>{name}</span>
+                            ))}
+                          </span>
+                        }
+                      >
+                        <button
+                          type="button"
+                          data-testid="local-probable-copies"
+                          className="inline-flex items-start gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-left text-[11px] font-semibold text-amber-900 hover:border-amber-300"
+                        >
+                          <span className="material-symbols-outlined text-[14px] leading-4" aria-hidden>content_copy</span>
+                          <span>{localCopiesNotice.message}</span>
+                        </button>
+                      </Tooltip>
+                    ) : null}
                   </div>
                   <span className="material-symbols-outlined text-3xl text-slate-300">account_tree</span>
                 </div>
