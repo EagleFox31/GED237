@@ -71,8 +71,13 @@
 ### Décision du PO (23/11)
 
 - **Option C retenue** : « En cours » = documents en attente de visa ou revenus pour correction (`in_review` + `returned`), avec un chiffre séparé « À ranger ».
-- La répartition des travaux et la date restent à fixer par O : B pour la constante et les tests, F pour la tuile et les infobulles, Q pour le rejeu de la recette des rapports.
-- Le point lié, le « Taux de traitement », n'a pas été tranché.
+- **Répartition (O, 23/11)** : B et F y travaillent depuis 05:00 ; Q rejouera la recette des rapports à la livraison.
+- **Taux de traitement** (décision du PO du 23/11 au matin, transmise par O) :
+  - tout document rangé compte comme traité, qu'il ait été validé ou non ;
+  - calcul : documents classés / documents actifs, côté interface seulement (B a vérifié que le backend ne calcule aucun taux) ;
+  - valeur attendue sur le jeu de démo : MINFI001, 349 / 351.
+- **Menu « Rapports »** (décision du PO du 23/11, transmise par O) : l'entrée est ajoutée au menu de l'administrateur de service et de l'auditeur, en V1.0.
+- **Vue de l'administrateur de service** (décision du PO du 23/11, transmise par O) : il passe en vue « service », comme le manager.
 
 ## 7. Non vérifié
 
