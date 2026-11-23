@@ -179,6 +179,9 @@ class ReportsService:
         reviewed_documents = await self._count_documents(
             [*common_filters, Document.classification_status == "needs_review"]
         )
+        classified_documents = await self._count_documents(
+            [*common_filters, Document.classification_status == "classified"]
+        )
 
         by_status = await self._group_documents_by_status(common_filters)
         by_file_type = await self._group_documents_by_file_type(common_filters)
@@ -225,6 +228,7 @@ class ReportsService:
             validated_documents=validated_documents,
             archived_documents=archived_documents,
             reviewed_documents=reviewed_documents,
+            classified_documents=classified_documents,
             by_status=by_status,
             by_file_type=by_file_type,
             by_org_unit=by_org_unit,
@@ -278,6 +282,9 @@ class ReportsService:
         blocked_workflows_estimated = await self._count_distinct_workflow_documents(
             [*workflow_filters, *self._delayed_step_filters()]
         )
+        validation_documents = await self._count_distinct_workflow_documents(
+            workflow_filters
+        )
 
         return ReportsWorkflowActivityResponse(
             active_steps=active_steps,
@@ -286,6 +293,7 @@ class ReportsService:
             open_workflows=open_workflows,
             completed_workflows=completed_workflows,
             blocked_workflows_estimated=blocked_workflows_estimated,
+            validation_documents=validation_documents,
             by_step=await self._group_workflow_steps_by_label(workflow_filters),
             pending_actions=await self._group_pending_actions(workflow_filters),
             slowest_steps=await self._group_workflow_delays_by_step(workflow_filters),
