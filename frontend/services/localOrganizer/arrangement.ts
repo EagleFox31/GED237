@@ -26,7 +26,7 @@ import {
   type LocalClassificationLexicon,
   type TaxonomyCandidatePath,
 } from './taxonomy';
-import { normalize } from './text';
+import { normalize, stripCopyMarkers } from './text';
 
 /**
  * Un fichier est considéré « à arbitrer » uniquement si le PREMIER segment de
@@ -145,7 +145,8 @@ export const extractStatusTags = (filename: string): string[] => {
 
 const probableDuplicateKey = (file: File): string => {
   const ext = getExt(file.name);
-  const stem = normalize(stripExtension(file.name)).replace(/\s+/g, '_').slice(0, 96);
+  // Même nom aux marqueurs de copie près (« (1) », « Copie de »), même extension, même taille : doublon probable.
+  const stem = stripCopyMarkers(normalize(stripExtension(file.name))).replace(/\s+/g, '_').slice(0, 96);
   return `${ext}|${file.size}|${stem}`;
 };
 

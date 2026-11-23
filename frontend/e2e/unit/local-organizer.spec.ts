@@ -19,6 +19,8 @@ test.describe("Rangement local : l'année écrite dans le nom prime", () => {
     ['contrat_maintenance_2025.docx', '2025'],
     ['rapport-2023-final.pdf', '2023'],
     ['facture ENEO mai 2024.pdf', '2024'],
+    ['IMG_20250312_101523.jpg', '2025'],
+    ['scan20231105.pdf', '2023'],
   ] as const) {
     test(`${name} → ${year}`, () => {
       expect(yearInfoForFile(fileNamed(name))).toEqual({ year, source: 'filename' });
@@ -27,6 +29,10 @@ test.describe("Rangement local : l'année écrite dans le nom prime", () => {
 
   test("un nombre plus long n'est pas une année", () => {
     expect(yearInfoForFile(fileNamed('ref_120245_scan.pdf')).source).toBe('metadata');
+  });
+
+  test('8 chiffres sans mois ni jour valides ne sont pas une date', () => {
+    expect(yearInfoForFile(fileNamed('dossier_20251399.pdf')).source).toBe('metadata');
   });
 });
 
