@@ -93,6 +93,9 @@ Si le problème n'est pas résolu le 24 à 18:00, garder la release en brouillon
 - #580 ne touche que `frontend/`, #586 que `backend/` (classement) et #588 que `.github/workflows/ci.yml` (une ligne). Main n'a changé aucun de ces fichiers depuis la coupure.
 - #589 ne touche que `deroule-demo.md`, déjà en conflit et traité ci-dessous.
 - #587 ne modifie que le texte de LESSON-2026-088, sans créer de numéro. Ce texte est dans le bloc de la release de `lessons-learned.md`, que la résolution garde en entier.
+- #607 et #609 : frontend seul, contrôle du 23/11 12:30 sur `a4acba95` = 10 fichiers.
+
+**Risque #603.** #603 est l'original de #607 pour main. Si #603 entre dans main avant le report, refaire le merge-tree ci-dessous juste avant le report : la liste des conflits peut alors changer dans `frontend/`.
 
 Avec la release figée (`cae4834f`), et aussi avec la tête de #596 (CHANGELOG, notes et LESSON-2026-091), le contrôle donne toujours les mêmes 10 fichiers. La commande suivante simule la fusion sans rien écrire et liste les fichiers en conflit. Elle doit afficher exactement les 10 fichiers de la table 6.1 :
 
@@ -154,3 +157,17 @@ Lancée dans Docker, avec Postgres 16 en `fsync=off`, ce qui ne change que la vi
 - Le report n'ajoute aucun fichier serveur : `backend/` de l'arbre fusionné est identique à celui de la release, et la suite est la même.
 
 Le 24, on relance la même suite sur le commit de report avant de pousser. Le nombre attendu est 711, plus les tests ajoutés à la release après `cae4834f` (aucun si #596 est la seule fusion qui reste avant #121).
+
+## 7. Après le report : tournage des vidéos 2 et 3
+
+Les vidéos 2 (recherche) et 3 (validation) se tournent sur main, après ce report. Avant lui, main n'a ni la tuile de format sur /tasks (#609), ni la fiche plein écran avec l'aperçu (#607), ni les boutons « Viser » et « Signer » (`frontend/lib/workflowAction.ts`), et le lot « vidéos » de #566 n'existe que sur la release. Les vidéos 1 (rangement) et 4 (rapports) ne dépendent pas du report.
+
+Ordre :
+
+1. Le report est fusionné dans main (§ 6).
+2. La PR de B « 8 courriers de démonstration » vise main, en brouillon. Elle ajoute les 8 courriers au lot « vidéos » (`courriers-demo.md`, #577) et ses tests du lot passent : « transmission » renvoie 8 documents pour MGR001 et 0 pour DSI, et les compteurs demo restent à 408 / 357 / 51.
+3. La pile de tournage est construite depuis main, puis chargée par `e2e_reset.sh videos`. Jamais sur la pile edossier de la démo, jamais avant le 30/11 sur le poste de démo.
+4. Relevés à l'écran avant de tourner :
+   - vidéo 2 : la liste des 8 courriers, puis le PDF affiché dans l'aperçu de la fiche ;
+   - vidéo 3 : la tuile « PDF » sur la carte du bordereau, « Viser » chez MGR001, « Signer » et sa confirmation chez MINFI001, et la cloche de l'agent.
+5. L'étape E2 bis de la vidéo 3 (clic sur la tuile) n'est tournée que si le PO l'accepte.
