@@ -27,6 +27,7 @@ test.describe('Rapports — profil Manager', () => {
     await page.getByRole('button', { name: 'Rapports' }).click();
     await expect(page).toHaveURL(/\/reports/);
     const [documentActivity] = await Promise.all(reports);
+    const loadedAt = Date.now();
     const { total_active_documents: serviceTotal } = (await documentActivity!.json()) as DocumentActivity;
 
     await expect(page.getByRole('tablist')).toBeVisible();
@@ -61,6 +62,9 @@ test.describe('Rapports — profil Manager', () => {
     await page.getByRole('tabpanel').getByRole('button', { name: 'Semaines', exact: true }).click();
     await weekly;
 
+    // Prouver une absence demande un temps d'observation : au moins 4 s après le chargement des données
+    // et 1 s après le dernier clic, pour relever aussi un appel différé (minuterie, effet tardif).
+    await page.waitForTimeout(Math.max(4_000 - (Date.now() - loadedAt), 1_000));
     expect(tenantWideCalls).toEqual([]);
   });
 
