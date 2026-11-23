@@ -306,6 +306,8 @@ export interface WorkflowDocumentSummary {
   id: string;
   title: string;
   status: string;
+  /** Format court normalisé ("pdf", "docx"…), null si inconnu. */
+  file_type?: string | null;
   owner_name?: string | null;
   /** Version à citer dans document_version_id lors d'une décision ; null si le document n'a aucune version. */
   current_version_id: string | null;
