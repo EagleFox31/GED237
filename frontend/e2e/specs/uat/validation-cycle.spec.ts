@@ -64,8 +64,8 @@ test.describe.serial('Feature: Cycle de validation (SC-VAL-01..04)', () => {
     }
   });
 
-  test('SC-VAL-02 - Given une tâche, When Valider, Then elle quitte la pile sans erreur', async ({ page }) => {
-    await card(page, TO_APPROVE).getByRole('button', { name: 'Valider' }).click();
+  test('SC-VAL-02 - Given une tâche de visa, When Viser, Then elle quitte la pile sans erreur', async ({ page }) => {
+    await card(page, TO_APPROVE).getByRole('button', { name: 'Viser' }).click();
     await expect(card(page, TO_APPROVE)).toHaveCount(0);
   });
 

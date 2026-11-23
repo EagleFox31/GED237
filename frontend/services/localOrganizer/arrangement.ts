@@ -19,13 +19,14 @@ import {
 import { getExt, sanitizeFolderPath, sanitizeFolderSegment, sanitizeName, stripExtension } from './paths';
 import { yearInfoForFile, type YearSource } from './filenameYear';
 import { folderPathFor, type LocalArrangementStrategy } from './strategies';
+import { isSystemFile } from './systemFiles';
 import {
   MAX_TAXONOMY_CANDIDATES_SHOWN,
   TAXONOMY_AMBIGUITY_SCORE_MARGIN,
   type LocalClassificationLexicon,
   type TaxonomyCandidatePath,
 } from './taxonomy';
-import { normalize } from './text';
+import { normalize, stripCopyMarkers } from './text';
 
 /**
  * Un fichier est considéré « à arbitrer » uniquement si le PREMIER segment de
@@ -144,7 +145,8 @@ export const extractStatusTags = (filename: string): string[] => {
 
 const probableDuplicateKey = (file: File): string => {
   const ext = getExt(file.name);
-  const stem = normalize(stripExtension(file.name)).replace(/\s+/g, '_').slice(0, 96);
+  // Même nom aux marqueurs de copie près (« (1) », « Copie de »), même extension, même taille : doublon probable.
+  const stem = stripCopyMarkers(normalize(stripExtension(file.name))).replace(/\s+/g, '_').slice(0, 96);
   return `${ext}|${file.size}|${stem}`;
 };
 
@@ -462,6 +464,7 @@ export const arrangeFiles = (
   const arranged: ArrangedFile[] = [];
 
   for (const file of files) {
+    if (isSystemFile(file.name)) continue;
     if (strategy === 'by_business_rules') {
       const r = classifyByBusinessRulesFlow(file, rules, classificationLexicon);
       arranged.push({

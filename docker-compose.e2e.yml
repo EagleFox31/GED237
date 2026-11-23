@@ -57,9 +57,11 @@ services:
     # (frontend/e2e/data/seed-manifest.json: categories, classification plan, E2E-WF-VALID circuit,
     # documents in known states). Same path as the demo database; the migrations are also replayed
     # by the backend gate (`upgrade head` + `check`).
+    # exec: uvicorn replaces sh as PID 1 and receives SIGTERM, so the stack stops at once after the
+    # suite instead of waiting 10 s for SIGKILL (exit code 137).
     command: >-
       sh -c "sh scripts/e2e_reset.sh e2e
-      && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+      && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
     volumes:
       - ./frontend/e2e/data:/e2e-data:ro
       # Server-side folder for POST /documents/ingest-directory (SC-ADM-08). Same container path as
