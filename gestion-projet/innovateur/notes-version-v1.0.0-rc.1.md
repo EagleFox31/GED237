@@ -173,7 +173,7 @@ Gel des dépendances jusqu'à la démonstration du 30/11 : les mises à jour pro
 3. Restaurer les données **de la sauvegarde d'avant la mise à jour** : `docker compose up -d postgres redis`, puis `bash ops/restore.sh backups/ged237-<horodatage> --wipe`, puis `docker compose up -d --build`.
 4. Contrôler : `curl -s http://localhost:8080/health` (version attendue = tag précédent) et `docker compose exec api alembic current`.
 
-On ne « descend » pas les migrations à la main : deux migrations de réparation (`a7d9e2f4c6b8`, `b8e1f3a5c7d9`) sont volontairement à sens unique (`downgrade` vide), la restauration de la sauvegarde est le seul retour arrière garanti. Cette procédure découle de `DOCS/exploitation/sauvegarde-restauration.md` et de `installation.md` § 6 ; elle n'a pas été rejouée de bout en bout (rejeu prévu au plan de recette du 20/11).
+On ne « descend » pas les migrations à la main : deux migrations de réparation (`a7d9e2f4c6b8`, `b8e1f3a5c7d9`) sont volontairement à sens unique (`downgrade` vide), la restauration de la sauvegarde est le seul retour arrière garanti. Cette procédure découle de `DOCS/exploitation/sauvegarde-restauration.md` et de `installation.md` § 6 ; la sauvegarde et la restauration (étapes 1 et 3) ont été rejouées le 23/11 sur la release d12c4c02 : comptages et fichiers identiques, restauration en 8 s ; l'enchaînement complet avec retour au tag précédent (étapes 2 et 4) n'a pas été rejoué.
 
 ---
 
