@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.document import Document
 from app.models.document_version import DocumentVersion
+from app.services import document_thumbnail
 from app.services.audit_trail import audit_entry
 
 logger = logging.getLogger(__name__)
@@ -161,21 +162,28 @@ async def purge_many(
 ) -> int:
     """Purge the given trashed documents in one transaction. Returns the count."""
     paths: list[str] = []
+    # A thumbnail is a reduced copy of the content: it goes with the files.
+    thumbnails: list[str] = []
     for document in documents:
-        paths.extend(
-            await stage_purge(
-                db,
-                document,
-                actor_id=actor_id,
-                reason=reason,
-                details=details,
-                request=request,
-            )
+        tenant_id, document_id = document.tenant_id, document.id
+        document_paths = await stage_purge(
+            db,
+            document,
+            actor_id=actor_id,
+            reason=reason,
+            details=details,
+            request=request,
+        )
+        paths.extend(document_paths)
+        thumbnails.extend(
+            document_thumbnail.key_for(tenant_id, document_id, path)
+            for path in document_paths
         )
     if not documents:
         return 0
     await db.commit()
     remove_files(storage, paths)
+    document_thumbnail.remove_stored(storage, thumbnails)
     return len(documents)
 
 

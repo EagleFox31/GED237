@@ -1410,29 +1410,33 @@ async def get_document_thumbnail(
     if not await _can_read_document(current_user, document, db):
         raise HTTPException(status_code=404, detail="Document not found")
 
-    thumbnail = await run_in_threadpool(
-        document_thumbnail.get_or_create, storage_service, document
+    unavailable = HTTPException(
+        status_code=404,
+        detail={
+            "error": "THUMBNAIL_UNAVAILABLE",
+            "message": "This document has no thumbnail.",
+        },
     )
-    if thumbnail is None:
-        raise HTTPException(
-            status_code=404,
-            detail={
-                "error": "THUMBNAIL_UNAVAILABLE",
-                "message": "This document has no thumbnail.",
-            },
-        )
-
-    etag = f'"{thumbnail.etag}"'
+    etag = document_thumbnail.etag(document)
+    if etag is None:
+        raise unavailable
     headers = {
-        "ETag": etag,
+        "ETag": f'"{etag}"',
         # Private: one tenant's image never sits in a shared cache.
         "Cache-Control": "private, max-age=86400",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",
         "Referrer-Policy": "no-referrer",
     }
-    if etag in request.headers.get("if-none-match", ""):
+    # Revalidation by a card already on screen: answered before any storage I/O.
+    if document_thumbnail.matches(request.headers.get("if-none-match"), etag):
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+
+    thumbnail = await run_in_threadpool(
+        document_thumbnail.get_or_create, storage_service, document
+    )
+    if thumbnail is None:
+        raise unavailable
     return Response(
         content=thumbnail.content,
         media_type=document_thumbnail.MEDIA_TYPE,

@@ -7,6 +7,7 @@ ETag / 304, and 404 ``THUMBNAIL_UNAVAILABLE`` for a format without one.
 
 import io
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from PIL import Image
@@ -15,7 +16,7 @@ from sqlalchemy import func, select
 from app.api.v1.endpoints import documents as documents_endpoint
 from app.models.audit import AuditLog
 from app.models.document import Document
-from app.services import document_thumbnail
+from app.services import document_thumbnail, trash_service
 
 DOCUMENTS = "/api/v1/documents"
 
@@ -164,6 +165,66 @@ async def test_matching_etag_answers_304(client_as, db_session, db_seed, stored_
         assert stale.status_code == 200
     finally:
         _drop_thumbnail(document)
+
+
+@pytest.mark.parametrize(
+    "header, expected",
+    [
+        (None, False),
+        ('"abc"', True),
+        ('W/"abc"', True),
+        ('"other", "abc"', True),
+        ("*", True),
+        ('"other"', False),
+        ("abc", False),
+    ],
+)
+def test_if_none_match_comparison(header, expected):
+    assert document_thumbnail.matches(header, "abc") is expected
+
+
+@pytest.mark.asyncio
+async def test_revalidation_reads_no_storage(
+    client_as, db_session, db_seed, stored_files, monkeypatch
+):
+    document = await _document(
+        db_session, db_seed, stored_files, ext="png", mime="image/png", content=_png()
+    )
+
+    def _no_storage(*args, **kwargs):
+        raise AssertionError("storage read on a revalidation")
+
+    monkeypatch.setattr(document_thumbnail, "get_or_create", _no_storage)
+    etag = f'"{document_thumbnail.fingerprint(document)}"'
+    async with client_as("manager", **_reader(db_seed)) as client:
+        response = await client.get(
+            f"{DOCUMENTS}/{document.id}/thumbnail", headers={"If-None-Match": etag}
+        )
+    assert response.status_code == 304
+
+
+@pytest.mark.asyncio
+async def test_purge_removes_the_thumbnail(
+    client_as, db_session, db_seed, stored_files
+):
+    storage = documents_endpoint.storage_service
+    document = await _document(
+        db_session, db_seed, stored_files, ext="png", mime="image/png", content=_png()
+    )
+    key = document_thumbnail.storage_key(document)
+    async with client_as("manager", **_reader(db_seed)) as client:
+        assert (
+            await client.get(f"{DOCUMENTS}/{document.id}/thumbnail")
+        ).status_code == 200
+    assert storage.get_file_content(key)
+
+    document.deleted_at = datetime.now(timezone.utc)
+    await db_session.commit()
+    purged = await trash_service.purge_many(
+        db_session, storage, [document], actor_id=None, reason="test"
+    )
+    assert purged == 1
+    assert not storage.get_file_content(key)
 
 
 @pytest.mark.asyncio

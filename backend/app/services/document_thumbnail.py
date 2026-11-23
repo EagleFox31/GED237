@@ -85,13 +85,52 @@ def source_type(document: Document) -> str | None:
     return EXTENSION_TYPES.get(extension)
 
 
+def _fingerprint(file_path: str | None) -> str:
+    return hashlib.sha256((file_path or "").encode("utf-8")).hexdigest()[:32]
+
+
 def fingerprint(document: Document) -> str:
     """Stable for one stored file, different for the next version (its ETag)."""
-    return hashlib.sha256((document.file_path or "").encode("utf-8")).hexdigest()[:32]
+    return _fingerprint(document.file_path)
+
+
+def key_for(tenant_id, document_id, file_path: str | None) -> str:
+    """Where the thumbnail of one stored file of a document lives."""
+    return f"thumbnails/{tenant_id}/{document_id}/{_fingerprint(file_path)}.webp"
 
 
 def storage_key(document: Document) -> str:
-    return f"thumbnails/{document.tenant_id}/{document.id}/{fingerprint(document)}.webp"
+    return key_for(document.tenant_id, document.id, document.file_path)
+
+
+def etag(document: Document) -> str | None:
+    """The ETag the thumbnail will carry, or None when the document has none.
+
+    Known without reading storage, so a revalidation costs no I/O.
+    """
+    if not document.file_path or source_type(document) is None:
+        return None
+    return fingerprint(document)
+
+
+def matches(if_none_match: str | None, current: str) -> bool:
+    """RFC 9110 If-None-Match: ``*`` or any listed tag, weak comparison."""
+    if not if_none_match:
+        return False
+    for tag in if_none_match.split(","):
+        tag = tag.strip()
+        if tag == "*" or tag.removeprefix("W/") == f'"{current}"':
+            return True
+    return False
+
+
+def remove_stored(storage: IStorageService, keys) -> None:
+    """Best-effort removal of thumbnails (purge): most files never had one."""
+    for key in dict.fromkeys(keys):
+        try:
+            storage.delete_file(key)
+        except Exception as error:  # noqa: BLE001 - the rows are gone, never fail here
+            logger.warning("thumbnail not removed (%s): %s", type(error).__name__, key)
 
 
 def _encode(image: Image.Image) -> bytes:
