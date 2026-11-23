@@ -95,17 +95,74 @@ test.describe('Synthèse : cartes « Documents classés » et « Validations »'
       documentActivity: { classified_documents: 349, signals: {} } as never,
       workflowActivity: { blocked_workflows_estimated: 2, validation_documents: 12 } as never,
     });
-    for (const id of ['documents_in_progress', 'processing_rate']) {
-      expect(kpi(after.kpis, id), id).toBe(kpi(before.kpis, id));
-    }
+    expect(kpi(after.kpis, 'documents_in_progress')).toBe(kpi(before.kpis, 'documents_in_progress'));
     expect(after.kpis.map((item) => item.id)).toEqual([
       'documents_total',
       'documents_classified',
+      'documents_to_classify',
       'documents_in_progress',
       'documents_processed',
       'validation_documents',
       'estimated_delay_pressure',
       'processing_rate',
     ]);
+  });
+});
+
+// Contrat du serveur (23/11) : « en cours » = en validation ou revenus pour correction, sans les brouillons ;
+// « À ranger » = documents pas encore rangés ; taux de traitement = rangés / suivis.
+test.describe('Synthèse : « en cours », « À ranger » et taux de traitement', () => {
+  const activity = (fields: Record<string, unknown>) => ({ signals: {}, ...fields }) as never;
+  const row = (vm: ReturnType<typeof build>, id: string) => vm.rowsByMode.synthese.find((item) => item.id === id)?.value;
+  const withStatuses = { documentStats: { total: 351, by_status: { draft: 300, in_review: 5, returned: 2, archived: 44 } } };
+
+  test('les valeurs viennent des champs du serveur', () => {
+    const vm = build({
+      ...withStatuses,
+      documentActivity: activity({
+        total_active_documents: 351,
+        classified_documents: 349,
+        in_progress_documents: 7,
+        to_classify_documents: 2,
+      }),
+    });
+    expect(kpi(vm.kpis, 'documents_in_progress')).toBe('7');
+    expect(kpi(vm.kpis, 'documents_to_classify')).toBe('2');
+    expect(kpi(vm.kpis, 'processing_rate')).toBe('99%');
+    // Tableau de la Synthèse (et donc son export) : mêmes valeurs que les cartes.
+    expect(row(vm, 'syn-in-progress')).toBe(7);
+    expect(row(vm, 'syn-to-classify')).toBe(2);
+    expect(row(vm, 'syn-processing-rate')).toBe('99%');
+  });
+
+  test('« en cours » absent : validation + correction par statut, jamais les brouillons', () => {
+    const vm = build({ ...withStatuses, documentActivity: activity({ total_active_documents: 351, classified_documents: 349 }) });
+    expect(kpi(vm.kpis, 'documents_in_progress')).toBe('7');
+    expect(row(vm, 'syn-in-progress')).toBe(7);
+    // Sans aucune réponse : 0, pas les 351 brouillons.
+    expect(kpi(build({ documentActivity: null }).kpis, 'documents_in_progress')).toBe('0');
+  });
+
+  test('« À ranger » absent : 0', () => {
+    const vm = build({ documentActivity: activity({ total_active_documents: 351, classified_documents: 349 }) });
+    expect(kpi(vm.kpis, 'documents_to_classify')).toBe('0');
+    expect(kpi(build({ documentActivity: null }).kpis, 'documents_to_classify')).toBe('0');
+  });
+
+  test('taux : ancien calcul seulement si les champs manquent ; 0 % sans document suivi', () => {
+    // 44 archivés / 351 suivis = 13 % (états finaux), faute des champs du serveur.
+    const older = build({ ...withStatuses, documentActivity: null });
+    expect(kpi(older.kpis, 'processing_rate')).toBe('13%');
+    const empty = build({ documentActivity: activity({ total_active_documents: 0, classified_documents: 0 }) });
+    expect(kpi(empty.kpis, 'processing_rate')).toBe('0%');
+  });
+
+  test('aucune aide ne parle de brouillon', () => {
+    const vm = build();
+    const texts = [
+      ...vm.kpis.flatMap((item) => [item.helper, item.shortHelper]),
+      ...vm.rowsByMode.synthese.map((item) => item.detail),
+    ];
+    for (const text of texts) expect(text ?? '').not.toMatch(/brouillon/i);
   });
 });

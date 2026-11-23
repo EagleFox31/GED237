@@ -147,13 +147,18 @@ export function buildReportsViewModel(params: {
     + Number(byStatus.signed ?? 0)
     + Number(byStatus.archived ?? 0)
     + Number(byStatus.rejected ?? 0);
-  const documentsInProgress = Math.max(
-    0,
-    Number(byStatus.draft ?? 0)
-      + Number(byStatus.in_review ?? 0)
-      + Number(byStatus.returned ?? 0),
-  );
-  const processingRate = docsTotal > 0 ? Math.round((processedDocs / docsTotal) * 100) : 0;
+  // « En cours » : en validation ou revenus pour correction, sans les brouillons. Serveur qui n'envoie pas
+  // encore le champ : même règle sur la répartition par statut.
+  const documentsInProgress = documentActivity?.in_progress_documents
+    ?? Number(byStatus.in_review ?? 0) + Number(byStatus.returned ?? 0);
+  const documentsToClassify = documentActivity?.to_classify_documents ?? 0;
+  // Taux de traitement : documents rangés dans un dossier / documents suivis (349 / 351 → 99 %).
+  // Sans ces champs (serveur plus ancien) : ancien calcul sur les états finaux.
+  const rateClassified = documentActivity?.classified_documents;
+  const rateTotal = documentActivity?.total_active_documents;
+  const processingRate = rateClassified != null && rateTotal != null
+    ? (rateTotal > 0 ? Math.round((rateClassified / rateTotal) * 100) : 0)
+    : (docsTotal > 0 ? Math.round((processedDocs / docsTotal) * 100) : 0);
   // Same measure as the Circuits and Services tabs: open steps older than 5 days.
   // Open reviews stay visible in the « Alerte importante » card.
   const estimatedDelayPressure = workflowBlockedEstimated;
@@ -292,11 +297,19 @@ export function buildReportsViewModel(params: {
       tone: classifiedDocuments > 0 ? 'good' : 'neutral',
     },
     {
+      id: 'documents_to_classify',
+      label: 'À ranger',
+      value: String(documentsToClassify),
+      helper: 'Documents pas encore rangés dans un dossier.',
+      shortHelper: 'Pas encore rangés',
+      tone: documentsToClassify > 0 ? 'warn' : 'good',
+    },
+    {
       id: 'documents_in_progress',
       label: 'Documents en cours',
       value: String(documentsInProgress),
-      helper: 'Documents encore en brouillon, en revue ou revenus pour correction.',
-      shortHelper: 'Brouillon, revue ou correction',
+      helper: 'Documents en validation ou revenus pour correction.',
+      shortHelper: 'En validation ou en correction',
       tone: documentsInProgress > 0 ? 'info' : 'good',
     },
     {
@@ -328,8 +341,8 @@ export function buildReportsViewModel(params: {
       id: 'processing_rate',
       label: 'Taux de traitement',
       value: `${processingRate}%`,
-      helper: 'Part des documents déjà passés dans un état final visible.',
-      shortHelper: 'Part déjà finalisée',
+      helper: 'Part des documents rangés dans un dossier.',
+      shortHelper: 'Rangés dans un dossier',
       tone: processingRate >= 70 ? 'good' : processingRate >= 40 ? 'info' : 'warn',
     },
   ];
@@ -379,11 +392,20 @@ export function buildReportsViewModel(params: {
       actionHint: 'Comparer ce volume avec les imports et dépôts récents.',
     },
     {
+      id: 'syn-to-classify',
+      family: 'Documents',
+      indicator: 'À ranger',
+      value: documentsToClassify,
+      detail: 'Documents pas encore rangés dans un dossier.',
+      status: documentsToClassify > 0 ? 'attention' : 'stable',
+      actionHint: 'Ranger ces documents dans le plan de classement.',
+    },
+    {
       id: 'syn-in-progress',
       family: 'Documents',
       indicator: 'Documents en cours',
       value: documentsInProgress,
-      detail: 'Documents encore en brouillon, en revue ou revenus pour correction.',
+      detail: 'Documents en validation ou revenus pour correction.',
       status: documentsInProgress > 0 ? 'info' : 'stable',
       actionHint: 'Vérifier si les reprises s’accumulent dans certains services.',
     },
@@ -410,7 +432,7 @@ export function buildReportsViewModel(params: {
       family: 'Traitement',
       indicator: 'Taux de traitement',
       value: `${processingRate}%`,
-      detail: 'Part des documents déjà passés dans un état final visible.',
+      detail: 'Part des documents rangés dans un dossier.',
       status: processingRate >= 70 ? 'positive' : processingRate >= 40 ? 'info' : 'attention',
       actionHint: 'Comparer ce taux avec les volumes entrants et les blocages.',
     },
