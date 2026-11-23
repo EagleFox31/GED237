@@ -103,6 +103,10 @@ export interface ReportsDocumentActivityResponse {
     reviewed_documents: number;
     /** Documents classés, hors corbeille. */
     classified_documents: number;
+    /** En validation ou revenus pour correction (hors brouillons). Absent d'un serveur plus ancien. */
+    in_progress_documents?: number;
+    /** Pas encore rangés dans un dossier (= signals.unclassified_documents). Absent d'un serveur plus ancien. */
+    to_classify_documents?: number;
     by_status: ReportsDocumentActivityBreakdownItem[];
     by_file_type: ReportsDocumentActivityBreakdownItem[];
     by_org_unit: ReportsDocumentActivityBreakdownItem[];

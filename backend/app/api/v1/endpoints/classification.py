@@ -557,7 +557,14 @@ async def list_classification_activities(
     if domain_id:
         stmt = stmt.where(ClassificationActivity.domain_id == domain_id)
     if not include_inactive:
-        stmt = stmt.where(ClassificationActivity.is_active.is_(True))
+        # Deactivating a domain leaves its activities active: hide them with their domain.
+        stmt = stmt.join(
+            ClassificationDomain,
+            ClassificationDomain.id == ClassificationActivity.domain_id,
+        ).where(
+            ClassificationActivity.is_active.is_(True),
+            ClassificationDomain.is_active.is_(True),
+        )
     stmt = stmt.order_by(ClassificationActivity.name.asc())
     result = await db.execute(stmt)
     return result.scalars().all()

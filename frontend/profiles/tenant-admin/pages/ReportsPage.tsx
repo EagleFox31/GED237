@@ -58,8 +58,9 @@ const TAB_META: Record<ReportsViewMode, TabMeta> = {
 
 const TAB_ORDER: ReportsViewMode[] = ['synthese', 'workflows', 'services', 'documents'];
 
-// Manager : vue limitée à son service, sans la synthèse ni les compteurs de l'institution.
-const UNIT_TAB_ORDER: ReportsViewMode[] = TAB_ORDER.filter((tab) => tab !== 'synthese');
+// Manager et admin de service : vue limitée à leur service, sans les compteurs de l'institution
+// (le serveur restreint leurs rapports au service, backend/app/services/reports_scope.py).
+const UNIT_SCOPE_PROFILES: ReadonlySet<string> = new Set(['manager', 'unit']);
 
 const TAB_HELP: Record<ReportsViewMode, string> = {
   synthese: UI_TOOLTIPS.reports.tabSynthese,
@@ -72,8 +73,9 @@ const ReportsPage: React.FC = () => {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const { filters, setViewMode } = useReportsFilters();
-  const isUnitScope = useAuthStore((s) => s.userProfile?.id) === 'manager';
-  const tabOrder = isUnitScope ? UNIT_TAB_ORDER : TAB_ORDER;
+  const userProfile = useAuthStore((s) => s.userProfile);
+  const isUnitScope = UNIT_SCOPE_PROFILES.has(userProfile?.id ?? '');
+  const tabOrder = TAB_ORDER;
   const {
     isLoading,
     error,
@@ -109,6 +111,16 @@ const ReportsPage: React.FC = () => {
     () => viewModel.rowsByMode[activeTab] ?? [],
     [activeTab, viewModel.rowsByMode],
   );
+
+  // Vue « service » : le périmètre est écrit dans le titre. Service de l'utilisateur, sinon celui qui
+  // suit le plus de documents (un service compte aussi ceux qui lui sont rattachés).
+  const unitServiceLabel = useMemo(() => {
+    if (!isUnitScope) return null;
+    const services = serviceActivity?.services ?? [];
+    const own = services.find((service) => service.id === userProfile?.orgUnitId);
+    const widest = [...services].sort((a, b) => b.documents_total - a.documents_total)[0];
+    return (own ?? widest)?.label ?? null;
+  }, [isUnitScope, serviceActivity, userProfile?.orgUnitId]);
 
   const reportScopeOptions = useMemo(
     () => [
@@ -199,7 +211,7 @@ const ReportsPage: React.FC = () => {
               <span className="break-words">Rapports &amp; Statistiques</span>
             </h1>
             <InlineHelpButton
-              content={TAB_HELP[activeTab]}
+              content={isUnitScope && activeTab === 'synthese' ? UI_TOOLTIPS.reports.tabSyntheseService : TAB_HELP[activeTab]}
               label={`Aide sur l'onglet ${activeMeta.label}`}
               className="shrink-0 pt-1"
             />
@@ -296,6 +308,11 @@ const ReportsPage: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-8">
+              {isUnitScope && (
+                <h2 className="text-lg font-black tracking-tight text-slate-800">
+                  {unitServiceLabel ? `Votre service : ${unitServiceLabel}` : 'Votre service'}
+                </h2>
+              )}
               {activeTab === 'synthese' && (
                 <ReportsSummaryPanel
                   status={viewModel.summaryStatus}
@@ -305,12 +322,13 @@ const ReportsPage: React.FC = () => {
                   chartLabel={evolutionViewModel.periodLabel}
                   chartLoading={isEvolutionLoading}
                   chartError={evolutionError}
+                  helpContent={isUnitScope ? UI_TOOLTIPS.reports.tabSyntheseService : UI_TOOLTIPS.reports.tabSynthese}
                 />
               )}
 
               {activeTab === 'documents' && (
                 <ReportsDocumentPanel
-                  kpis={isUnitScope ? [] : viewModel.documentKpis}
+                  kpis={viewModel.documentKpis}
                   granularity={granularity}
                   onGranularityChange={setGranularity}
                   selectedSeries={selectedSeries}
@@ -332,7 +350,7 @@ const ReportsPage: React.FC = () => {
 
               {activeTab === 'workflows' && (
                 <ReportsWorkflowPanel
-                  kpis={isUnitScope ? [] : viewModel.workflowKpis}
+                  kpis={viewModel.workflowKpis}
                   activity={workflowActivity}
                   loading={isLoading}
                   error={workflowActivityError}
@@ -341,7 +359,7 @@ const ReportsPage: React.FC = () => {
 
               {activeTab === 'services' && (
                 <>
-                  {!isUnitScope && <ReportsKpiGrid items={viewModel.serviceKpis} />}
+                  <ReportsKpiGrid items={viewModel.serviceKpis} />
                   <ReportsServiceActivityPanel
                     activity={serviceActivity}
                     loading={isLoading}

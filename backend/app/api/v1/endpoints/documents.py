@@ -1621,17 +1621,30 @@ async def update_document(
         activity = None
         if requested_activity_id is not None:
             activity_result = await db.execute(
-                select(ClassificationActivity).where(
+                select(ClassificationActivity, ClassificationDomain.is_active)
+                .join(
+                    ClassificationDomain,
+                    ClassificationDomain.id == ClassificationActivity.domain_id,
+                )
+                .where(
                     ClassificationActivity.id == requested_activity_id,
                     ClassificationActivity.tenant_id == current_user.tenant_id,
                     ClassificationActivity.is_active,
                 )
             )
-            activity = activity_result.scalar_one_or_none()
-            if activity is None:
+            activity_row = activity_result.one_or_none()
+            if activity_row is None:
                 raise HTTPException(
                     status_code=400,
                     detail="Classification activity is invalid.",
+                )
+            activity, activity_domain_active = activity_row
+            # Deactivating a domain leaves its activities active: without a requested
+            # domain, the activity alone would still file the document under it.
+            if not activity_domain_active:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Classification activity belongs to a deactivated domain.",
                 )
             if domain and activity.domain_id != domain.id:
                 raise HTTPException(
