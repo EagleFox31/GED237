@@ -3,12 +3,16 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.classification_reasons import (
     STAGED_FILE_LOST_MESSAGE,
     STAGED_FILE_MISSING_MESSAGE,
+    TARGET_DEACTIVATED_MESSAGE,
 )
+from app.models.classification_activity import ClassificationActivity
+from app.models.classification_domain import ClassificationDomain
 from app.models.document import Document
 from app.models.document_version import DocumentVersion
 from app.models.import_job import ImportJob
@@ -43,12 +47,21 @@ class ImportExecutionService:
 
         job.status = "running"
         await self.db.flush()
+        deactivated = await self._deactivated_targets(job)
 
         for item in job.items:
             if item.status in {"duplicate", "ignored", "failed", "imported"}:
                 if item.status == "failed":
                     summary.failed_items += 1
                 continue
+
+            if deactivated & {item.resolved_domain_id, item.resolved_activity_id}:
+                # Deactivated between analysis and commit: no longer a target. The file
+                # goes to review without it instead of being filed under a hidden domain.
+                item.resolved_domain_id = None
+                item.resolved_activity_id = None
+                item.status = "needs_review"
+                item.error_message = TARGET_DEACTIVATED_MESSAGE
 
             if item.status in {"pending", "needs_review"}:
                 if not item.staging_file_path or not item.checksum_sha256:
@@ -238,6 +251,40 @@ class ImportExecutionService:
         return f"{tenant_id}/{org_unit_id}/{uuid.uuid4().hex}_{safe_name}".replace(
             "\\", "/"
         )
+
+    async def _deactivated_targets(self, job: ImportJob) -> set[uuid.UUID]:
+        """Domains and activities resolved at analysis that are now deactivated; an
+        activity of a deactivated domain counts as deactivated."""
+        domain_ids = {i.resolved_domain_id for i in job.items if i.resolved_domain_id}
+        activity_ids = {
+            i.resolved_activity_id for i in job.items if i.resolved_activity_id
+        }
+        deactivated: set[uuid.UUID] = set()
+        if domain_ids:
+            deactivated.update(
+                await self.db.scalars(
+                    select(ClassificationDomain.id).where(
+                        ClassificationDomain.id.in_(domain_ids),
+                        ClassificationDomain.is_active.is_(False),
+                    )
+                )
+            )
+        if activity_ids:
+            deactivated.update(
+                await self.db.scalars(
+                    select(ClassificationActivity.id)
+                    .join(
+                        ClassificationDomain,
+                        ClassificationDomain.id == ClassificationActivity.domain_id,
+                    )
+                    .where(
+                        ClassificationActivity.id.in_(activity_ids),
+                        ClassificationActivity.is_active.is_(False)
+                        | ClassificationDomain.is_active.is_(False),
+                    )
+                )
+            )
+        return deactivated
 
     @staticmethod
     def _document_classification_status(item: ImportJobItem) -> str:

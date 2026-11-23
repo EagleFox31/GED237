@@ -451,3 +451,30 @@ async def test_file_waiting_for_review_elsewhere_is_no_duplicate_in_another_tena
         await tenant_duplicate_reason(db_session, checksum=checksum, tenant_id=uuid4())
         is None
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("deactivated", ["domain", "activity"])
+async def test_commit_sends_to_review_a_file_whose_target_was_deactivated(
+    deactivated, auth_client, db_session: AsyncSession, db_seed, storage_tmp_path
+):
+    """REC-05: a domain or an activity deactivated between analysis and commit is
+    no longer a target. The file goes to review without that suggestion."""
+    domain, activity, _ = await _seed_classification(db_session, db_seed)
+    job = await _analyze(auth_client, db_seed, {"reparation_batch.txt": b"content"})
+    assert job["items"][0]["status"] == "classified"
+    (domain if deactivated == "domain" else activity).is_active = False
+    await db_session.commit()
+
+    commit = await auth_client.post(f"/api/v1/imports/{job['id']}/commit")
+
+    assert commit.status_code == 200, commit.text
+    payload = commit.json()
+    assert payload["imported_documents"] == 0
+    assert payload["pending_review_items"] == 1
+    assert payload["job"]["items"][0]["status"] == "needs_review"
+    db_session.expire_all()
+    assert (await db_session.execute(select(Document))).scalars().all() == []
+    (review,) = await _open_reviews(db_session)
+    assert review.suggested_domain_id is None
+    assert review.suggested_activity_id is None
