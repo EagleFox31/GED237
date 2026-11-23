@@ -99,6 +99,20 @@ class MapGuard(unittest.TestCase):
         cfg["sharedOnly"].append("frontend/e2e/specs/uat/no-such-journey.spec.ts")
         self.assertIn("uatSpecs.sharedOnly names frontend/e2e/specs/uat/no-such-journey.spec.ts", "\n".join(s.check(cfg, TRACKED)))
 
+    def test_routes_come_from_app_tsx(self):
+        pages = s.route_pages(Path(s.APP).read_text(encoding="utf-8"), TRACKED)
+        self.assertEqual(pages["/reports"], "frontend/profiles/tenant-admin/pages/ReportsPage.tsx")
+        self.assertEqual(pages["/ingestion"], "frontend/profiles/tenant-admin/pages/DirectoryIngestion.tsx")  # inside RequireProfile
+        self.assertEqual(pages["/needs-review"], pages["/classification-reviews"])  # redirect followed
+
+    def test_mutation_spec_unlinked_from_the_page_it_opens_is_reported(self):
+        # duplicates.spec opens /trash; still listed under DuplicatesPage, so only the route guard sees the gap.
+        cfg = copy.deepcopy(CFG)
+        for rule in cfg["rules"]:
+            if "frontend/components/TrashPage*" in rule["paths"]:
+                rule["specs"].remove("duplicates")
+        self.assertIn("duplicates.spec.ts opens /trash (frontend/components/TrashPage.tsx)", "\n".join(s.check(cfg, TRACKED)))
+
     def test_mutation_rule_shadowed_by_all_is_reported(self):
         # A rule whose files are all in `all` never applies: the selection returns all first.
         cfg = copy.deepcopy(CFG)

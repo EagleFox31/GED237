@@ -104,6 +104,65 @@ def check(cfg: dict, tracked: list[str]) -> list[str]:
             errors.append(f"uatSpecs path '{pattern}' matches no tracked file: the page moved, update the map")
         elif all(matches(p, cfg["all"]) for p in hits):
             errors.append(f"uatSpecs rule path '{pattern}' only matches files of uatSpecs.all: the rule never applies, drop it")
+    errors.extend(check_routes(cfg, tracked))
+    return errors
+
+
+APP = "frontend/App.tsx"
+IMPORT_RE = re.compile(r"^import (\w+) from '\./([^']+)';", re.MULTILINE)
+ROUTE_RE = re.compile(r'<Route path="([^"]+)" element=\{(.*)\} />')
+NAVIGATE_RE = re.compile(r'^<Navigate to="([^"]+)"')
+TAG_RE = re.compile(r"<([A-Z]\w*)")
+WRAPPERS = {"Navigate", "RequireProfile"}
+GOTO_RE = re.compile(r"goto\(\s*['`]/?([A-Za-z0-9_-]*)")
+
+
+def route_pages(app_text: str, tracked: list[str]) -> dict[str, str]:
+    """Route path -> page file, from the routes declared in App.tsx (redirects followed)."""
+    files = set(tracked)
+    imports = {}
+    for name, rel in IMPORT_RE.findall(app_text):
+        base = f"frontend/{rel}"
+        for candidate in (base, f"{base}.tsx", f"{base}.ts", f"{base}/index.tsx"):
+            if candidate in files:
+                imports[name] = candidate
+                break
+    pages, redirects = {}, {}
+    for path, element in ROUTE_RE.findall(app_text):
+        target = NAVIGATE_RE.match(element)
+        if target:
+            redirects[path] = target.group(1)
+            continue
+        tag = next((t for t in TAG_RE.findall(element) if t not in WRAPPERS), None)
+        if tag in imports:
+            pages[path] = imports[tag]
+    for path, target in redirects.items():
+        if target in pages:
+            pages[path] = pages[target]
+    return pages
+
+
+def check_routes(cfg: dict, tracked: list[str], read=lambda p: Path(p).read_text(encoding="utf-8")) -> list[str]:
+    """A spec that opens a page by URL must be run by a change to that page.
+
+    Fine when the page is in `all`, when no rule maps it (the selection falls back to all), or when
+    a rule that maps it lists the spec. Gotos inside page objects are not seen: those are in `all`.
+    """
+    if APP not in tracked:
+        return []
+    pages = route_pages(read(APP), tracked)
+    nightly = set(cfg.get("nightlyOnly", []))
+    spec_re = glob_to_regex(f"{cfg['specDir']}/*.spec.ts")
+    errors = []
+    for spec in sorted(p for p in tracked if spec_re.match(p) and p not in nightly):
+        name = spec.rsplit("/", 1)[1][: -len(".spec.ts")]
+        for route in sorted({"/" + seg for seg in GOTO_RE.findall(read(spec))}):
+            page = pages.get(route)
+            if page is None or matches(page, cfg["all"]):
+                continue
+            rules = [rule for rule in cfg["rules"] if matches(page, rule["paths"])]
+            if rules and not any(name in rule["specs"] for rule in rules):
+                errors.append(f"{spec} opens {route} ({page}), but no uatSpecs rule for that page lists '{name}'")
     return errors
 
 
