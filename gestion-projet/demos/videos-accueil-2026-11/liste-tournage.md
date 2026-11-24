@@ -214,3 +214,18 @@ Mesure
 ## Écarts constatés
 
 - [à remplir au tournage : étape, écart, puis « corrigé à la source », « à couper au montage » ou « scénario modifié »]
+
+## Correction du 24/11 : vidéos narrées
+
+Les vidéos sont narrées, à la demande du PO (voir `fiche-cadrage.md`, « Correction du 24/11 »). Ces règles remplacent les lignes suivantes, qui restent en place pour l'historique :
+
+- **Prise :** le réglage « Son : aucun » est maintenu, car la voix s'enregistre à part et se pose au montage. Micro et son du système restent coupés pendant la capture d'écran.
+- **Montage :** une piste de voix par vidéo, d'après `narration.md`. La voix démarre environ 0,5 s après une coupe et ne parle jamais pendant un clic.
+- **Lecture automatique :** la boucle de 12 s reste muette, en boucle et lancée automatiquement. Les vidéos complètes ne démarrent qu'au clic, avec le son. Aucune vidéo ne démarre seule avec du son.
+- **Ligne « Le texte voisin de chaque vidéo dit ce que la vidéo montre (vidéos muettes) » :** elle devient : le texte voisin dit ce que montre la vidéo, et chaque vidéo complète a des sous-titres WebVTT tirés de `narration.md`.
+- **Nouveaux points de la checklist de publication :**
+  - [ ] Sous-titres WebVTT présents sur chaque vidéo complète, et identiques au texte dit.
+  - [ ] Sous-titres incrustés dans la version messagerie.
+  - [ ] Bouton du son visible et utilisable au clavier.
+  - [ ] Niveau de voix homogène entre les quatre vidéos.
+  - [ ] Aucun nom de famille dans la voix ni dans les sous-titres : seulement les prénoms Marie, Rosine et Célestin, et les fonctions.

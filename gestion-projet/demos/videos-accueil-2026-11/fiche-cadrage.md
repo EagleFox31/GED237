@@ -162,3 +162,17 @@ Chaque hypothèse ci-dessous a été retenue par défaut pour écrire les scéna
 10. **Phrase de fin.** La version messagerie se termine par « Demandez une présentation. », pour reprendre les mots du bouton de la page (« Demander une présentation »). Ce libellé vient d'un brouillon de la page qui n'est pas encore publié. Est-ce bien le libellé définitif ?
 11. **Texte voisin des rapports.** Le brouillon de la page n'a aucun texte sur les rapports. Nous supposons qu'un court texte sera ajouté à côté de la vidéo 4, par exemple « Voir ce que chaque service a traité ». Sans ce texte, le clip n'a pas de promesse à prouver et devrait sortir de la page. Voulez-vous ajouter ce texte ?
 12. **Promesse de la recherche.** Le texte voisin prévu dit « Retrouver un ancien courrier en deux secondes ». Le clip montre la recherche d'une facture, pas d'un courrier, et la durée réelle n'a pas été mesurée. Nous supposons que le mot cherché ou le texte de la page sera ajusté pour que les deux disent la même chose. Lequel préférez-vous changer ?
+
+## Correction du 24/11 : vidéos narrées
+
+Le PO a demandé des vidéos narrées : « j'ai demandé que ce soit narré ». L'hypothèse « Son : non. Les vidéos sont muettes » (section « Public ») contredisait cette demande. Elle est remplacée par les règles ci-dessous. Les lignes d'origine restent en place, pour l'historique.
+
+- **Son :** chaque vidéo complète (1 à 4) et la version messagerie ont une voix. Le texte et ses repères de temps sont dans `narration.md`.
+- **Lecture sur la page d'accueil :** les navigateurs n'autorisent la lecture automatique que sans le son.
+  - La boucle de 12 s en haut de page (décision 3) reste muette, sans voix.
+  - Les vidéos complètes démarrent au clic du visiteur, avec le son.
+  - Le visiteur qui garde le son coupé lit des sous-titres : un fichier WebVTT tiré du texte de `narration.md`, qu'il peut afficher ou masquer.
+- **Version messagerie :** sous-titres incrustés dans l'image, car la vidéo démarre aussi sans le son dans la conversation.
+- **Intertitres :** ils restent. Ils disent l'essentiel même sans le son ni les sous-titres.
+- **Rythme :** les durées des plans s'allongent pour laisser parler la voix (environ 2,5 mots par seconde, au moins 1 s de marge par plan). Les durées à prévoir sont dans `narration.md`.
+- **Leçon :** une hypothèse de cadrage qui contredit une demande du PO se vérifie auprès de lui avant le tournage.
