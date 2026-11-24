@@ -254,6 +254,38 @@ def test_beat_has_no_backup_entry_by_default():
 # --- real backup and restore -------------------------------------------------
 
 
+@pytest.fixture
+async def alembic_stamp(test_engine):
+    """The backup reads alembic_version; the test schema comes from create_all.
+
+    A migrated test database keeps its own value; otherwise the table is created
+    for this test only and dropped afterwards.
+    """
+    async with test_engine.begin() as conn:
+        exists = (
+            await conn.execute(
+                text("SELECT to_regclass('alembic_version') IS NOT NULL")
+            )
+        ).scalar_one()
+        if not exists:
+            await conn.execute(
+                text(
+                    "CREATE TABLE alembic_version "
+                    "(version_num VARCHAR(32) NOT NULL PRIMARY KEY)"
+                )
+            )
+            await conn.execute(
+                text("INSERT INTO alembic_version VALUES ('restore_test')")
+            )
+        stamp = (
+            await conn.execute(text("SELECT version_num FROM alembic_version LIMIT 1"))
+        ).scalar_one()
+    yield stamp
+    if not exists:
+        async with test_engine.begin() as conn:
+            await conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
+
+
 def _tool(name):
     path = shutil.which(name)
     if path is None:
@@ -265,7 +297,7 @@ def _tool(name):
 
 @pytest.mark.asyncio
 async def test_backup_restores_with_the_same_counts_and_files(
-    backup_env, factory, monkeypatch, db_seed, test_engine
+    backup_env, factory, monkeypatch, db_seed, test_engine, alembic_stamp
 ):
     pg_dump, pg_restore = _tool("pg_dump"), _tool("pg_restore")
     monkeypatch.setattr(settings, "SCHEDULED_BACKUP_PG_DUMP", pg_dump)
@@ -293,6 +325,7 @@ async def test_backup_restores_with_the_same_counts_and_files(
         for line in (backup / "MANIFEST.txt").read_text().splitlines()
     )
     assert manifest["format"] == "1"
+    assert manifest["alembic_version"] == alembic_stamp
     assert manifest["storage_files"] == "2"
     assert backup.stat().st_mode & 0o777 == 0o700
     assert {p.stat().st_mode & 0o777 for p in backup.iterdir()} == {0o600}
@@ -335,6 +368,10 @@ async def test_backup_restores_with_the_same_counts_and_files(
                     ).scalar_one()
                     assert str(count) == manifest[table], table
                 assert manifest["tenants"] == "1"
+                restored_stamp = (
+                    await conn.execute(text("SELECT version_num FROM alembic_version"))
+                ).scalar_one()
+                assert restored_stamp == alembic_stamp
         finally:
             await engine.dispose()
     finally:
