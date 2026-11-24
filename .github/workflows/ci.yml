@@ -195,6 +195,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check tracked files
         run: bash scripts/check-tracked-files.sh
+      # Same script as the pre-commit hook: each lesson number is defined once.
+      - name: Check lesson numbers
+        run: bash scripts/check-lesson-ids.sh
+      - name: Lesson number check tests
+        run: bash scripts/test_check_lesson_ids.sh
 
   # ──────────────────────────────────────────────
   # Stage 2 — Gate (single required status check)
