@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     # Storage
     STORAGE_TYPE: str = "local"  # local | s3
     STORAGE_PATH: str = "./storage/files"
+    # Cache disque des miniatures (#610), donnée dérivée qu'on peut vider à tout moment.
+    # Vide : répertoire temporaire du système (le cache se reconstruit après un redémarrage).
+    THUMBNAIL_CACHE_DIR: str = ""
     # Per-file upload cap, enforced by the storage layer on every upload path
     # (documents, versions, bulk imports). Operators set MAX_UPLOAD_SIZE_MB; the
     # byte value is derived from it and is what the code reads.

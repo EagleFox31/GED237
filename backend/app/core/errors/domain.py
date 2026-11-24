@@ -192,6 +192,15 @@ class NotFoundError(AppError):
     default_user_message = "La ressource demandée est introuvable."
 
 
+class ThumbnailUnavailableError(NotFoundError):
+    """Pas de miniature pour ce document (format non pris en charge, fichier trop
+    lourd ou illisible). Le client garde sa tuile de format ; rien à réessayer."""
+
+    default_error_code = "THUMBNAIL_UNAVAILABLE"
+    default_severity = Severity.info
+    default_user_message = "Aucun aperçu n'est disponible pour ce document."
+
+
 class ConflictError(AppError):
     """Conflit d'état : doublon, version concurrente, verrou applicatif, etc."""
 

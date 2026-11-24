@@ -25,7 +25,11 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
-from app.core.errors.domain import FileTooLargeError, IngestPathForbiddenError
+from app.core.errors.domain import (
+    FileTooLargeError,
+    IngestPathForbiddenError,
+    ThumbnailUnavailableError,
+)
 from app.core.authz import can_perform, authorize_or_403, ctx_from_resource
 from app.core.tenant_guard import assert_org_unit_scope
 from app.models.audit import AuditLog
@@ -68,12 +72,15 @@ from app.models.tenant import Tenant
 from app.services.ingest_watch import read_last_run, status_for_tenant
 from app.services.ingestion import DirectoryIngestionService
 from app.services.classification_rule_engine import ClassificationRuleEngine
-from app.services import trash_service
+from app.services import thumbnail_service, trash_service
 from app.services.storage.factory import get_storage_service
 from app.workers.tasks import process_document_ocr
 
 router = APIRouter()
 storage_service = get_storage_service()
+_thumbnail_cache = thumbnail_service.ThumbnailCache(
+    settings.THUMBNAIL_CACHE_DIR or None
+)
 
 # Multipart envelope (boundaries, part headers, form fields) allowed on top of
 # the file cap before a request is refused on its announced size alone.
@@ -1487,6 +1494,64 @@ async def get_document_content(
         headers=common_headers,
         # On laisse FileResponse poser sa propre Content-Disposition par défaut,
         # mais notre `headers` la remplace (override explicite RFC-compliant).
+    )
+
+
+@router.get("/{document_id}/thumbnail")
+@limiter.limit("300/minute")
+async def get_document_thumbnail(
+    request: Request,
+    document_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Miniature JPEG (plus grand côté 320 px) : image réduite ou première page d'un PDF (#610).
+
+    - Mêmes droits que /content (404 hors tenant ou hors périmètre, policy documents/read).
+    - Aucune entrée d'audit : une liste de cartes n'est pas une consultation du document
+      (c'est /content, à l'ouverture, qui trace content_viewed).
+    - Pas de miniature (format, taille, fichier illisible) : 404 THUMBNAIL_UNAVAILABLE.
+    - Cache : ETag de la version du fichier, revalidé à chaque affichage (no-cache), pour
+      qu'un retrait de droits ou une nouvelle version s'applique tout de suite.
+    """
+    document = await _get_document_or_404(db, current_user.tenant_id, document_id)
+    if not await _can_read_document(current_user, document, db):
+        raise HTTPException(status_code=404, detail="Document not found")
+    if not document.file_path or not thumbnail_service.is_supported(document.mime_type):
+        raise ThumbnailUnavailableError(
+            technical_detail=f"no thumbnail for mime {document.mime_type}"
+        )
+    if (document.file_size or 0) > thumbnail_service.MAX_SOURCE_BYTES:
+        raise ThumbnailUnavailableError(technical_detail="source too large")
+
+    key = thumbnail_service.cache_key(document)
+    etag = f'"{key[:32]}"'
+    headers = {
+        "ETag": etag,
+        "Cache-Control": "private, no-cache",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Referrer-Policy": "no-referrer",
+    }
+    from fastapi import Response
+
+    if etag in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=headers)
+
+    data = _thumbnail_cache.get(key)
+    if data is None:
+        from starlette.concurrency import run_in_threadpool
+
+        source = await run_in_threadpool(
+            storage_service.get_file_content, document.file_path
+        )
+        data = await run_in_threadpool(
+            thumbnail_service.render, source, document.mime_type
+        )
+        await run_in_threadpool(_thumbnail_cache.put, key, data)
+    return Response(
+        content=data, media_type=thumbnail_service.MEDIA_TYPE, headers=headers
     )
 
 
