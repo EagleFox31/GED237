@@ -94,6 +94,19 @@ jobs:
             echo "::error file=docker-compose.e2e.yml::Set the e2e image to mcr.microsoft.com/playwright:v${want}-noble (@playwright/test ${want} in frontend/package-lock.json)"
             exit 1
           fi
+      # LESSON-2026-091: uat specs only ran at night, so a page change broke one unseen.
+      # uatSpecs in the impact map links the changed pages to their specs; any doubt selects all.
+      - name: Select uat specs
+        id: uat
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 scripts/select_uat_specs.py --check
+          git fetch -q --depth=1 origin "$BASE"
+          specs=$(git diff --name-only "$BASE" HEAD | python3 scripts/select_uat_specs.py)
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+          echo "::notice::uat specs for this pull request: $specs"
       # The API image is built here with the layer cache, then compose runs it as is (--no-build).
       # Only push and manual runs write the cache: a pull request reads the cache of its base
       # branch, and a cache written in a pull request would serve that pull request alone.
@@ -113,6 +126,17 @@ jobs:
           cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=e2e-api,ignore-error=true' || '' }}
       - name: Run smoke suite
         run: docker compose -f docker-compose.e2e.yml up --no-build --abort-on-container-exit --exit-code-from e2e
+      # Same stack, no second build: each uat spec seeds its own data through the API.
+      # uat-destructive (trash-empty) stays in the nightly run.
+      - name: Run selected uat specs
+        if: steps.uat.outputs.specs != '' && steps.uat.outputs.specs != 'none'
+        env:
+          SPECS: ${{ steps.uat.outputs.specs }}
+        run: |
+          args="--project=uat"
+          if [ "$SPECS" != all ]; then args="$args $SPECS"; fi
+          E2E_ARGS="$args" docker compose -f docker-compose.e2e.yml run --rm \
+            -e PLAYWRIGHT_HTML_OUTPUT_DIR=/out/uat-report e2e
       - name: API logs on failure
         if: failure()
         run: docker compose -f docker-compose.e2e.yml logs --tail=200 api
@@ -146,6 +170,9 @@ jobs:
       # Same script as the pre-commit hook: a gate name the map never emits would skip its job forever.
       - name: Impact map and workflow gates agree
         run: python3 scripts/check-impact-gates.py
+      # No browser, no network: changed paths → uat specs, and the map guard's mutations.
+      - name: uat spec selection
+        run: python3 scripts/test_select_uat_specs.py
       # Fake docker, no daemon: offline image import on containerd and overlay2 stores.
       - name: Offline images import (both image stores)
         run: bash scripts/test_images_import.sh
@@ -168,6 +195,11 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check tracked files
         run: bash scripts/check-tracked-files.sh
+      # Same script as the pre-commit hook: each lesson number is defined once.
+      - name: Check lesson numbers
+        run: bash scripts/check-lesson-ids.sh
+      - name: Lesson number check tests
+        run: bash scripts/test_check_lesson_ids.sh
 
   # ──────────────────────────────────────────────
   # Stage 2 — Gate (single required status check)
