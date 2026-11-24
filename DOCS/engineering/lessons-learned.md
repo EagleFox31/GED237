@@ -1113,3 +1113,31 @@ Jusque-là (règle de O du 23/11) : toute PR vers la release qui change un écra
 **Résolution** — Les lignes perdues ont été listées par fichier, en comparant à la base de fusion (lignes de chaque côté absentes de la base et de la tête). L'auteur de la doc a tranché ligne par ligne. La correction tient en un seul commit par-dessus la fusion, sans réécrire l'historique.
 **Prévention vérifiable** — Avant de pousser une fusion où un conflit est résolu en gardant un côté, compter pour chaque fichier les lignes de l'autre côté absentes de la base et du résultat : `comm -23 <(git show OTHER:f | sort -u) <(git show HEAD:f | sort -u) | comm -23 - <(git show BASE:f | sort -u)`. Tout compte non nul est écrit dans le corps de la PR, avec la décision de l'auteur de la doc.
 **Leçon généralisée** — « Aucun marqueur » et « code identique » ne prouvent pas une fusion de doc. La preuve est le compte des lignes que chaque choix efface, rendu avant de pousser.
+
+### LESSON-2026-093 — Tuile accessible : son nom contenait « viser », et le test « Viser » a trouvé deux boutons
+
+- **Date :** 2026-11-23
+- **Catégorie :** tests e2e / sélecteurs
+- **Statut :** resolved (`exact: true` dans `validation-cycle.spec.ts`, PR #609)
+- **Liens :** PR #609, run uat 45149872747, CI de PR 45149802846, `frontend/e2e/specs/uat/validation-cycle.spec.ts`
+
+**Contexte** — #609 ajoute sur chaque carte de `/tasks` une tuile document, qui est un bouton. Son nom accessible est « Ouvrir le document <titre> (<type>) ».
+**Échec / near miss** — SC-VAL-02 échoue aux trois tentatives, en smoke de PR comme en uat complet. Le titre du document de test est « Bordereau à viser ». `card.getByRole('button', { name: 'Viser' })` trouve donc la tuile et le bouton « Viser » : violation du mode strict. SC-VAL-03 (« à rejeter » / « Rejeter ») avait le même défaut, sans avoir encore tourné.
+**Cause racine** — Sans `exact: true`, `getByRole({ name })` compare par sous-chaîne et sans tenir compte de la casse. Un bouton dont le nom reprend une donnée (un titre) peut donc contenir le libellé d'une action voisine. Le jeu de données des specs nomme justement ses documents d'après l'action testée.
+**Résolution** — `exact: true` sur les boutons d'action ciblés dans une carte (lignes 68 et 73).
+**Prévention vérifiable** — (1) Dans une spec, un bouton d'action ciblé par son libellé utilise `exact: true` dès que le conteneur affiche une donnée libre (titre, nom). (2) Toute PR qui ajoute un élément nommé (bouton, lien, aria-label) dans une carte rejoue le smoke et l'uat en local avant le push, pas seulement les tests unitaires et visuels : c'est ce contrôle qui a manqué. Le smoke de la PR a vu l'échec. La sélection uat de #597 aurait lancé tout l'uat sur ce diff (`components/workflow/**`, `lib/**` et `types.ts` relèvent de `all`).
+**Leçon généralisée** — Le nom accessible d'un élément qui reprend une donnée est un texte libre : un sélecteur par sous-chaîne qui le côtoie devient ambigu dès que la donnée contient le mot cherché.
+
+### LESSON-2026-094 — Destination après reconnexion : le test préparait l'expiration sur la mauvaise page, puis vérifiait sans attendre
+
+- **Date :** 2026-11-23
+- **Catégorie :** tests e2e / assertions
+- **Statut :** resolved (#613 fusionnée dans la release ; attente positive de `/dashboard` dans #597, commit e12fe6bf)
+- **Liens :** PR #613, ticket #597, runs uat 45148895378 et 45172155647 (instables), 45176039657 (vert), `frontend/e2e/specs/uat/auth-2fa.spec.ts`, `frontend/services/http/session.ts`
+
+**Contexte** — Les trois tests E1 de SC-AUTH-02 vérifient la reprise de la page voulue après une expiration de session. Le même compte retrouve sa page ; un autre compte arrive sur sa page d'accueil.
+**Échec / near miss** — (1) `auth-2fa.spec.ts:197` est instable : la destination mémorisée est `/dashboard` au lieu de `/audit?e2e=destination`. (2) Q constate que les deux tests « un autre compte » restent verts quand `takePostLoginDestination` ne compare plus le compte.
+**Cause racine** — (1) Les faux jetons étaient injectés sur `/dashboard`, avant d'ouvrir la destination. Une requête de fond du tableau de bord pouvait recevoir le premier 401, et l'application mémorisait alors `/dashboard`. Le produit faisait ce qu'il doit : il garde la page où la session expire. (2) Juste après l'OTP, la page est encore sur `/login`, donc `not.toHaveURL(/\/audit/)` réussit aussitôt. De plus, `expectDashboardVisible` accepte un `aside` ou un `nav` visible, vrai aussi sur `/audit`.
+**Résolution** — `expireOn()` ouvre la destination avec une session valide, vérifie l'URL, injecte les faux jetons et recharge (#613). Les tests « autre compte » attendent `toHaveURL(/\/dashboard/)` avec délai, puis vérifient `not /audit` (#597).
+**Prévention vérifiable** — (1) Une spec qui teste la mémorisation d'une page fait expirer la session sur cette page même. (2) Une assertion négative d'URL (`not.toHaveURL`) suit toujours une attente positive de la page d'arrivée. (3) Preuve par mutant : avec `session.ts` sans comparaison de `userId`, les deux tests « autre compte » doivent échouer (local, 24/11, dac18c08 : mutant 2 échecs (:193, :202), témoin 10/10).
+**Leçon généralisée** — Une assertion négative réussit dès le premier instant si la navigation n'a pas encore eu lieu : elle ne prouve rien sans une attente positive de l'état d'arrivée. Une aide de page objet qui accepte plusieurs signaux (« A ou B visible ») ne distingue pas les pages qui partagent B.
