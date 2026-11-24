@@ -143,8 +143,9 @@ export const BUSINESS_SYNONYM_GROUPS: readonly BusinessSynonymGroup[] = [
   },
   {
     target: { domain: '02_Finances_Comptabilite', folder: 'Achats_et_commandes' },
-    tokens: ['achat', 'achats', 'commande', 'commandes', 'bon', 'bc'],
-    phrases: ['bon de commande', 'bon livraison'],
+    // Devis et proforma précèdent l'achat : ils vont avec les commandes (« pro forma » écrit en deux mots via l'expression).
+    tokens: ['achat', 'achats', 'commande', 'commandes', 'bon', 'bc', 'devis', 'proforma', 'cotation', 'cotations'],
+    phrases: ['bon de commande', 'bon livraison', 'pro forma'],
   },
   {
     target: { domain: '02_Finances_Comptabilite', folder: 'Rapprochements_bancaires' },
@@ -182,7 +183,11 @@ export const BUSINESS_SYNONYM_GROUPS: readonly BusinessSynonymGroup[] = [
   },
   {
     target: { domain: '03_Ressources_Humaines', folder: 'Documents_personnels' },
-    tokens: ['personnel', 'cv', 'conge', 'absence', 'discipline', 'sanction', 'medical', 'medecine', 'evaluation'],
+    tokens: [
+      'personnel', 'cv', 'curriculum', 'vitae', 'conge', 'absence', 'discipline', 'sanction', 'medical', 'medecine',
+      'evaluation',
+    ],
+    phrases: ['curriculum vitae'],
   },
   {
     target: { domain: '03_Ressources_Humaines', folder: 'Formation' },
@@ -213,7 +218,12 @@ export const BUSINESS_SYNONYM_GROUPS: readonly BusinessSynonymGroup[] = [
   },
   {
     target: { domain: '04_Projets_et_Marches', folder: 'Recettes_et_tests' },
-    tokens: ['recette', 'recettes', 'test', 'tests', 'uat', 'validation'],
+    // « recette » seul est ambigu (cuisine, recettes budgétaires) : seules les expressions de recette de test comptent.
+    tokens: ['test', 'tests', 'uat', 'validation'],
+    phrases: [
+      'pv de recette', 'cahier de recette', 'plan de recette', 'tests de recette', 'recette fonctionnelle',
+      'recette technique', 'recette utilisateur', 'recette provisoire', 'recette definitive',
+    ],
   },
   {
     target: { domain: '04_Projets_et_Marches', folder: 'Presentations' },

@@ -1,0 +1,36 @@
+Critere 3 - deux resets demo D1 consecutifs, release d12c4c02, pile jetable ged-tests-q (2026-11-23 14:14-14:15)
+Reset 1 et reset 2 : rc=0, 'demo baseline matches expected'.
+
+Empreintes SHA-256 (identiques entre les deux resets) :
+  r1 bf3a9c5859fe0ae53b44930c9e826bd2805fa4eb81a5760376f7a18ed747d568  r2 bf3a9c5859fe0ae53b44930c9e826bd2805fa4eb81a5760376f7a18ed747d568  compteurs-2026-11-23
+  r1 b3fb28506a87c5f8f05c2dbc633cc96f8ad831e4e19af6166dff417fdbc21aa2  r2 b3fb28506a87c5f8f05c2dbc633cc96f8ad831e4e19af6166dff417fdbc21aa2  base
+  r1 050ed8e06dd9e7ea3dce298df10c42fbe1b25c52acbe4f310fdfbd392feda584  r2 050ed8e06dd9e7ea3dce298df10c42fbe1b25c52acbe4f310fdfbd392feda584  stockage
+  base = 359 documents (titre|statut|classement|unite|domaine|activite|annee|taille|mime|chemin|supprime|versions)
+  stockage = 415 fichiers (sha256 de chaque fichier stocke)
+
+Compteurs (measure_counters.py, identiques sur les deux resets) :
+OK   domains: attendus=4 manquants=[]
+OK   activities: attendus=14 manquants=[]
+OK   classificationRules: attendus=10 manquants=[]
+OK   inactiveRules: attendu=['demo_rule_10'] reel=['demo_rule_10']
+ECART documents.total (hors 10 revues d'un autre tenant): attendu=398 reel=400
+OK   documents.classified: attendu=357 reel=357
+ECART documents.toReview (hors 10 revues d'un autre tenant): attendu=41 reel=43
+OK   byOrgUnit.MINFI-DRH.classified (unite cible): attendu=146 reel=146
+OK   byOrgUnit.MINFI-DAF.classified (unite cible): attendu=137 reel=137
+OK   byOrgUnit.MINFI-DSI.classified (unite cible): attendu=74 reel=74
+OK   byOrgUnit.MINESUP-DAAJ: invisible pour ce compte (isolation tenant)
+OK   trash: attendu=['arrete de nomination_Mireille iBloa-2025', 'attestation formation Mireille Biloa 2025', 'bulletin de salaire - Briic-Mvogo - 2024 - signer', 'contrat cdi Mireille Biloa 2025', 'facture fournisseur_Brice Mvoo-2025', 'facture_lindy Penda-2025', 'fiche de paie - Jep Mbarga - 2024 - corrige', 'fiche de paie_Mireile Biloa-2024'] reel=['arrete de nomination_Mireille iBloa-2025', 'attestation formation Mireille Biloa 2025', 'bulletin de salaire - Briic-Mvogo - 2024 - signer', 'contrat cdi Mireille Biloa 2025', 'facture fournisseur_Brice Mvoo-2025', 'facture_lindy Penda-2025', 'fiche de paie - Jep Mbarga - 2024 - corrige', 'fiche de paie_Mireile Biloa-2024']
+OK   versions[facture fournisseur_Brice Mvoo-2025]: attendu=2 reel=2
+OK   versions[copie - devis - old Roger Ndjodo - 2024 - v2]: attendu=2 reel=2
+OK   versions[old - mandat de paiement - ice MMvago - 2025 - backup]: attendu=2 reel=2
+OK   versions[engagement budgetaire_Armell-Tccahm-2024-final]: attendu=2 reel=2
+OK   versions[bon de commande Nsdine Tsafack 2025]: attendu=2 reel=2
+NON COUVERT imports: pas d'endpoint de lecture (voir la base ou le rapport d'import)
+NON COUVERT locks: pas d'endpoint de lecture (voir la base ou le rapport d'import)
+NON COUVERT live: pas d'endpoint de lecture (voir la base ou le rapport d'import)
+COMPTEURS 17 controles, 2 ecart(s)
+
+Lecture des 2 ECART : +2 revues de classement ouvertes (43 au lieu de 41, total 400 au lieu de 398).
+Les 2 bordereaux DAF du parcours P8 (demo-p8-manifest.json, ajoute le 17/11 par 17f0fb6c, seede 'hors compteurs' par e2e_reset.sh) sont en classement 'pending' :
+ils ajoutent tres probablement leurs 2 revues au compteur toReview. Le releve du 10/11 (avant P8) etait 398/41 sans ecart. Outil de mesure a aligner (V1.1), pas une derive du reset.
