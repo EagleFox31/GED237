@@ -129,69 +129,103 @@ Ils se font à partir de ce texte, sans transcription automatique. Deux cas :
 - **page d'accueil** : un fichier WebVTT, que le spectateur peut afficher ou masquer ;
 - **version messagerie** : sous-titres incrustés dans l'image, car la messagerie démarre aussi en muet.
 
-## Brouillon guidé des vidéos 2, 3 et 4 (24/11, en attente du PO)
+## Texte validé par le PO (24/11)
 
-Calqué sur le texte guidé de la vidéo 1 validé par le PO (`voix/narration.json`, `s1-rangement-g01` à `g11`). Les répliques sont à la première personne. La connexion est montrée en une réplique, sans jamais dire de mot de passe. Les libellés viennent du code de main et des relevés du 22/11 : F doit les confirmer à l'écran. Aucune voix ne sera générée avant l'accord du PO.
+Le PO a validé le texte des quatre vidéos le 24/11, après l'ajout de mots de liaison. La version qui fait foi est le fichier `voix/narration.json` : répliques `g01b` et suivantes pour la vidéo 1, `g01` et suivantes pour les vidéos 2, 3 et 4. Les tableaux ci-dessous en sont la copie mot pour mot. Toute retouche d'une phrase repasse par le PO, puis par ce fichier JSON. Le brouillon guidé du même jour (commit 4ac4e14f) est remplacé par ce texte.
 
-Repère de durée : la vidéo 1 compte 1 444 caractères pour 100 s de voix, soit environ 14,4 caractères par seconde. Avec les gestes muets, chaque vidéo vise 1 min 30 à 1 min 45.
+Repère de durée : environ 14,4 caractères par seconde, mesuré sur la première voix de la vidéo 1. Les durées sont des estimations, à recaler sur les voix générées.
 
-### Vidéo 2 — Recherche (Célestin, chef de service) : 1140 caractères, environ 79 s de voix
+### Décisions du PO (24/11)
 
-| Réplique | Texte |
-|---|---|
-| g01 | « Dans cette vidéo, je retrouve un ancien courrier en quelques secondes. Dans mon service, des centaines de documents s'accumulent, et le bon est toujours long à trouver. » |
-| g02 | « Premièrement, j'ouvre l'application et je me connecte, avec mon compte de chef de service. » |
-| g03 | « Deuxièmement, dans le menu de gauche, j'ouvre la page Mes Documents. » |
-| g04 | « Cette page montre tous les documents de mon service. Je peux les filtrer par catégorie ou par statut, et les ouvrir d'un clic. En haut de l'écran, une barre de recherche fouille tous les titres à la fois. » |
-| g05 | « Ici, je cherche un courrier de transmission envoyé en 2024, pour relire son objet. » |
-| g06 | « Troisièmement, je clique dans la barre de recherche, en haut de l'écran. Je tape un seul mot : transmission. Puis j'appuie sur Entrée. » |
-| g07 | « Quatrièmement, la liste se réduit : il ne reste que les huit courriers de transmission. Tous les autres documents sont mis de côté. » |
-| g08 | « Cinquièmement, je clique sur le courrier de 2024. Sa fiche s'ouvre, avec l'aperçu du document. » |
-| g09 | « Enfin, je lis la date et l'objet : c'est bien le courrier que je cherchais. Sans fouiller une armoire, et sans rien imprimer. » |
-| fin | « Demandez une présentation. » |
+- **Connexion montrée** dans les vidéos 2, 3 et 4, en une réplique, sans jamais dire de mot de passe.
+- **Vidéo 3 :** seule la première connexion, celle du chef de service, est filmée. Les connexions de la responsable puis de Rosine ne sont pas filmées ; la voix dit quand même « je me connecte comme… ».
+- **Vidéo 1, étape 4 :** le titre « Importer » devient « Ranger » avant le tournage (ticket #626, V1.0). La démonstration locale et le site sont mis à jour avec ce titre avant le 30/11.
 
-### Vidéo 3 — Validation (chef de service, puis responsable, puis Rosine) : 1271 caractères, environ 88 s de voix
+### Vidéo 1 — Rangement (Marie, responsable) : 1513 caractères, environ 105 s de voix
 
 | Réplique | Texte |
 |---|---|
-| g01 | « Dans cette vidéo, je fais valider un document sans courir de bureau en bureau. D'habitude, le document attend sur un bureau, et personne ne sait où il en est. » |
-| g02 | « Premièrement, j'ouvre l'application et je me connecte comme chef de service : c'est moi qui vise les documents de mon équipe. » |
-| g03 | « Deuxièmement, dans le menu de gauche, j'ouvre la page Tâches & Suivi. » |
-| g04 | « Cette page rassemble les documents qui attendent ma décision. Pour chacun, je peux le lire, le viser ou le rejeter. » |
-| g05 | « Ici, je vais viser le bordereau de mandatement déposé par Rosine, pour qu'il parte à la signature. » |
-| g06 | « Troisièmement, je clique sur l'aperçu du document pour le lire. Tout est en ordre : je quitte la fiche. » |
-| g07 | « Quatrièmement, je clique sur Viser. Le document part tout seul chez la responsable. » |
-| g08 | « Cinquièmement, je me connecte comme responsable : c'est elle qui donne la signature finale. Le bordereau l'attend dans sa page Tâches & Suivi. » |
-| g09 | « Je clique sur Signer, puis je confirme en cliquant de nouveau sur Signer. » |
-| g10 | « Sixièmement, je me connecte comme Rosine, qui avait déposé le document. Je clique sur la cloche, en haut de l'écran : une notification m'annonce que mon document est approuvé. » |
-| g11 | « Enfin, personne n'a eu à relancer personne, et chacun sait où en est le document. » |
-| fin | « Demandez une présentation. » |
+| `s1-rangement-g01b` | « Dans cette vidéo, je range tout un dossier en une seule fois. Car sur mon bureau, trente-trois fichiers sont mélangés, et je perds donc du temps à chercher. » |
+| `s1-rangement-g02b` | « Premièrement, j'ouvre l'application : pour cela, je double-clique sur son icône, sur mon bureau. » |
+| `s1-rangement-g03b` | « Puis je me connecte avec mon identifiant et mon mot de passe. » |
+| `s1-rangement-g04` | « Deuxièmement, dans le menu de gauche, j'ouvre la page Import en masse. » |
+| `s1-rangement-g05b` | « Cette page sert à ranger d'un coup tout un dossier de mon ordinateur. En effet, l'application trie les fichiers par thème, puis par année. De plus, les fichiers restent sur mon ordinateur : rien n'est envoyé. » |
+| `s1-rangement-g06b` | « Ici, je vais donc ranger mon dossier en vrac, afin de retrouver ensuite chaque fichier en quelques secondes. » |
+| `s1-rangement-g07b` | « À l'étape un, je choisis d'abord Ranger sur mon poste. Ensuite, je clique sur Choisir un dossier, je sélectionne mon dossier en vrac, puis je clique sur Continuer vers la destination. » |
+| `s1-rangement-g08` | « Troisièmement, à l'étape deux, j'indique dans quel dossier ranger. Je garde le Classement intelligent, puis je clique sur Voir l'aperçu du rangement. » |
+| `s1-rangement-g09b` | « Quatrièmement, à l'étape trois, je vérifie avant de copier quoi que ce soit. L'application me montre alors les vingt dossiers qu'elle propose, et elle me signale aussi un fichier en double. » |
+| `s1-rangement-g10b` | « Cinquièmement, je clique sur Créer les dossiers et copier. Ainsi, en quelques secondes, les trente-trois fichiers sont rangés. Il m'en reste toutefois quatre à vérifier, regroupés à part. » |
+| `s1-rangement-g11` | « Enfin, j'ouvre mon dossier : chaque fichier est rangé par thème, puis par année. » |
+| `s1-rangement-e8` | « Demandez une présentation. » |
 
-### Vidéo 4 — Rapports (Marie, responsable) : 1203 caractères, environ 83 s de voix
+### Vidéo 2 — Recherche (Célestin, chef de service) : 1198 caractères, environ 83 s de voix
 
 | Réplique | Texte |
 |---|---|
-| g01 | « Dans cette vidéo, je vois en un coup d'œil ce que mon service a traité. Sans tableau à remplir, et sans rien compter à la main. » |
-| g02 | « Premièrement, j'ouvre l'application et je me connecte comme responsable de l'organisation du service. » |
-| g03 | « Deuxièmement, dans le menu de gauche, j'ouvre la page Rapports. » |
-| g04 | « Cette page résume l'activité de tout l'organisme : les documents suivis, ceux qui sont traités et ceux qui sont en retard. Je peux aussi en tirer un rapport. » |
-| g05 | « Ici, je vais faire le point sur le mois, service par service, pour savoir où il faut agir. » |
-| g06 | « Troisièmement, sur l'onglet Synthèse, je lis les chiffres clés : les documents suivis, les documents traités, et les retards. » |
-| g07 | « Quatrièmement, je clique sur l'onglet Services : je compare la DRH, la DAF et la DSI. Chaque direction a sa ligne, avec ses propres chiffres. » |
-| g08 | « Cinquièmement, je clique sur l'onglet Traitement & délais : je vois tout de suite les documents qui attendent depuis trop longtemps. » |
-| g09 | « Sixièmement, je clique sur Générer un rapport. Je choisis le format, puis je clique sur Générer. Mon rapport est prêt à partager. » |
-| g10 | « Enfin, en quelques clics, je sais où en est chaque service, et ce qui reste à faire. » |
-| fin | « Demandez une présentation. » |
+| `s2-recherche-g01` | « Dans cette vidéo, je retrouve un ancien courrier en quelques secondes. Car dans mon service, des centaines de documents s'accumulent, et le bon est toujours long à trouver. » |
+| `s2-recherche-g02` | « Premièrement, j'ouvre l'application, puis je me connecte avec mon compte de chef de service. » |
+| `s2-recherche-g03` | « Deuxièmement, dans le menu de gauche, j'ouvre la page Mes Documents. » |
+| `s2-recherche-g04` | « Cette page montre tous les documents de mon service. Je peux donc les filtrer par catégorie ou par statut, et les ouvrir d'un clic. De plus, en haut de l'écran, une barre de recherche fouille tous les titres à la fois. » |
+| `s2-recherche-g05` | « Ici, je cherche un courrier de transmission envoyé en 2024, parce que je dois relire son objet. » |
+| `s2-recherche-g06` | « Troisièmement, je clique donc dans la barre de recherche, en haut de l'écran. Ensuite, je tape un seul mot : transmission. Puis j'appuie sur Entrée. » |
+| `s2-recherche-g07` | « Quatrièmement, la liste se réduit aussitôt : il ne reste que les huit courriers de transmission, tandis que tous les autres documents sont mis de côté. » |
+| `s2-recherche-g08` | « Cinquièmement, je clique sur le courrier de 2024. Sa fiche s'ouvre alors, avec l'aperçu du document. » |
+| `s2-recherche-g09` | « Enfin, je lis la date et l'objet : c'est bien le courrier que je cherchais. Et cela, sans fouiller une armoire ni rien imprimer. » |
+| `s2-recherche-g10` | « Demandez une présentation. » |
 
-### Points à trancher ou à vérifier
+### Vidéo 3 — Validation (chef de service, puis responsable, puis Rosine) : 1326 caractères, environ 92 s de voix
 
-- **Vidéo 3, changement de compte (hypothèse).** Les répliques g08 et g10 disent « je me connecte comme… ». Faut-il filmer une connexion par rôle, soit trois, ou une seule pour le chef de service, puis un passage à des fenêtres déjà ouvertes ? À faire trancher par le PO.
-- **Vidéo 3, g10.** La notification affichée dit « Le workflow pour votre document '…' a été approuvé et terminé. » La voix dit « approuvé », sans le mot « workflow ».
-- **Vidéo 4, g07.** Ne pas montrer l'onglet Services si le double comptage relevé le 22/11 (702 documents pour 351) est toujours là sur la pile de tournage.
-- **Libellés à confirmer par F à l'écran** :
-  - menus « Mes Documents », « Tâches & Suivi » et « Rapports » ;
-  - barre de recherche « Rechercher un document, un chemin… » ;
-  - boutons « Viser » et « Signer », et la confirmation « Signer ce document ? » ;
-  - menu de Marie : elle est administrateur, le libellé de ses tâches peut donc différer ;
-  - onglets « Synthèse », « Services » et « Traitement & délais » ;
-  - bouton « Générer un rapport », puis « Générer ».
+| Réplique | Texte |
+|---|---|
+| `s3-validation-g01` | « Dans cette vidéo, je fais valider un document sans courir de bureau en bureau. Car d'habitude, le document attend sur un bureau, et personne ne sait où il en est. » |
+| `s3-validation-g02` | « Premièrement, j'ouvre l'application, puis je me connecte comme chef de service, car c'est moi qui vise les documents de mon équipe. » |
+| `s3-validation-g03` | « Deuxièmement, dans le menu de gauche, j'ouvre la page Tâches & Suivi. » |
+| `s3-validation-g04` | « Cette page rassemble les documents qui attendent ma décision. Ainsi, pour chacun, je peux le lire, puis le viser ou le rejeter. » |
+| `s3-validation-g05` | « Ici, je vais viser le bordereau de mandatement déposé par Rosine, afin qu'il parte à la signature. » |
+| `s3-validation-g06` | « Troisièmement, je clique d'abord sur l'aperçu du document pour le lire. Tout est en ordre, donc je quitte la fiche. » |
+| `s3-validation-g07` | « Quatrièmement, je clique sur Viser. Le document part alors tout seul chez la responsable. » |
+| `s3-validation-g08` | « Cinquièmement, je me connecte maintenant comme responsable, car c'est elle qui donne la signature finale. Et en effet, le bordereau l'attend dans sa page Tâches & Suivi. » |
+| `s3-validation-g09` | « Je clique donc sur Signer, puis je confirme en cliquant de nouveau sur Signer. » |
+| `s3-validation-g10` | « Sixièmement, je me connecte comme Rosine, qui avait déposé le document. Je clique alors sur la cloche, en haut de l'écran : une notification m'annonce que mon document est approuvé. » |
+| `s3-validation-g11` | « Ainsi, personne n'a eu à relancer personne, et chacun sait où en est le document. » |
+| `s3-validation-g12` | « Demandez une présentation. » |
+
+### Vidéo 4 — Rapports (Marie, responsable) : 1251 caractères, environ 87 s de voix
+
+| Réplique | Texte |
+|---|---|
+| `s4-rapports-g01` | « Dans cette vidéo, je vois en un coup d'œil ce que mon service a traité. Et cela, sans tableau à remplir ni rien compter à la main. » |
+| `s4-rapports-g02` | « Premièrement, j'ouvre l'application, puis je me connecte comme responsable de l'organisation du service. » |
+| `s4-rapports-g03` | « Deuxièmement, dans le menu de gauche, j'ouvre la page Rapports. » |
+| `s4-rapports-g04` | « Cette page résume l'activité de tout l'organisme : les documents suivis, ceux qui sont traités, mais aussi ceux qui sont en retard. Je peux également en tirer un rapport. » |
+| `s4-rapports-g05` | « Ici, je vais faire le point sur le mois, service par service, afin de savoir où il faut agir. » |
+| `s4-rapports-g06` | « Troisièmement, je commence par l'onglet Synthèse, où je lis les chiffres clés : les documents suivis, les documents traités, et les retards. » |
+| `s4-rapports-g07` | « Quatrièmement, je clique ensuite sur l'onglet Services, pour comparer la DRH, la DAF et la DSI. En effet, chaque direction a sa ligne, avec ses propres chiffres. » |
+| `s4-rapports-g08` | « Cinquièmement, je clique sur l'onglet Traitement & délais : je vois alors tout de suite les documents qui attendent depuis trop longtemps. » |
+| `s4-rapports-g09` | « Sixièmement, je clique sur Générer un rapport. Je choisis d'abord le format, puis je clique sur Générer. Mon rapport est donc prêt à partager. » |
+| `s4-rapports-g10` | « Ainsi, en quelques clics, je sais où en est chaque service, et ce qui reste à faire. » |
+| `s4-rapports-g11` | « Demandez une présentation. » |
+
+### Écarts entre le texte validé et l'écran (relevés de F le 24/11, lus dans le code)
+
+F a lu ces libellés dans le code ; le frontend est identique sur main et sur la release. F les confirmera à l'écran sur la pile de tournage. Aucune phrase n'est changée ici : chaque écart est soumis au PO, par O.
+
+- **Vidéo 2, `g04` et `g06`.**
+  - Ce que dit le texte : une barre de recherche « en haut de l'écran », puis « j'appuie sur Entrée ».
+  - Ce que dit F :
+    - La barre du haut (« Rechercher un document, un chemin… ») est une autre recherche.
+    - Le champ qui filtre la liste de « Mes Documents » est celui de la liste : « Rechercher par titre, mot-clé ou catégorie… ».
+    - La liste se filtre pendant la frappe, et Entrée n'y ajoute rien.
+  - Deux voies :
+    - filmer avec la barre du haut, si elle mène bien aux huit courriers (à vérifier sur la pile) ;
+    - filmer avec le champ de la liste, et le PO revoit `g04` et `g06`.
+- **Vidéo 2, `g07` et `g08`.**
+  - La liste n'affiche pas de compteur : les « huit courriers » se voient aux lignes restantes.
+  - La fiche s'ouvre en plein écran, avec un onglet « Détails & Aperçu ».
+- **Vidéo 3, `g08`.** Marie, administratrice de l'institution, voit le menu « Tâches & Validations », pas « Tâches & Suivi ».
+- **Vidéo 3, `g10`.**
+  - La notification affichée dit : « Le workflow pour votre document '…' a été approuvé et terminé. » Le mot « workflow » se voit à l'écran ; la voix dit seulement « approuvé ». Le texte est corrigé dans une PR V1.1 encore en brouillon (#562).
+  - La carte de Rosine peut afficher « Signé » au lieu de « Validé » : F le vérifiera à la prise.
+- **Vidéo 4, `g03`.** Chez Marie, le menu s'appelle « Rapports & Statistiques ». La voix dit « la page Rapports ».
+- **Vidéo 4, `g07`.** L'onglet Services comptait chaque document deux fois à la recette du 22/11 (702 documents pour 351). Si c'est encore le cas sur la pile de tournage, ne pas montrer cet onglet ; F le relèvera.
+- **Vidéo 4, onglets.** Il y a quatre onglets : « Synthèse », « Traitement & délais », « Services » et « Activité documentaire ». Le bouton « Générer un rapport » ouvre une fenêtre avec un bouton « Générer », qui affiche « Préparation... » pendant la génération.

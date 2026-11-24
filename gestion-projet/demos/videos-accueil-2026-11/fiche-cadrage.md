@@ -176,3 +176,11 @@ Le PO a demandé des vidéos narrées : « j'ai demandé que ce soit narré ». 
 - **Intertitres :** ils restent. Ils disent l'essentiel même sans le son ni les sous-titres.
 - **Rythme :** les durées des plans s'allongent pour laisser parler la voix (environ 2,5 mots par seconde, au moins 1 s de marge par plan). Les durées à prévoir sont dans `narration.md`.
 - **Leçon :** une hypothèse de cadrage qui contredit une demande du PO se vérifie auprès de lui avant le tournage.
+
+## Décisions du PO (24/11/2026)
+
+Le PO a validé le texte de la voix des quatre vidéos. Le texte et le détail des décisions sont dans `narration.md`, section « Texte validé par le PO (24/11) ».
+
+- **Connexion :** elle est montrée dans les vidéos 2, 3 et 4.
+- **Vidéo 3 :** seule la première connexion est filmée.
+- **Vidéo 1 :** le titre « Importer » de l'étape 4 devient « Ranger » avant le tournage (ticket #626, V1.0). La démonstration locale et le site sont mis à jour avec ce titre avant le 30/11.
