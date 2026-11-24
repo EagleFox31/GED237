@@ -86,16 +86,29 @@ Si le problème n'est pas résolu le 24 à 18:00, garder la release en brouillon
 
 ## 6. Report de `release/v1.0.0` dans main (après le tag)
 
+**Fait le 24/11**, en deux fusions sur main :
+
+- #631 (`8f28aaa0`) : la release jusqu'à #621 et #627 ;
+- #639 (`e7e12055`) : la release jusqu'à #637, tête `d31d8d1e`.
+
+Contrôles du 24/11 :
+
+- `git merge-base --is-ancestor origin/release/v1.0.0 origin/main` est vrai ;
+- le `merge-tree` ci-dessous ne liste plus aucun conflit.
+
+La suite de ce paragraphe décrit la préparation du 23/11. Elle reste la méthode pour un prochain report, par exemple après #642, ouverte sur la release.
+
 **Répétée le 23/11** en local, sans push, deux fois. La première avec la release à `f0268440519d5d99d4f780b10d0e50588b9cadee`, la seconde avec la release figée, à `cae4834f1ccdfc44b202bd4572cf8f2a302ee5d7` (après #580, #586, #587, #588 et #589). Main est à `526e0ef235c1c19f3aee7bb8da69a310960cf24c` les deux fois. La base commune est `a1c15f61`. La seconde répétition retrouve les mêmes 10 conflits, résolus de la même façon. `lessons-learned.md` ne diffère de la première résolution que par le texte de #587.
 
-**À rejouer avant le 24** si la release reçoit d'autres fichiers que ceux de #580, #586, #587, #588 et #589. Ces PR n'ajoutent aucun conflit :
+**Préparation du 23/11.** Les PR #580, #586, #587, #588 et #589 n'ajoutaient aucun conflit :
 
 - #580 ne touche que `frontend/`, #586 que `backend/` (classement) et #588 que `.github/workflows/ci.yml` (une ligne). Main n'a changé aucun de ces fichiers depuis la coupure.
 - #589 ne touche que `deroule-demo.md`, déjà en conflit et traité ci-dessous.
 - #587 ne modifie que le texte de LESSON-2026-088, sans créer de numéro. Ce texte est dans le bloc de la release de `lessons-learned.md`, que la résolution garde en entier.
 - #607 et #609 : frontend seul, contrôle du 23/11 12:30 sur `a4acba95` = 10 fichiers.
+- Après `cae4834f`, ces PR sont aussi entrées sur la release : #598, #607, #609, #612, #613, #614, #617, #596, #619, #590, #621, #627 et #637. Le report du 24/11 les contient toutes.
 
-**Risque #603.** #603 est l'original de #607 pour main. Si #603 entre dans main avant le report, refaire le merge-tree ci-dessous juste avant le report : la liste des conflits peut alors changer dans `frontend/`.
+**Risque #603 (levé).** #603 est l'original de #607 pour main. Elle a été fermée le 24/11 sans entrer dans main.
 
 Avec la release figée (`cae4834f`), et aussi avec la tête de #596 (CHANGELOG, notes et LESSON-2026-091), le contrôle donne toujours les mêmes 10 fichiers. La commande suivante simule la fusion sans rien écrire et liste les fichiers en conflit. Elle doit afficher exactement les 10 fichiers de la table 6.1 :
 
@@ -158,7 +171,25 @@ Lancée dans Docker, avec Postgres 16 en `fsync=off`, ce qui ne change que la vi
 
 Le 24, on relance la même suite sur le commit de report avant de pousser. Le nombre attendu est 711, plus les tests ajoutés à la release après `cae4834f` (aucun si #596 est la seule fusion qui reste avant #121).
 
-## 7. Après le report : tournage des vidéos 2 et 3
+## 7. Tournage des vidéos 2 et 3 (fait le 24/11)
+
+Les deux vidéos ont été tournées le 24/11 sur la pile de tournage de B (port 18080). Elles n'ont pas été tournées sur une pile construite depuis main après le report.
+
+- **Vidéo 2 (recherche) :** lot `videos`, puis l'outil `videos-first` de B. Cet outil date du 13/03/2024 les documents hors lot. Sans lui, le haut de « Mes Documents » montre des titres en désordre.
+- **Vidéo 3 (validation) :** lot `demo`, et non `videos` (choix de O le 24/11). Les deux bordereaux y sont en circuit, sans étiquette E2E.
+- **Relevés faits à l'écran :**
+  - « transmission » donne 8 courriers pour MGR001 ;
+  - le PDF s'affiche dans l'aperçu de la fiche (vidéo 2) et dans la fiche ouverte depuis la tuile (vidéo 3) ;
+  - « Viser », puis « Signer » et sa confirmation fonctionnent ;
+  - la cloche de l'agent reçoit la notification.
+- **E2 bis** (clic sur la tuile) : accepté par le PO le 23/11, et tourné.
+- **Dépendances du tournage :**
+  - #607 (fiche plein écran) ;
+  - #609 (tuile de format) ;
+  - #637 (aperçu PDF : cadre sans sandbox).
+- **Reprise de la vidéo 4 :** elle dépend de #642 (release, ouverte). Sans #642, les boutons de la fenêtre « Générer un rapport » sont coupés à 1152×720.
+
+### Plan initial (23/11)
 
 Les vidéos 2 (recherche) et 3 (validation) se tournent sur main, après ce report. Avant lui, main n'a ni la tuile de format sur /tasks (#609), ni la fiche plein écran avec l'aperçu (#607), ni les boutons « Viser » et « Signer » (`frontend/lib/workflowAction.ts`), et le lot « vidéos » de #566 n'existe que sur la release. Les vidéos 1 (rangement) et 4 (rapports) ne dépendent pas du report.
 
