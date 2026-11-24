@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,7 +128,7 @@ test.describe('Rangement local : contrat LocalWriteResult inchangé', () => {
     expect([...root.dirs.keys()].filter((r) => !ALLOWED_ROOTS.has(r))).toEqual([]);
   });
 
-  test('ZIP : même contrat, mêmes 33 fichiers', async () => {
+  test('ZIP : même contrat, mêmes 33 fichiers, rangés sous les racines du plan', async () => {
     const g = globalThis as Record<string, unknown>;
     g.document ??= { createElement: () => ({ click() {}, remove() {} }), body: { appendChild() {} } };
     g.FileReader ??= class {
@@ -138,7 +139,26 @@ test.describe('Rangement local : contrat LocalWriteResult inchangé', () => {
         b.arrayBuffer().then((r) => { this.result = r; this.onload?.({ target: this }); }, (e) => this.onerror?.(e));
       }
     };
-    const res = await downloadArrangedAsZip(tree(), 'rangement.zip');
+    // Le blob remis au téléchargement est relu : le ZIP porte les chemins de rangement, pas seulement 33 fichiers.
+    let zipBlob: Blob | undefined;
+    const createObjectURL = URL.createObjectURL;
+    URL.createObjectURL = (b: Blob) => { zipBlob = b; return 'blob:rangement'; };
+    let res: Awaited<ReturnType<typeof downloadArrangedAsZip>>;
+    try {
+      res = await downloadArrangedAsZip(tree(), 'rangement.zip');
+    } finally {
+      URL.createObjectURL = createObjectURL;
+    }
     expect(res).toEqual({ ok: 33, errors: [] });
+    expect(zipBlob, 'ZIP remis au téléchargement').toBeDefined();
+    const entries = Object.values((await JSZip.loadAsync(await zipBlob!.arrayBuffer())).files)
+      .filter((e) => !e.dir)
+      .map((e) => e.name);
+    expect(entries).toHaveLength(33);
+    expect(entries.map((p) => p.split('/')[0]!).filter((r) => !ALLOWED_ROOTS.has(r))).toEqual([]);
+    // Chaque fichier est dans le ZIP au chemin que l'aperçu annonce.
+    expect(entries.sort()).toEqual(tree().files.map((f) => `${f.folderPath}/${f.newName}`).sort());
+    expect(entries.some((p) => p.startsWith('02_Finances_Comptabilite/'))).toBe(true);
+    expect(entries.some((p) => p.startsWith('03_Ressources_Humaines/'))).toBe(true);
   });
 });
