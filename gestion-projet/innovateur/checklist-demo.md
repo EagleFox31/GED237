@@ -82,7 +82,7 @@
 ### H-30 min
 
 - [ ] **O** — Vérification des 4 écrans « sensibles » : `/classement` (règle 10 inactive visible, révision du 22/11), `/needs-review` (compteur), `/spaces` DAF (pagination), `/audit` (filtre date prêt) ; *(lots fusionnés)* tableau de bord (tuile doublons = 12), `/classement` (boutons export et import visibles), `/audit` (bouton CSV visible). **Révision du 24/11 (relevé de Q à 09:11 sur `1e055765`)** :
-  - `/audit` n'a **pas de filtre de date** à l'écran, et la V1.0 n'en promet pas (SC-AUD-01, `criteres-acceptation.md`, révision du 17/11). Les filtres sont Action, Effectuée par et type ; les entrées du jour sont en tête. « Exporter (CSV) » est visible.
+  - `/audit` n'a **pas de filtre de date** à l'écran, et la V1.0 n'en promet pas (SC-AUD-01, `criteres-acceptation.md`, révision du 17/11). Les filtres sont Action, Effectuée par et type ; la colonne de date se trie. « Exporter (CSV) » est visible.
   - `/needs-review` redirige vers `/classification-reviews` : « 43 en attente ».
   - `/rules` ouvre « Types de documents ». La règle 10 et l'export/import des règles sont dans `/classement`, onglet des règles.
   - Doublons refusés : 12. `/spaces` DAF : 137 documents. MGR001 : 2 étapes « Visa du chef de service ».

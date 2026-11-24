@@ -57,9 +57,15 @@ def main() -> None:
         check("inactiveRules", sorted(expected["inactiveRules"]), sorted(c for c, r in rules.items() if not r["is_active"]))
     # D1 contract: classified = documents created (live + trash); toReview = open classification reviews
     # (no document). Units of another tenant are invisible to this account, so their reviews are not expected.
+    # An open review attached to a document (a "pending" document loaded by another manifest, e.g. demo-p8)
+    # is outside this contract: it is reported on an INFO line, not counted in toReview.
     visible = set(maps["org"].values())
     foreign = sum(c["toReview"] for u, c in expected.get("byOrgUnit", {}).items() if u not in visible)
-    reviews = [r for r in api.get_all("/classification-reviews") if r.get("review_status") == "open"]
+    open_reviews = [r for r in api.get_all("/classification-reviews") if r.get("review_status") == "open"]
+    reviews = [r for r in open_reviews if r.get("document_id") is None]
+    if len(open_reviews) > len(reviews):
+        lines.append(f"INFO documents.toReview: {len(open_reviews) - len(reviews)} revue(s) ouverte(s) "
+                     "rattachee(s) a un document, hors contrat du manifeste, non comptee(s)")
     if "documents" in expected:
         e = expected["documents"]
         real = {"classified": sum(d["classification_status"] == "classified" for d in docs),
@@ -85,7 +91,7 @@ def main() -> None:
     for k in NOT_COVERED:
         if k in expected:
             lines.append(f"NON COUVERT {k}: pas d'endpoint de lecture (voir la base ou le rapport d'import)")
-    lines.append(f"COMPTEURS {len(lines) - sum(ln.startswith('NON') for ln in lines)} controles, {bad} ecart(s)")
+    lines.append(f"COMPTEURS {len(lines) - sum(ln.startswith(('NON', 'INFO')) for ln in lines)} controles, {bad} ecart(s)")
     emit("\n".join(lines), "compteurs", a.out_dir)
     if bad and not a.no_fail:
         sys.exit(1)
