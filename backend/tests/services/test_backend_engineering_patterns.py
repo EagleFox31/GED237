@@ -131,8 +131,8 @@ def make_rule(**overrides):
         "target_user_id": None,
         "year_strategy": "current",
         "fixed_year": None,
-        "domain": SimpleNamespace(id=uuid.uuid4(), name="Finances"),
-        "activity": SimpleNamespace(id=uuid.uuid4(), name="Budget"),
+        "domain": SimpleNamespace(id=uuid.uuid4(), name="Finances", is_active=True),
+        "activity": SimpleNamespace(id=uuid.uuid4(), name="Budget", is_active=True),
     }
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -488,13 +488,16 @@ async def test_local_storage_patterns(monkeypatch, tmp_path):
     relative, checksum = await service.save_file_with_checksum(
         AsyncUpload("one.txt", payload), "tenant/docs"
     )
-    assert relative == "tenant/docs/one.txt"
+    assert relative.startswith("tenant/docs/") and relative.endswith("_one.txt")
     assert checksum == hashlib.sha256(payload).hexdigest()
     assert service.get_file_content(relative) == payload
-    assert service.get_full_path(relative).endswith("tenant/docs/one.txt")
+    assert service.get_full_path(relative).endswith(relative)
 
     saved = await service.save_file(AsyncUpload("two.txt", b"two"), "tenant/docs")
-    assert saved == "tenant/docs/two.txt"
+    assert saved.startswith("tenant/docs/") and saved.endswith("_two.txt")
+    other = await service.save_file(AsyncUpload("two.txt", b"2"), "tenant/docs")
+    assert other != saved  # same name, own file
+    assert service.get_file_content(saved) == b"two"
 
     renamed = service.rename_file(saved, "renamed.txt")
     assert renamed == "tenant/docs/renamed.txt"
@@ -789,6 +792,7 @@ async def test_workflow_service_patterns(monkeypatch):
     document = SimpleNamespace(
         id=uuid.uuid4(),
         tenant_id=actor.tenant_id,
+        owner_id=uuid.uuid4(),
         current_version_id=version_id,
         status="in_review",
         title="Note",
@@ -797,6 +801,7 @@ async def test_workflow_service_patterns(monkeypatch):
         id=uuid.uuid4(),
         document_id=document.id,
         step_order=1,
+        label="Visa 1",
         status="current",
         assigned_to=actor.id,
         expected_action_type=ActionType.visa,

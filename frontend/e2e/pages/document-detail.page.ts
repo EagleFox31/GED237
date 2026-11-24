@@ -28,7 +28,6 @@ export class DocumentDetailModal {
   readonly fileSizeField: Locator;
   readonly tags: Locator;
   readonly downloadButton: Locator;
-  readonly shareButton: Locator;
 
   // Workflow tab content
   readonly workflowSteps: Locator;
@@ -63,15 +62,15 @@ export class DocumentDetailModal {
     this.versionField = page.locator('text=Version').locator('..').locator('p.font-bold');
     this.fileSizeField = page.locator('text=Taille').locator('..').locator('p.font-bold');
     this.tags = page.locator('span:has-text("#")');
-    this.downloadButton = page.getByRole('button', { name: /télécharger/i });
-    this.shareButton = page.getByRole('button', { name: /partager/i });
+    // L'aperçu peut afficher son propre « Télécharger » : on vise celui des actions rapides.
+    this.downloadButton = page.getByTestId('document-download');
 
     // Workflow content
     this.workflowSteps = page.locator('.relative.flex.items-start.gap-8');
     this.workflowEmpty = page.getByText('Aucune étape de workflow définie.');
     this.workflowLoading = page.locator('.fixed.inset-0 .animate-spin');
-    this.approveButton = page.getByRole('button', { name: /valider/i });
-    this.rejectButton = page.getByRole('button', { name: /rejeter/i });
+    this.approveButton = page.getByRole('button', { name: /^valider/i });
+    this.rejectButton = page.getByRole('button', { name: /^rejeter/i });
 
     // Footer
     this.signButton = page.getByRole('button', { name: /signer numériquement/i });

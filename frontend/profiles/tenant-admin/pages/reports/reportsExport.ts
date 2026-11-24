@@ -1,5 +1,9 @@
 import type { ReportsSeriesKey } from '../../../../services/resources/reports.api';
-import type { ReportsTableRow, ReportsViewMode } from './reportsViewModel';
+import type { ReportsExportFooter, ReportsTableRow, ReportsViewMode } from './reportsViewModel';
+
+type XlsxModule = typeof import('xlsx');
+const ROW_COLUMNS = ['Rubrique', 'Indicateur', 'Valeur', 'État', 'Détail', 'Suite à donner'] as const;
+type RowColumn = (typeof ROW_COLUMNS)[number];
 
 const VIEW_LABELS: Record<ReportsViewMode, string> = {
   synthese: 'vue-generale',
@@ -34,6 +38,7 @@ interface ReportsDocumentGenerationParams {
   rows: ReportsTableRow[];
   seriesTitle?: string;
   seriesPoints?: Array<{ label: string; value: number }>;
+  footer?: ReportsExportFooter;
 }
 
 const REPORT_TYPE_LABELS: Record<ReportsGeneratedReportType, string> = {
@@ -102,29 +107,32 @@ const mapRowsForDetail = (rows: ReportsTableRow[], detailLevel: ReportsReportDet
   });
 };
 
-export const exportReportsRowsCsv = (rows: ReportsTableRow[], viewMode: ReportsViewMode) => {
-  const header = ['Rubrique', 'Indicateur', 'Valeur', 'Explication', 'État', 'Suite à donner'];
-  const lines = [
-    header,
-    ...rows.map((row) => [
-      row.family,
-      row.indicator,
-      row.value,
-      row.detail,
-      STATUS_LABELS[row.status],
-      row.actionHint,
-    ]),
-  ];
-  const csv = lines
-    .map((line) => line.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
-    .join('\n');
-
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  downloadBlob(blob, `rapports-${VIEW_LABELS[viewMode]}-${new Date().toISOString().slice(0, 10)}.csv`);
+/**
+ * Lignes sous le tableau : « Total » repris du serveur (les chiffres de l'écran) puis une note.
+ * Jamais la somme de la colonne : un service compte déjà ses services rattachés.
+ * Une colonne sans total fourni reste vide.
+ */
+export const footerLines = (
+  footer: ReportsExportFooter | undefined,
+  columns: readonly RowColumn[],
+): Array<Array<string | number>> => {
+  if (!footer) return [];
+  const total: Partial<Record<RowColumn, string | number>> = {
+    Rubrique: footer.total.family,
+    Indicateur: footer.total.indicator,
+    Valeur: footer.total.value,
+    Détail: footer.total.detail,
+    'Suite à donner': footer.total.actionHint,
+  };
+  return [columns.map((column) => total[column] ?? ''), [], [footer.note]];
 };
 
-export const exportReportsRowsExcel = async (rows: ReportsTableRow[], viewMode: ReportsViewMode) => {
-  const XLSX = await import('xlsx');
+/** Classeur de l'export des indicateurs, sans écriture : testable hors navigateur. */
+export const buildReportsRowsWorkbook = (
+  XLSX: XlsxModule,
+  rows: ReportsTableRow[],
+  footer?: ReportsExportFooter,
+) => {
   const workbook = XLSX.utils.book_new();
   const sheet = XLSX.utils.json_to_sheet(
     rows.map((row) => ({
@@ -135,9 +143,48 @@ export const exportReportsRowsExcel = async (rows: ReportsTableRow[], viewMode: 
       Détail: row.detail,
       'Suite à donner': row.actionHint,
     })),
+    { header: [...ROW_COLUMNS] },
   );
-
+  const extra = footerLines(footer, ROW_COLUMNS);
+  if (extra.length > 0) XLSX.utils.sheet_add_aoa(sheet, extra, { origin: -1 });
   XLSX.utils.book_append_sheet(workbook, sheet, 'Indicateurs');
+  return workbook;
+};
+
+export const exportReportsRowsCsv = (
+  rows: ReportsTableRow[],
+  viewMode: ReportsViewMode,
+  footer?: ReportsExportFooter,
+) => {
+  const header = ['Rubrique', 'Indicateur', 'Valeur', 'Explication', 'État', 'Suite à donner'];
+  const csvColumns: RowColumn[] = ['Rubrique', 'Indicateur', 'Valeur', 'Détail', 'État', 'Suite à donner'];
+  const lines = [
+    header,
+    ...rows.map((row) => [
+      row.family,
+      row.indicator,
+      row.value,
+      row.detail,
+      STATUS_LABELS[row.status],
+      row.actionHint,
+    ]),
+    ...footerLines(footer, csvColumns),
+  ];
+  const csv = lines
+    .map((line) => line.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  downloadBlob(blob, `rapports-${VIEW_LABELS[viewMode]}-${new Date().toISOString().slice(0, 10)}.csv`);
+};
+
+export const exportReportsRowsExcel = async (
+  rows: ReportsTableRow[],
+  viewMode: ReportsViewMode,
+  footer?: ReportsExportFooter,
+) => {
+  const XLSX = await import('xlsx');
+  const workbook = buildReportsRowsWorkbook(XLSX, rows, footer);
   XLSX.writeFile(workbook, `rapports-${VIEW_LABELS[viewMode]}-${new Date().toISOString().slice(0, 10)}.xlsx`);
 };
 
@@ -166,6 +213,7 @@ const exportGeneratedReportCsv = ({
   rows,
   seriesTitle,
   seriesPoints = [],
+  footer,
 }: ReportsDocumentGenerationParams) => {
   const rowLines = mapRowsForDetail(rows, detailLevel);
   const firstRow = rowLines[0];
@@ -179,6 +227,7 @@ const exportGeneratedReportCsv = ({
     [],
     rowHeaders,
     ...rowLines.map((row) => rowHeaders.map((header) => String(row[header as keyof typeof row] ?? ''))),
+    ...footerLines(footer, rowHeaders as RowColumn[]).map((line) => line.map(String)),
   ];
 
   if (seriesPoints.length > 0) {
@@ -206,6 +255,7 @@ const exportGeneratedReportExcel = async ({
   rows,
   seriesTitle,
   seriesPoints = [],
+  footer,
 }: ReportsDocumentGenerationParams) => {
   const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
@@ -220,7 +270,10 @@ const exportGeneratedReportExcel = async ({
   ]);
   XLSX.utils.book_append_sheet(workbook, coverSheet, 'Paramètres');
 
-  const rowSheet = XLSX.utils.json_to_sheet(mapRowsForDetail(rows, detailLevel));
+  const columns = selectRowColumns(detailLevel);
+  const rowSheet = XLSX.utils.json_to_sheet(mapRowsForDetail(rows, detailLevel), { header: [...columns] });
+  const extra = footerLines(footer, columns);
+  if (extra.length > 0) XLSX.utils.sheet_add_aoa(rowSheet, extra, { origin: -1 });
   XLSX.utils.book_append_sheet(workbook, rowSheet, 'Indicateurs');
 
   if (seriesPoints.length > 0) {
@@ -244,6 +297,7 @@ const exportGeneratedReportPdf = ({
   rows,
   seriesTitle,
   seriesPoints = [],
+  footer,
 }: ReportsDocumentGenerationParams) => {
   const printableWindow = window.open('', '_blank', 'width=1100,height=800');
   if (!printableWindow) return;
@@ -263,6 +317,11 @@ const exportGeneratedReportPdf = ({
       return `<tr>${columns.map((column) => `<td>${String(mapped[column]).replace(/</g, '&lt;')}</td>`).join('')}</tr>`;
     })
     .join('');
+  const [totalCells] = footerLines(footer, columns);
+  const totalHtml = footer && totalCells
+    ? `<tr>${totalCells.map((cell) => `<th>${String(cell).replace(/</g, '&lt;')}</th>`).join('')}</tr>`
+    : '';
+  const noteHtml = footer ? `<p>${footer.note.replace(/</g, '&lt;')}</p>` : '';
 
   const seriesHtml = seriesPoints.length > 0
     ? `
@@ -306,8 +365,9 @@ const exportGeneratedReportPdf = ({
           <thead>
             <tr>${columns.map((column) => `<th>${column}</th>`).join('')}</tr>
           </thead>
-          <tbody>${rowHtml}</tbody>
+          <tbody>${rowHtml}${totalHtml}</tbody>
         </table>
+        ${noteHtml}
         ${seriesHtml}
       </body>
     </html>
