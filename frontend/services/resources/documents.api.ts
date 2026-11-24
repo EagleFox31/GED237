@@ -117,6 +117,13 @@ export const documentsApi = {
             'Téléchargement du contenu impossible',
         ),
 
+    /**
+     * Vignette légère (image ou 1re page de PDF) d'un document, sans entrée de consultation dans l'audit.
+     * Silencieuse : l'appelant affiche une tuile de repli si elle manque (404) ou échoue.
+     */
+    getDocumentThumbnailBlob: (id: string): Promise<Blob> =>
+        apiCallBlob(`/documents/${id}/thumbnail`, {}, 'Vignette indisponible', { silent: true }),
+
     updateDocument: (id: string, data: Partial<Document>): Promise<Document> =>
         apiCall<Document>(
             `/documents/${id}`,
