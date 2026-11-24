@@ -158,7 +158,7 @@ Repère de durée : environ 14,4 caractères par seconde, mesuré sur la premiè
 | `s1-rangement-g11` | « Enfin, j'ouvre mon dossier : chaque fichier est rangé par thème, puis par année. » |
 | `s1-rangement-e8` | « Demandez une présentation. » |
 
-### Vidéo 2 — Recherche (Célestin, chef de service) : 1198 caractères, environ 83 s de voix
+### Vidéo 2 — Recherche (Célestin, chef de service) : 1172 caractères, environ 81 s de voix
 
 | Réplique | Texte |
 |---|---|
@@ -167,38 +167,38 @@ Repère de durée : environ 14,4 caractères par seconde, mesuré sur la premiè
 | `s2-recherche-g03` | « Deuxièmement, dans le menu de gauche, j'ouvre la page Mes Documents. » |
 | `s2-recherche-g04` | « Cette page montre tous les documents de mon service. Je peux donc les filtrer par catégorie ou par statut, et les ouvrir d'un clic. De plus, en haut de l'écran, une barre de recherche fouille tous les titres à la fois. » |
 | `s2-recherche-g05` | « Ici, je cherche un courrier de transmission envoyé en 2024, parce que je dois relire son objet. » |
-| `s2-recherche-g06` | « Troisièmement, je clique donc dans la barre de recherche, en haut de l'écran. Ensuite, je tape un seul mot : transmission. Puis j'appuie sur Entrée. » |
+| `s2-recherche-g06` | « Troisièmement, je clique donc dans la barre de recherche, en haut de l'écran. Ensuite, je tape un seul mot : transmission. » |
 | `s2-recherche-g07` | « Quatrièmement, la liste se réduit aussitôt : il ne reste que les huit courriers de transmission, tandis que tous les autres documents sont mis de côté. » |
 | `s2-recherche-g08` | « Cinquièmement, je clique sur le courrier de 2024. Sa fiche s'ouvre alors, avec l'aperçu du document. » |
 | `s2-recherche-g09` | « Enfin, je lis la date et l'objet : c'est bien le courrier que je cherchais. Et cela, sans fouiller une armoire ni rien imprimer. » |
 | `s2-recherche-g10` | « Demandez une présentation. » |
 
-### Vidéo 3 — Validation (chef de service, puis responsable, puis Rosine) : 1326 caractères, environ 92 s de voix
+### Vidéo 3 — Validation (chef de service, puis responsable, puis Rosine) : 1324 caractères, environ 92 s de voix
 
 | Réplique | Texte |
 |---|---|
 | `s3-validation-g01` | « Dans cette vidéo, je fais valider un document sans courir de bureau en bureau. Car d'habitude, le document attend sur un bureau, et personne ne sait où il en est. » |
 | `s3-validation-g02` | « Premièrement, j'ouvre l'application, puis je me connecte comme chef de service, car c'est moi qui vise les documents de mon équipe. » |
-| `s3-validation-g03` | « Deuxièmement, dans le menu de gauche, j'ouvre la page Tâches & Suivi. » |
+| `s3-validation-g03` | « Deuxièmement, dans le menu de gauche, j'ouvre Tâches & Suivi. » |
 | `s3-validation-g04` | « Cette page rassemble les documents qui attendent ma décision. Ainsi, pour chacun, je peux le lire, puis le viser ou le rejeter. » |
 | `s3-validation-g05` | « Ici, je vais viser le bordereau de mandatement déposé par Rosine, afin qu'il parte à la signature. » |
 | `s3-validation-g06` | « Troisièmement, je clique d'abord sur l'aperçu du document pour le lire. Tout est en ordre, donc je quitte la fiche. » |
 | `s3-validation-g07` | « Quatrièmement, je clique sur Viser. Le document part alors tout seul chez la responsable. » |
-| `s3-validation-g08` | « Cinquièmement, je me connecte maintenant comme responsable, car c'est elle qui donne la signature finale. Et en effet, le bordereau l'attend dans sa page Tâches & Suivi. » |
+| `s3-validation-g08` | « Cinquièmement, je me connecte maintenant comme responsable, car c'est elle qui donne la signature finale. Et en effet, le bordereau l'attend dans sa page Tâches & Validations. » |
 | `s3-validation-g09` | « Je clique donc sur Signer, puis je confirme en cliquant de nouveau sur Signer. » |
 | `s3-validation-g10` | « Sixièmement, je me connecte comme Rosine, qui avait déposé le document. Je clique alors sur la cloche, en haut de l'écran : une notification m'annonce que mon document est approuvé. » |
 | `s3-validation-g11` | « Ainsi, personne n'a eu à relancer personne, et chacun sait où en est le document. » |
 | `s3-validation-g12` | « Demandez une présentation. » |
 
-### Vidéo 4 — Rapports (Marie, responsable) : 1251 caractères, environ 87 s de voix
+### Vidéo 4 — Rapports (Marie, responsable) : 1254 caractères, environ 87 s de voix
 
 | Réplique | Texte |
 |---|---|
 | `s4-rapports-g01` | « Dans cette vidéo, je vois en un coup d'œil ce que mon service a traité. Et cela, sans tableau à remplir ni rien compter à la main. » |
 | `s4-rapports-g02` | « Premièrement, j'ouvre l'application, puis je me connecte comme responsable de l'organisation du service. » |
-| `s4-rapports-g03` | « Deuxièmement, dans le menu de gauche, j'ouvre la page Rapports. » |
+| `s4-rapports-g03` | « Deuxièmement, dans le menu de gauche, j'ouvre la page Rapports & Statistiques. » |
 | `s4-rapports-g04` | « Cette page résume l'activité de tout l'organisme : les documents suivis, ceux qui sont traités, mais aussi ceux qui sont en retard. Je peux également en tirer un rapport. » |
-| `s4-rapports-g05` | « Ici, je vais faire le point sur le mois, service par service, afin de savoir où il faut agir. » |
+| `s4-rapports-g05` | « Ici, je vais faire le point, service par service, afin de savoir où il faut agir. » |
 | `s4-rapports-g06` | « Troisièmement, je commence par l'onglet Synthèse, où je lis les chiffres clés : les documents suivis, les documents traités, et les retards. » |
 | `s4-rapports-g07` | « Quatrièmement, je clique ensuite sur l'onglet Services, pour comparer la DRH, la DAF et la DSI. En effet, chaque direction a sa ligne, avec ses propres chiffres. » |
 | `s4-rapports-g08` | « Cinquièmement, je clique sur l'onglet Traitement & délais : je vois alors tout de suite les documents qui attendent depuis trop longtemps. » |
@@ -206,26 +206,21 @@ Repère de durée : environ 14,4 caractères par seconde, mesuré sur la premiè
 | `s4-rapports-g10` | « Ainsi, en quelques clics, je sais où en est chaque service, et ce qui reste à faire. » |
 | `s4-rapports-g11` | « Demandez une présentation. » |
 
-### Écarts entre le texte validé et l'écran (relevés de F le 24/11, lus dans le code)
+### Libellés à l'écran (relevés de F le 24/11, lus dans le code)
 
-F a lu ces libellés dans le code ; le frontend est identique sur main et sur la release. F les confirmera à l'écran sur la pile de tournage. Aucune phrase n'est changée ici : chaque écart est soumis au PO, par O.
+F a lu les libellés dans le code ; le frontend est identique sur main et sur la release. F les confirmera mot pour mot à l'écran, sur la pile de tournage. O a aligné cinq répliques sur ces relevés et en a rendu compte au PO :
+- `s2-recherche-g06` : « Puis j'appuie sur Entrée » est retiré, car la liste se filtre pendant la frappe ;
+- `s3-validation-g03` : « j'ouvre Tâches & Suivi » ;
+- `s3-validation-g08` : « sa page Tâches & Validations », le menu de Marie, administratrice de l'institution ;
+- `s4-rapports-g03` : « la page Rapports & Statistiques » ;
+- `s4-rapports-g05` : « sur le mois » est retiré, car l'écran ne propose pas de choix de période.
 
-- **Vidéo 2, `g04` et `g06`.**
-  - Ce que dit le texte : une barre de recherche « en haut de l'écran », puis « j'appuie sur Entrée ».
-  - Ce que dit F :
-    - La barre du haut (« Rechercher un document, un chemin… ») est une autre recherche.
-    - Le champ qui filtre la liste de « Mes Documents » est celui de la liste : « Rechercher par titre, mot-clé ou catégorie… ».
-    - La liste se filtre pendant la frappe, et Entrée n'y ajoute rien.
-  - Deux voies :
-    - filmer avec la barre du haut, si elle mène bien aux huit courriers (à vérifier sur la pile) ;
-    - filmer avec le champ de la liste, et le PO revoit `g04` et `g06`.
-- **Vidéo 2, `g07` et `g08`.**
-  - La liste n'affiche pas de compteur : les « huit courriers » se voient aux lignes restantes.
-  - La fiche s'ouvre en plein écran, avec un onglet « Détails & Aperçu ».
-- **Vidéo 3, `g08`.** Marie, administratrice de l'institution, voit le menu « Tâches & Validations », pas « Tâches & Suivi ».
+Points encore ouverts :
+
+- **Vidéo 2, barre de recherche.** Sur « Mes Documents », la barre de l'en-tête est le filtre de la page. Son texte d'aide y est « Rechercher par titre, mot-clé ou catégorie… » (relevé de F dans le code de l'en-tête). « En haut de l'écran » est donc juste. Les huit courriers seront comptés sur la pile, une fois chargée avec le lot « vidéos ». La liste n'affiche pas de compteur : les « huit courriers » se voient aux lignes restantes. La fiche s'ouvre en plein écran, avec un onglet « Détails & Aperçu ».
 - **Vidéo 3, `g10`.**
-  - La notification affichée dit : « Le workflow pour votre document '…' a été approuvé et terminé. » Le mot « workflow » se voit à l'écran ; la voix dit seulement « approuvé ». Le texte est corrigé dans une PR V1.1 encore en brouillon (#562).
+  - La notification affichée dit : « Le workflow pour votre document '…' a été approuvé et terminé. » Le mot « workflow » se voit à l'écran ; la voix dit seulement « approuvé ».
+  - Le correctif est dans une PR V1.1 encore en brouillon, #562. Le PO en est informé, et le point n'est pas bloquant.
   - La carte de Rosine peut afficher « Signé » au lieu de « Validé » : F le vérifiera à la prise.
-- **Vidéo 4, `g03`.** Chez Marie, le menu s'appelle « Rapports & Statistiques ». La voix dit « la page Rapports ».
-- **Vidéo 4, `g07`.** L'onglet Services comptait chaque document deux fois à la recette du 22/11 (702 documents pour 351). Si c'est encore le cas sur la pile de tournage, ne pas montrer cet onglet ; F le relèvera.
-- **Vidéo 4, onglets.** Il y a quatre onglets : « Synthèse », « Traitement & délais », « Services » et « Activité documentaire ». Le bouton « Générer un rapport » ouvre une fenêtre avec un bouton « Générer », qui affiche « Préparation... » pendant la génération.
+- **Vidéo 4, `g07`.** À la recette du 22/11, l'onglet Services comptait chaque document deux fois (702 documents pour 351). Si c'est encore le cas sur la pile de tournage, ne pas montrer cet onglet. F le relèvera.
+- **Vidéo 4, onglets.** La page a quatre onglets : « Synthèse », « Traitement & délais », « Services » et « Activité documentaire ». Le bouton « Générer un rapport » ouvre une fenêtre dont le bouton « Générer » affiche « Préparation... » pendant la génération.
