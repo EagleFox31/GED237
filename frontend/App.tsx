@@ -5,6 +5,7 @@ import { useAuthStore } from './stores/authStore';
 import { DEFAULT_ROUTE_BY_PROFILE, defaultRouteForProfile } from './lib/defaultRoute';
 import { takePostLoginDestination, accountKeyOf } from './services';
 import { pushClientOperationError } from './lib/errors';
+import { REPORTS_DENIED_MESSAGE, REPORTS_PROFILES } from './lib/reportsAccess';
 
 import ErrorBoundary from './components/ErrorBoundary';
 import ErrorOverlay from './components/ErrorOverlay';
@@ -273,7 +274,7 @@ const AppLayout: React.FC = () => {
             <Route path="/ingestion" element={<RequireProfile allow={LOCAL_TOOLS_PROFILES} message={LOCAL_TOOLS_DENIED_MESSAGE}><DirectoryIngestion /></RequireProfile>} />
             <Route path="/local-library" element={<RequireProfile allow={LOCAL_TOOLS_PROFILES} message={LOCAL_TOOLS_DENIED_MESSAGE}><LocalLibraryPage /></RequireProfile>} />
             <Route path="/audit" element={<AuditLogs />} />
-            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/reports" element={<RequireProfile allow={REPORTS_PROFILES} message={REPORTS_DENIED_MESSAGE}><ReportsPage /></RequireProfile>} />
             <Route path="/trash" element={<TrashPage />} />
             <Route path="/duplicates" element={<DuplicatesPage />} />
             <Route path="/change-password" element={<ChangePassword />} />

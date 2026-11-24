@@ -991,14 +991,14 @@ Dans les deux cas, la documentation décrit un réglage qui ne fait rien en Dock
 
 - **Date :** 2026-11-23
 - **Catégorie :** ci / process
-- **Statut :** open (règle de fusion appliquée ; l'ajout de l'E2E au gate attend une décision)
-- **Liens :** `.github/workflows/ci.yml` (job `gate`), DEC-2026-002
+- **Statut :** resolved (#583 : `e2e` dans les `needs` du gate)
+- **Liens :** `.github/workflows/ci.yml` (job `gate`), DEC-2026-002, #579, #583, `scripts/ci_gate_check.sh`
 
 **Contexte** — Les fusions se décident sur le contrôle requis « CI Gate ».
 **Échec / near miss** — « CI Gate » était vert alors que des jobs « E2E smoke (Playwright) » tournaient encore. Une fusion à ce moment-là n'aurait pas attendu leur résultat.
 **Cause racine** — L'E2E est volontairement absent des `needs` du job `gate` : la dérogation RAIDER-D (DEC-2026-002) le rendait non bloquant jusqu'au 2026-11-21. Le commentaire du workflow prévoit de l'ajouter ensuite, mais cela n'a pas été fait à l'échéance. Un E2E rouge ne rend donc pas non plus le gate rouge.
-**Résolution** — Les fusions attendent qu'aucun contrôle ne soit en cours.
-**Prévention** — Avant une fusion : `gh pr checks <n>` ne doit montrer aucun contrôle `pending` ni `fail`, quel que soit l'état de « CI Gate ». L'ajout de `e2e` aux `needs` du gate, prévu par la dérogation échue, est à décider explicitement.
+**Résolution** — Les fusions attendent qu'aucun contrôle ne soit en cours. Puis #583 (23/11) ajoute `e2e` aux `needs` du job `gate`, qui reste en `if: always()`. Un E2E en échec ou annulé fait échouer le gate ; un E2E écarté par la carte d'impact le laisse passer.
+**Prévention** — `scripts/test_ci_gate_check.sh`, joué en CI, couvre un E2E rouge, annulé et écarté. Avant une fusion, `gh pr checks <n>` ne doit toujours montrer aucun contrôle `pending` ni `fail`.
 **Leçon généralisée** — Une dérogation datée doit avoir une action de clôture suivie. Un contrôle agrégé ne garantit que ce dont il dépend vraiment : lire ses `needs` avant de s'y fier.
 
 ### LESSON-2026-089 — Comportement décrit au PO sans lire le code : « Documents en cours » comptait aussi les brouillons
@@ -1037,3 +1037,21 @@ Dans les deux cas, la documentation décrit un réglage qui ne fait rien en Dock
 - l'ancienne image est supprimée par son id (`docker rmi` nominatif, jamais de prune) quand aucun conteneur ne l'utilise ; sinon, la commande à lancer après le redémarrage est affichée.
 **Prévention** — `scripts/test_push_image.sh` tourne en CI avec de faux docker, ssh et scp. Il couvre le premier transfert, le no-op au second passage, la reprise sans renvoi, le découpage périmé, l'ancienne image encore utilisée ou encore nommée, et le nom identique. Si l'ancienne image n'est plus supprimée, le test échoue (vérifié par mutation).
 **Leçon généralisée** — Un script d'exploitation qui touche un serveur entre dans le dépôt avec un test sans réseau. Il est réglé par l'environnement et n'efface que ce qu'il a lui-même remplacé, désigné par son id.
+
+### LESSON-2026-091 — Une PR validée a rendu périmé un test uat qui ne tourne que la nuit
+
+- **Date :** 2026-11-23
+- **Catégorie :** ci / tests e2e
+- **Statut :** open (correctif de la spec chez F ; garde-fou prévu après le tag)
+- **Liens :** #580 (commit `297998e0`), `frontend/e2e/specs/uat/manager-reports.spec.ts`, `.github/workflows/e2e-uat-nightly.yml`, `docker-compose.e2e.yml` (`E2E_ARGS`), run 45131072482
+
+**Contexte** — #580 donne volontairement l'onglet « Synthèse » des rapports au manager et à l'admin de service. Elle a été validée par Q, et sa CI était verte (E2E smoke compris). Elle a été fusionnée sur `release/v1.0.0` le 23/11 à 07:02Z.
+**Échec / near miss** — L'essai à blanc du tag, le 23/11 à 07:26Z, a fait tourner l'uat à la main sur la release : 93 réussis et 1 échec, reproduit à chaque reprise. `manager-reports.spec.ts:29` attend encore 0 onglet « Synthèse ». Le contrôle suivant ne s'exécute plus : aucun appel de toute l'institution côté manager (ligne 32), c'est-à-dire la garde de périmètre. Une veille de tag, le trou est donc double : un test rouge et une garde de sécurité muette.
+**Cause racine** — Les specs `e2e/specs/uat/` ne tournent que dans `e2e-uat-nightly.yml`. Ce workflow est programmé sur la branche par défaut seulement, et lancé à la main sur une release. Le job e2e des PR lance seulement `--project=smoke` (valeur par défaut d'`E2E_ARGS`). La carte d'impact ne relie aucun chemin du code aux specs uat. Une PR peut donc changer un écran couvert par l'uat sans qu'aucun contrôle de la PR ne lance ce test.
+**Résolution** — Spec mise à jour par F, après vérification des appels de la Synthèse côté manager. Un seul uat est relancé sur la tête corrigée avant le tag.
+**Prévention** — À vérifier après le tag :
+1. Le job e2e des PR lance aussi les specs uat que touche la PR, d'après une table déclarative chemins → specs dans `.github/appfactory-impact.json`. Un chemin frontend absent de la table lance tout l'uat.
+2. `scripts/check-impact-gates.py` échoue si une spec de `e2e/specs/uat/` n'est couverte par aucune entrée de la table.
+3. Mutation : une PR qui ne modifie que `ReportsPage.tsx` doit faire tourner `manager-reports.spec.ts` dans son job e2e.
+Jusque-là (règle de O du 23/11) : toute PR vers la release qui change un écran ou un droit passe, avant sa fusion, un uat complet lancé à la main sur sa tête (`gh workflow run e2e-uat-nightly.yml --ref <branche>`).
+**Leçon généralisée** — Un test qui ne tourne pas sur la PR ne protège pas la PR. Une suite planifiée qui garde un contrat (périmètre, droits) doit pouvoir être déclenchée par l'impact du changement. Sinon, elle n'arrête rien avant la fusion : elle constate après coup.

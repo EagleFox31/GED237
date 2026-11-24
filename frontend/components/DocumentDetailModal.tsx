@@ -1,6 +1,8 @@
 // frontend/components/DocumentDetailModal.tsx
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Icons } from '../constants';
+import { DocumentPreview } from './preview';
 import { Document, WorkflowStep, getStatusLabel, getFileTypeLabel, formatDate, formatFileSize } from '../types';
 import { api } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
@@ -9,6 +11,8 @@ import { RejectReasonDialog } from './workflow/RejectReasonDialog';
 import { downloadName } from '../lib/downloadName';
 import { notifyTasksChanged } from '../lib/taskCount';
 import { useEscapeToClose } from '../hooks/useEscapeToClose';
+import { useCan } from '../hooks/useCan';
+import { canMoveToTrash } from '../lib/trashRules';
 
 // Profils autorisés à archiver (parité avec « documents, archive » de backend/app/core/authz/policy.csv,
 // super_admin via manage). Liste blanche : l'API fait foi, l'écran n'est jamais plus permissif qu'elle.
@@ -32,6 +36,14 @@ const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({ document: ini
   const [archiving, setArchiving] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [trashing, setTrashing] = useState(false);
+  // Même règle que DELETE /documents/{id} (lib/trashRules) : le bouton n'est proposé qu'à qui peut le faire.
+  const userId = useAuthStore((s) => s.userProfile?.userId);
+  const rights = useCan('documents:delete', 'documents:delete_own', 'documents:trash_own');
+  const canTrash = canMoveToTrash(document, userId, {
+    delete: rights['documents:delete'],
+    deleteOwn: rights['documents:delete_own'],
+    trashOwn: rights['documents:trash_own'],
+  });
   const handleTrash = async () => {
     setTrashing(true);
     try {
@@ -198,7 +210,9 @@ const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({ document: ini
     }
   };
 
-  return (
+  // Rendue dans <body> : ouverte depuis une carte `.glass` (backdrop-filter), une fenêtre `fixed` serait
+  // positionnée et coupée par cette carte au lieu de couvrir l'écran (« Voir le document » des tâches).
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-8 animate-in fade-in zoom-in duration-300">
       <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-md" onClick={onClose}></div>
 
@@ -262,7 +276,16 @@ const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({ document: ini
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-8 bg-slate-50/30">
           {activeTab === 'info' && (
-            <div className="grid grid-cols-1 gap-8 h-full">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-8 lg:h-full">
+              <section aria-label="Aperçu du document" className="min-h-[60vh] lg:min-h-0 lg:h-full rounded-3xl bg-white border border-slate-200/60 overflow-hidden">
+                <DocumentPreview
+                  documentId={document.id}
+                  filename={downloadName(document)}
+                  mimeType={document.mime_type}
+                  onDownload={handleDownload}
+                  className="h-full w-full"
+                />
+              </section>
               <div className="space-y-6">
                 <div className="glass p-6 rounded-3xl border-white space-y-4">
                   <h3 className="text-sm font-bold text-slate-800 uppercase tracking-widest">Métadonnées Officielles</h3>
@@ -450,7 +473,7 @@ const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({ document: ini
 
         {/* Footer actions */}
         <div className="p-6 bg-slate-100/50 border-t border-slate-200/50 flex justify-end gap-3">
-          {onTrashed && (
+          {onTrashed && canTrash && (
             <button
               type="button"
               onClick={() => handleTrash()}
@@ -499,7 +522,8 @@ const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({ document: ini
           if (pending) void handleValidate(pending.stepId, pending.actionType, pending.outcome, reason);
         }}
       />
-    </div>
+    </div>,
+    window.document.body,
   );
 };
 

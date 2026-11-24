@@ -159,13 +159,17 @@ test.describe('SC-AUTH-02 — Prolonger une session active', () => {
 
   const DESTINATION = 'audit?e2e=destination';
 
+  // La session expire sur la page de destination : l'application mémorise la page affichée au premier 401.
+  // Jetons faussés avant d'y aller, un 401 d'une requête de fond pouvait tomber sur /dashboard (runs 45148895378, 45172155647).
   async function expireOn(page: Page) {
+    await page.goto(DESTINATION);
+    await expect(page).toHaveURL(/\/audit\?e2e=destination/);
     await page.evaluate((bogus) => {
       sessionStorage.setItem('access_token', bogus);
       sessionStorage.setItem('token', bogus);
       sessionStorage.setItem('refresh_token', bogus);
     }, BOGUS_TOKEN);
-    await page.goto(DESTINATION);
+    await page.reload();
     await new LoginPage(page).expectLoginPageVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('post_login_destination')), 'destination mémorisée').toContain('/audit?e2e=destination');
   }

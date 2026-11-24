@@ -1,5 +1,5 @@
 import type { ClassificationRule } from '../../types';
-import { bestScoredBusinessRuleMatch, folderPathFromClassificationRule } from './businessRulePaths';
+import { bestScoredBusinessRuleMatch } from './businessRulePaths';
 import {
   AUTO_VALIDATE_MIN_CONFIDENCE,
   CATCH_ALL_FOLDER_NAMES,
@@ -14,6 +14,7 @@ import {
 import { tokenizeFilenameNormStrings } from './filenameTokens';
 import {
   computeOfficialLexiconCandidates,
+  remapTaxonomyWinnerToOfficialPath,
   scoreOfficialTargetFromFilename,
 } from './officialMatching';
 import { getExt, sanitizeFolderPath, sanitizeFolderSegment, sanitizeName, stripExtension } from './paths';
@@ -235,8 +236,18 @@ const classifyByBusinessRulesFlow = (
 
   if (rules && rules.length > 0) {
     const br = bestScoredBusinessRuleMatch(file, rules);
-    if (br && br.score >= REVIEW_MIN_CONFIDENCE) {
-      const folderPath = folderPathFromClassificationRule(file, br.rule);
+    // Le domaine et l'activité d'une règle sont des libellés propres à l'institution :
+    // ils sont ramenés au plan 01–06 pour garder une seule nomenclature de racines.
+    // Sans dossier officiel pour l'activité, la règle n'impose pas son chemin et le
+    // fichier suit le circuit ci-dessous (nom de fichier, référentiel, puis 99_A_Verifier).
+    const folderPath =
+      br && br.score >= REVIEW_MIN_CONFIDENCE
+        ? remapTaxonomyWinnerToOfficialPath(
+            { domainName: br.rule.domain_name ?? '', activityName: br.rule.activity_name ?? '' },
+            file,
+          )
+        : null;
+    if (br && folderPath) {
       return {
         folderPath,
         decision: makeDecision({

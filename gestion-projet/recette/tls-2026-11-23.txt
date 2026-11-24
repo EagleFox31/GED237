@@ -1,0 +1,13 @@
+Critere 5 - preuve HTTPS sur la release d12c4c02 (2026-11-23 14:18-14:20, poste Windows, Docker Desktop)
+Pile isolee qtls (HTTP 18190, HTTPS 18543), autorite mkcert jetable (jamais -install, cle supprimee en fin).
+Image API construite depuis la release (cache, +5 Mo) ; FRONT NON RECONSTRUIT : alias qtls-frontend sur rec10-frontend (accord O), retire par nom de tag en fin.
+La preuve couvre : nginx-tls de la release (nginx-tls.conf, app-locations.conf, docker-compose.tls.yml) -> api /health en HTTPS, certificat verifie par l'autorite, et HTTP 18190 /health inchange. Elle ne couvre pas l'ecran servi par le front.
+
+1) scripts/prove_tls.sh de la release : rc=1
+ECHEC: /health en HTTPS : code '000' (attendu 200)
+   -> curl Windows (Schannel) sans --ssl-no-revoke : controle de revocation impossible sur une autorite locale, code 000. Defaut du script de preuve, corrige par #469 (42d31753), pas de la configuration TLS.
+
+2) scripts/prove_tls.sh de #469 (42d31753), meme pile, meme configuration TLS de la release : rc=0
+OK: HTTPS localhost:18543 (certificat vérifié, HTTP/1.1), HTTP 18190 inchangé
+
+Controles : C: 9891 Mo avant, 9895 Mo apres ; rec10 18090 /health 200 avant et apres ; rec10-frontend toujours listee ; 0 conteneur, 0 image, 0 volume qtls restants ; 6 conteneurs edossier_ inchanges.

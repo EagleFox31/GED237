@@ -81,12 +81,12 @@ test('écran étroit 390 px : « Valider » et « Rejeter » restent atteignable
   // Déclarée en dernier : remplace la liste vide d'`openDashboard`.
   await page.route(/\/api\/v1\/workflows\/pending$/, (route) => route.fulfill({ json: [task] }));
   await page.goto('tasks');
-  const accept = page.getByRole('button', { name: 'Valider', exact: true });
+  const accept = page.getByRole('button', { name: 'Viser', exact: true });
   const reject = page.getByRole('button', { name: 'Rejeter', exact: true });
   await reject.waitFor();
   await testInfo.attach('taches-390.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
-  for (const [name, button] of [['Valider', accept], ['Rejeter', reject]] as const) {
+  for (const [name, button] of [['Viser', accept], ['Rejeter', reject]] as const) {
     const box = await button.boundingBox();
     expect(box?.x ?? -1, `${name} : bord gauche`).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? 0), `${name} : bord droit`).toBeLessThanOrEqual(390);
