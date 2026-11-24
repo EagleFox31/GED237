@@ -6,11 +6,11 @@
 
 ## 1. Point de départ (`Vérifié`)
 
-- En rc.1, le code ne s'affiche que si `ENVIRONMENT=development` (`auth_service.py` l. 121). Rien n'est envoyé.
+- En rc.1, le code ne s'affiche que si `ENVIRONMENT=development` (`auth_service.py` l. 121 sur b43e95f). Rien n'est envoyé. Mise à jour du 24/11 : sur main dcb6cc4b, le test est à la l. 126 et exige en plus `LOGIN_DEMO_HINTS` (l. 127).
 - #154 ajoute un port d'envoi (`otp_delivery.py`) et un canal `email`. Ajouter un canal, c'est une classe et une entrée de registre (corps de #154, RAIDER R).
 - Le canal `email` de #154 passe par le service e-mail existant, qui appelle **Resend** (`RESEND_API_KEY`, `RESEND_FROM`). Resend est un service en ligne : **sans Internet, aucun code ne part**.
-- DEC-2026-004 (option d, retenue par le PO le 17/11) :
-  - comptes à privilèges : TOTP obligatoire (#193) ;
+- DEC-2026-004 « Secours du TOTP obligatoire pour les comptes à privilèges » (option d, retenue par le PO le 17/11) :
+  - comptes à privilèges : TOTP obligatoire, codé dans #193. Au 24/11, #193 est encore en brouillon et main ne contient aucun code TOTP : cette règle ne s'applique qu'après sa fusion ;
   - comptes ordinaires : code par e-mail, TOTP proposé sans obligation.
   - La contrainte du PO y est écrite : « une application imposée à tous sera contournée ou bloquera des comptes ».
 - Le modèle `User` a déjà `email` et `phone` (`models/user.py` l. 44 et 54).
@@ -21,17 +21,17 @@
 |---|---|---|---|---|---|
 | **1. Relais SMTP local** (sur site ou au ministère) | Un serveur de messagerie joignable depuis le serveur E-Dossier, et une adresse sur chaque compte. Côté code : un transport SMTP à côté de Resend, derrière le service e-mail. | Aucune licence si le ministère a déjà un serveur de messagerie ; sinon un petit serveur à héberger (`À vérifier`). | **Oui**, si les boîtes des agents sont sur ce serveur interne. **Non**, si elles sont chez Gmail ou Yahoo : le relais garde le message en file, mais le code expire au bout de 5 min (`Déduit`). | ≈ 2,5 h-s : transport SMTP et tests (≈ 1,5), section d'installation et contrôle de l'adresse des comptes (≈ 1). | Boîtes personnelles hors du réseau : le canal tombe avec Internet. Sécurité égale à celle de la boîte (OWASP, cité dans DEC-2026-004). |
 | **2. Passerelle SMS d'un opérateur local** | Contrat, nom d'expéditeur (enregistrement préalable chez MTN), numéro vérifié sur chaque compte. Soit API HTTP de l'opérateur, soit modem GSM sur le serveur (Gammu). | Orange, API SMS Cameroun : de 22 FCFA par SMS (1 000 SMS = 22 000 FCFA) à 17 FCFA (10 000 = 170 000 FCFA). 200 agents × 22 jours × 1 connexion ≈ 4 400 SMS par mois, soit ≈ 75 000 à 97 000 FCFA par mois. Modem : matériel plus forfait SIM (`À vérifier`). | **API : non**, elle passe par Internet. **Modem GSM : oui**, il n'a besoin que du réseau mobile (`Déduit` de l'architecture de Gammu). | API ≈ 3,5 h-s (adaptateur, format +237, vérification du numéro). Modem ≈ 5 h-s, plus le matériel et le passage USB dans Docker, sous Linux seulement. | Coût récurrent. Orange marque son API SMS Cameroun « deprecated ». Le NIST classe le SMS comme authentificateur « restreint » (échange de SIM, portabilité). Les numéros sont confiés à un tiers (loi 2024/017). |
-| **3. Application TOTP pour tous** | Un smartphone par agent et une heure juste sur le serveur. Enrôlement de chacun, réinitialisation en personne (DEC-2026-004). Le code existe déjà dans #193. | 0 FCFA de service : applications gratuites. Le coût est le smartphone, que GSMA désigne comme le premier frein en Afrique subsaharienne. | **Oui, totalement** : le code est calculé sur le téléphone (RFC 6238), sans réseau. | ≈ 1,5 h-s : étendre la règle « TOTP obligatoire » de #193 à tous les rôles, et l'écran d'enrôlement. Plus le temps d'enrôler chaque agent, et la charge de réinitialisation pour l'administrateur. | Contraire à la contrainte du PO (DEC-2026-004). Agents sans smartphone bloqués. Téléphones perdus : réinitialisations en personne. |
+| **3. Application TOTP pour tous** | Un smartphone par agent et une heure juste sur le serveur. Enrôlement de chacun, réinitialisation en personne (DEC-2026-004). Le code est écrit dans #193, encore en brouillon et absent de main au 24/11. | 0 FCFA de service : applications gratuites. Le coût est le smartphone, que GSMA désigne comme le premier frein en Afrique subsaharienne. | **Oui, totalement** : le code est calculé sur le téléphone (RFC 6238), sans réseau. | ≈ 1,5 h-s : étendre la règle « TOTP obligatoire » de #193 à tous les rôles, et l'écran d'enrôlement. Plus le temps d'enrôler chaque agent, et la charge de réinitialisation pour l'administrateur. | Contraire à la contrainte du PO (DEC-2026-004). Agents sans smartphone bloqués. Téléphones perdus : réinitialisations en personne. |
 
 ## 3. Recommandation
 
-**Retenir le relais SMTP local (option 1) pour les comptes ordinaires, en gardant le TOTP obligatoire pour les administrateurs et proposé aux autres. Écarter le SMS en V1.1.**
+**Retenir le relais SMTP local (option 1) pour les comptes ordinaires, avec le TOTP obligatoire pour les administrateurs et proposé aux autres une fois #193 fusionnée. Écarter le SMS en V1.1.**
 
 1. **#154 doit recevoir un transport SMTP** à côté de Resend, choisi par configuration (≈ 2,5 h-s). Sans lui, le canal `email` dépend d'Internet, alors que l'installation tient hors ligne (`installation.md` § 9).
-2. **Le TOTP sert de voie de secours hors ligne**, sans être imposé :
-   - le TOTP est déjà obligatoire pour les administrateurs (#193) ;
-   - pendant une coupure, tout agent qui l'a enrôlé de lui-même se connecte encore ;
-   - cela respecte DEC-2026-004 sans rien changer.
+2. **Le TOTP sert de voie de secours hors ligne, une fois #193 fusionnée**, sans être imposé :
+   - #193 rend le TOTP obligatoire pour les administrateurs. Elle est encore en brouillon au 24/11 : **d'ici sa fusion, aucun compte n'a de voie de connexion hors ligne** ;
+   - après la fusion, pendant une coupure, tout agent qui l'a enrôlé de lui-même se connecte encore ;
+   - cela respecte DEC-2026-004 « Secours du TOTP obligatoire pour les comptes à privilèges », sans rien ajouter à #193.
 3. **Le SMS est écarté** :
    - il coûte chaque mois (≈ 75 000 à 97 000 FCFA pour 200 agents) ;
    - l'API dépend d'Internet, sauf avec un modem, qui ajoute du matériel et de l'exploitation ;
@@ -42,7 +42,7 @@
 **Question au PO avant le 30/11, qui décide de tout le reste** : les agents ont-ils une adresse sur un serveur de messagerie du ministère, joignable sans Internet ?
 
 - **Si oui** : option 1, telle quelle.
-- **Si non** : option 1 quand même, car le code arrive dès qu'Internet revient. Il faut alors **dire au PO** que, pendant une coupure, seuls les comptes TOTP se connectent.
+- **Si non** : option 1 quand même, car le code arrive dès qu'Internet revient. Il faut alors **dire au PO** que, pendant une coupure, seuls les comptes TOTP se connectent, et seulement après la fusion de #193.
 
 **Pourquoi ce choix tient** : la coupure n'est pas une hypothèse d'école. En 2017, Internet a été suspendu 93 à 94 jours dans les régions du Nord-Ouest et du Sud-Ouest (Access Now, Africanews). Un canal qui dépend d'Internet aurait bloqué toute connexion pendant ces trois mois.
 
