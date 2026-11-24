@@ -20,7 +20,9 @@ from pathlib import Path
 V = Path(sys.argv[1])
 REPO = Path(sys.argv[2])
 
-FIRST = [623, 624, 625, 622]
+# Vague 1 (#623, #624, #625, #622) fusionnée le 24/11 : la numérotation reprend à 2.
+DONE_WAVES = 1
+FIRST = []
 LAST = [121]
 CLOSE = {603: "à fermer (décision de O)"}
 PO = {331, 471, 169, 469}
@@ -32,7 +34,9 @@ OUTSIDE = {631: "hors vagues, juste après #622 (report de la release, décision
 # déjà visibles dans « Dépend de »).
 NOTES = {404: "contient #370 et #372 : à mettre à jour depuis main après leur fusion",
          370: "contenue dans #404 : passe avant",
-         372: "contenue dans #404 : passe avant"}
+         372: "contenue dans #404 : passe avant",
+         635: "contient #633 : passe après",
+         189: "sa leçon passe en fichier sous lessons/ à la mise à jour (règle de O du 24/11)"}
 FROZEN = "DOCS/engineering/lessons-learned.md"
 
 prs = {}
@@ -59,7 +63,7 @@ SESS = {"PASSATION.md": "O", "PASSATION-dev-backend.md": "B",
 texts = {s: (REPO / f).read_text(encoding="utf-8", errors="replace")
          for f, s in SESS.items() if (REPO / f).exists()}
 owner = {}
-KNOWN = {625: "B", 632: "B", 628: "I", 633: "I"}
+KNOWN = {625: "B", 632: "B", 628: "I", 633: "I", 629: "Q", 634: "Q", 635: "I"}
 for n, pr in prs.items():
     if pr["author"].startswith("app/"):
         owner[n] = "dependabot"
@@ -196,7 +200,7 @@ with open(V / "waves.tsv", "w", encoding="utf-8") as out:
             state.append("contenu déjà sur main")
         STATE[n] = state
         out.write("\t".join([
-            str(wave_of[n] + 1) if n in wave_of else "-", str(n), owner[n],
+            str(wave_of[n] + 1 + DONE_WAVES) if n in wave_of else "-", str(n), owner[n],
             pr["base"], ",".join(map(str, dep.get(n, []))) or "-",
             "oui" if n in retarget or n in stale else "non",
             " ; ".join(state) or "-",
@@ -207,7 +211,7 @@ with open(V / "report.txt", "w", encoding="utf-8") as out:
     out.write("PR ouvertes : %d ; en vagues : %d ; retenues : %d ; vagues : %d\n"
               % (len(prs), len(wave_of), len(held), len(waves)))
     for i, w in enumerate(waves):
-        out.write("vague %d (%d) : %s\n" % (i + 1, len(w["prs"]),
+        out.write("vague %d (%d) : %s\n" % (i + 1 + DONE_WAVES, len(w["prs"]),
                   " ".join(map(str, w["prs"]))))
     out.write("empilées : %s\n" % " ".join(
         "%d<-%s" % (n, ",".join(map(str, ps))) for n, ps in sorted(dep.items())))
@@ -229,7 +233,7 @@ with open(V / "report.txt", "w", encoding="utf-8") as out:
 # Tableau markdown, une section par vague.
 with open(V / "waves.md", "w", encoding="utf-8", newline="\n") as out:
     for i, w in enumerate(waves):
-        out.write("\n### Vague %d (%d PR)\n\n" % (i + 1, len(w["prs"])))
+        out.write("\n### Vague %d (%d PR)\n\n" % (i + 1 + DONE_WAVES, len(w["prs"])))
         out.write("| PR | Session | Base | Dépend de | Recibler | Conflit avec main | État | Titre |\n")
         out.write("|---|---|---|---|---|---|---|---|\n")
         for n in w["prs"]:
