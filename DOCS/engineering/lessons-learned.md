@@ -1113,28 +1113,3 @@ Jusque-là (règle de O du 23/11) : toute PR vers la release qui change un écra
 **Résolution** — Les lignes perdues ont été listées par fichier, en comparant à la base de fusion (lignes de chaque côté absentes de la base et de la tête). L'auteur de la doc a tranché ligne par ligne. La correction tient en un seul commit par-dessus la fusion, sans réécrire l'historique.
 **Prévention vérifiable** — Avant de pousser une fusion où un conflit est résolu en gardant un côté, compter pour chaque fichier les lignes de l'autre côté absentes de la base et du résultat : `comm -23 <(git show OTHER:f | sort -u) <(git show HEAD:f | sort -u) | comm -23 - <(git show BASE:f | sort -u)`. Tout compte non nul est écrit dans le corps de la PR, avec la décision de l'auteur de la doc.
 **Leçon généralisée** — « Aucun marqueur » et « code identique » ne prouvent pas une fusion de doc. La preuve est le compte des lignes que chaque choix efface, rendu avant de pousser.
-
-### LESSON-2026-095 — Défaut annoncé à partir d'un code plus ancien que celui de la pile mesurée
-
-- **Date :** 2026-11-24
-- **Catégorie :** recette / provenance du code
-- **Statut :** resolved (rectifié auprès du PO le 24/11)
-- **Liens :** commit `ae19f5c4` (totaux Services comptés une fois), PR #625, release `bbfe1f36`, `backend/app/services/reports_service.py`, `frontend/profiles/tenant-admin/pages/reports/reportsViewModel.ts:151`
-
-**Contexte** — Pendant la préparation de la vidéo 4, O a demandé à Q si l'onglet Services du rapport affichait un total juste sur le jeu de données des vidéos.
-**Échec / near miss** — Q a répondu « double comptage confirmé dans le code », avec 736 affichés contre 399 dans la Synthèse (702 contre 351 sur le jeu demo). Les chiffres venaient d'une requête SQL qui rejouait la logique de `get_service_activity`. O les a transmis au PO, puis a dû les rectifier. Les vraies valeurs, lues par l'API sur la release, sont :
-- jeu demo : 2 sur la démo locale et 2 sur la pile de tournage ;
-- jeu vidéos : 11 sur la pile de tournage, égal à la Synthèse.
-
-**Cause racine** — Q a lu le code dans le checkout partagé (`f890b3cb`). Ce checkout ne contient pas `ae19f5c4` (22/11), qui compte une seule fois les documents des sous-arbres imbriqués. Ce commit est pourtant dans `v1.0.0-rc.1`, dans la release et dans `main`. Q n'a comparé le SHA du code lu ni à celui de la pile mesurée ni à la branche testée. Le chiffre calculé en SQL a ensuite été présenté comme une mesure, sans réserve.
-**Résolution** — Mesure refaite en lecture seule par l'API (`GET /reports/service-activity`, compte MINFI001) :
-- par Q sur la démo locale ;
-- par B sur la pile de tournage.
-
-Le champ `documents_in_progress_total` ne compte qu'une fois les unités imbriquées : la somme des lignes donne 4 ou 22, l'écran affiche 2 ou 11. L'écran lit ce champ (`reportsViewModel.ts:151`).
-**Prévention vérifiable** —
-1. Tout verdict « défaut du code » cite le SHA du code lu. Ce code est lu sur la ref testée (`git show <ref>:<chemin>`, `git grep <motif> <ref>`), jamais dans le checkout partagé.
-2. Quand un correctif proche est connu, le verdict montre le résultat de `git merge-base --is-ancestor <correctif> <sha servi>` avant de conclure.
-3. Un chiffre recalculé hors de l'application est écrit « déduit, à confirmer par l'API ». Seule une lecture par l'API ou par l'écran de la pile est appelée mesure.
-
-**Leçon généralisée** — Un défaut n'est établi que sur le code qui tourne. Lire une autre version, même proche, produit une conclusion sur un logiciel que personne ne livre. Le SHA lu et le SHA servi doivent figurer côte à côte dans le verdict.
