@@ -17,14 +17,58 @@ Aucune PR n'a été fermée, modifiée ni mise à jour pour ce tri.
 | Classe | Nombre | PR |
 |---|---|---|
 | A | 0 | |
-| B | 6 | #29, #30, #110, #113, #245, #281 |
-| C | 64 | toutes les autres |
+| B | 4 | #29, #30, #110, #113 (fermées le 24/11) |
+| C | 66 | toutes les autres, dont #245 et #281, gardées face à leur doublon |
 
-## Cas à trancher
+Au premier rendu, #245 et #281 étaient classées B, en doublon de #516 et #332. Les décisions ci-dessous les gardent et les font passer en C.
 
-- **#245 et #516** : même réglage `FRONTEND_ALLOWED_HOSTS`. #245 ajoute en plus `vite.allowedHosts.ts` et un test unitaire. L'une des deux est à fermer.
-- **#281 et #332** : même dépréciation de `/documents/tree`. #281 envoie `Deprecation: @1794873600` (format RFC 9745) ; #332 envoie `Deprecation: true`, un `Sunset` au 31/03/2027 et une ligne de journal. L'une des deux est à fermer.
-- **#121** (pour le PO) : classée C, mais le tag `v1.0.0-rc.1` a été posé sans elle (la version reste `0.0.0` au tag, sur la release et sur `main`). Elle est à fermer, ou à refaire pour la 1.0.0.
+## Décisions de l'orchestration (24/11)
+
+- **Fermées sur preuve** : #29 (remplacée par #306), #30 (#305), #110 (#481), #113 (#478), et #516, doublon de #245, qui a en plus le module `vite.allowedHosts.ts` et son test.
+- **#281 gardée, #332 en attente** : #281 garde son en-tête `Deprecation` au format RFC 9745. Elle reprend de #332 l'en-tête `Sunset` au 31/03/2027 et la ligne de journal, avec un test pour chacun. La demande est faite à la session backend, qui possède #281. #332 sera fermée une fois cette reprise faite.
+- **#121** : gardée pour la fin, la question est portée au PO.
+- **#189** : sa leçon 038 passera dans un fichier sous `DOCS/engineering/lessons/` à la mise à jour, avec le numéro libre sur `main` à ce moment-là.
+
+## État de la CI des PR de classe C
+
+Relevé du 24/11 sur la tête actuelle de chaque PR (une requête GraphQL, `statusCheckRollup` du dernier commit). Une CI verte date de la dernière poussée et ne garantit pas le résultat après mise à jour sur `main`.
+
+| État | Nombre |
+|---|---|
+| Verte | 47 |
+| Rouge | 3 |
+| Jamais lancée | 16 |
+
+### Rouges
+
+| PR | Tête | Contrôle en échec | Cause |
+|---|---|---|---|
+| #112 | `7cfa3e97` | Backend (tests, migrations, couverture), Trivy | `pytest==9.2.0` est incompatible avec `pytest-asyncio==0.23.5` (`requirements.txt` ligne 51) : pip renvoie `ResolutionImpossible`, aucun test ne démarre. PR Dependabot : il faut monter `pytest-asyncio` en même temps. |
+| #168 | `dd9ad9f4` | E2E smoke (Playwright) | `trash-lifecycle.spec.ts:54` : la purge d'un document actif attend 409 et reçoit 403. Le contrôle de droit passe avant le contrôle d'état, côté serveur ou côté spec. |
+| #192 | `9c14c851` | Backend / Tests (part 3/4) | `test_backup_restores_with_the_same_counts_and_files` : le runner a `pg_dump` 18 face à PostgreSQL 15, la sauvegarde refuse à juste titre (garde-fou de la PR). Il faut un `pg_dump` 15 dans l'environnement de test, ou régler `SCHEDULED_BACKUP_PG_DUMP`. |
+
+### Jamais lancées
+
+Les 16 sont des PR empilées sur une autre branche. `ci.yml` ne se déclenche que pour une PR vers `main`, `develop` ou `release/**` : leur CI tournera au recalage sur `main` ou à la fusion de leur base.
+
+| PR | Base |
+|---|---|
+| #194 | `feat/post-rc1-l9-quality-alerts` |
+| #205 | `feat/post-rc1-l7-my-documents` |
+| #209 | `feat/post-rc1-l9-scheduled-reports` |
+| #213 | `fix/v11-215-unit-admin-review-scope` |
+| #219 | `feat/post-rc1-l4-totp` |
+| #221 | `fix/post-rc1-202-unit-admin-by-id` |
+| #238 | `feat/v11-232-authz-sql-sync` |
+| #261 | `fix/post-rc1-202-unit-admin-by-id` |
+| #262 | `feat/post-rc1-l4-undo` |
+| #263 | `fix/post-rc1-202-unit-admin-by-id` |
+| #267 | `feat/post-rc1-vps-compose` |
+| #268 | `feat/post-rc1-vps-compose` |
+| #293 | `feat/post-rc1-274-lock-fields` |
+| #295 | `feat/274-lock-screen` |
+| #302 | `feat/151-explorer-delete-key` |
+| #303 | `feat/post-rc1-280-rights-grid` |
 
 ## Méthode
 
@@ -48,11 +92,11 @@ Lecture seule, sans Docker ni build. Mesures refaites sur `main` à `eee2e904`.
 
 | PR | Titre | Base | Classe | Preuve |
 |---|---|---|---|---|
-| #29 | chore(deps-dev): bump typescript from 5.8.3 to 7.0.2 in /frontend *(ready)* | main | B | Remplacée par #306 (TypeScript 6, étape vers 7, empilée sur #305). TypeScript 7 seul ne passe pas : typescript-eslint 8.73 exige `typescript <6.1`. #306 s'arrête donc à la version 6. |
-| #30 | chore(deps-dev): bump eslint from 8.57.1 to 10.15.0 in /frontend *(ready)* | main | B | Remplacée par #305 (ESLint 9, config flat). ESLint 10 seul ne passe pas : eslint-plugin-react, jsx-a11y et import s'arrêtent à ESLint 9. #305 s'arrête donc à la version 9. |
-| #110 | chore(deps): bump python from 3.11-slim to 3.15-slim in /backend *(ready)* | main | B | Remplacée par #481, qui le dit dans son corps (« Replaces #110 »). #481 passe le backend et sa CI à Python 3.13, au lieu de l'image 3.15-slim seule. |
+| #29 | chore(deps-dev): bump typescript from 5.8.3 to 7.0.2 in /frontend *(ready)* | main | B | **Fermée le 24/11.** Remplacée par #306 (TypeScript 6, étape vers 7, empilée sur #305). TypeScript 7 seul ne passe pas : typescript-eslint 8.73 exige `typescript <6.1`. #306 s'arrête donc à la version 6. |
+| #30 | chore(deps-dev): bump eslint from 8.57.1 to 10.15.0 in /frontend *(ready)* | main | B | **Fermée le 24/11.** Remplacée par #305 (ESLint 9, config flat). ESLint 10 seul ne passe pas : eslint-plugin-react, jsx-a11y et import s'arrêtent à ESLint 9. #305 s'arrête donc à la version 9. |
+| #110 | chore(deps): bump python from 3.11-slim to 3.15-slim in /backend *(ready)* | main | B | **Fermée le 24/11.** Remplacée par #481, qui le dit dans son corps (« Replaces #110 »). #481 passe le backend et sa CI à Python 3.13, au lieu de l'image 3.15-slim seule. |
 | #112 | build(deps): bump pytest from 8.0.2 to 9.2.0 in /backend *(ready)* | main | C | retard 280 commits sur main ; sans conflit ; lignes ajoutées trop courtes pour la mesure ; session : B/Q (1). PR Dependabot. Aucune PR ne la remplace ; elle est à recréer sur main (ou à laisser Dependabot la refaire). |
-| #113 | build(deps): bump starlette from 0.48.0 to 1.10.0 in /backend *(ready)* | main | B | Remplacée par #478, qui le dit dans son corps (« Replaces #113 »). #113 ne s'installe pas seule : fastapi 0.117.1 exige `starlette<0.49`. #478 monte starlette 1.10, fastapi 0.165 et pydantic 2.9 ensemble. |
+| #113 | build(deps): bump starlette from 0.48.0 to 1.10.0 in /backend *(ready)* | main | B | **Fermée le 24/11.** Remplacée par #478, qui le dit dans son corps (« Replaces #113 »). #113 ne s'installe pas seule : fastapi 0.117.1 exige `starlette<0.49`. #478 monte starlette 1.10, fastapi 0.165 et pydantic 2.9 ensemble. |
 | #121 | chore(release): 1.0.0-rc.1 (version du frontend) *(ready)* | main | C | **Douteux, à soumettre au PO.** Elle devait passer en dernier avant le tag rc.1 (#160), mais le tag a été posé sans elle : `frontend/package.json` vaut `0.0.0` au tag, sur la release et sur main. Aucune PR plus récente ne la remplace. Elle est à fermer, ou à refaire pour la version 1.0.0. |
 | #147 | feat(health): post-rc1-L1 sonde de disponibilité /health/ready | main | C | retard 717 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (14). |
 | #153 | post-rc1-L3 : file de validation unifiée (GET /workflows/inbox) | main | C | retard 257 commits sur main ; en conflit sur `backend/app/api/v1/endpoints/workflows.py` ; 3 % de ses lignes ajoutées déjà sur main ; session : B/Q (12). #190 (écran) et #170 (e2e) s'appuient dessus. |
@@ -93,7 +137,7 @@ Lecture seule, sans Docker ni build. Mesures refaites sur `main` à `eee2e904`.
 | #240 | fix(spaces): screen readers read every cell of the details view rows | main | C | retard 626 commits sur main ; sans conflit ; 25 % de ses lignes ajoutées déjà sur main ; session : F/Q (2). |
 | #241 | fix(authz): bound unit_admin reviews and workflows to its unit tree | main | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md`, `backend/app/services/workflow_service.py` ; 2 % de ses lignes ajoutées déjà sur main ; session : B (28). |
 | #243 | test(e2e): drop the unused workflowSteps helper from the UAT fixture | main | C | retard 626 commits sur main ; en conflit sur `frontend/e2e/fixtures/uat.fixture.ts` ; lignes ajoutées trop courtes pour la mesure ; session : Q (3). Le helper `workflowSteps` n'est toujours appelé nulle part sur main. Le conflit vient du fichier, réécrit à côté par 2e71022f. |
-| #245 | feat(frontend): configure the hosts accepted by the Vite server | main | B | Même réglage que #516 (`FRONTEND_ALLOWED_HOSTS` dans vite.config.ts, docker-compose.yml et .env.example). Ce qui diffère : #245 sépare l'analyse dans `vite.allowedHosts.ts`, avec un test unitaire ; #516 la garde dans vite.config.ts, sans test. **Doublon à trancher** : laquelle garder ? |
+| #245 | feat(frontend): configure the hosts accepted by the Vite server | main | C | **Gardée, #516 fermée le 24/11.** Même réglage que #516 (`FRONTEND_ALLOWED_HOSTS` dans vite.config.ts, docker-compose.yml et .env.example). Ce qui diffère : #245 sépare l'analyse dans `vite.allowedHosts.ts`, avec un test unitaire ; #516 la garde dans vite.config.ts, sans test. **Doublon à trancher** : laquelle garder ? |
 | #248 | feat(deploy): docker-compose.vps.yml, pile réduite pour le VPS, accès VPN seulement | main | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (21). #267 et #268 sont empilées dessus. |
 | #253 | ci(scripts): run the tag_preflight.sh test and bash -n in CI | main | C | retard 257 commits sur main ; en conflit sur `.github/workflows/ci.yml` ; 0 % de ses lignes ajoutées déjà sur main ; session : Q (10). |
 | #261 | fix(documents): resolve-review target must be an active unit of the caller's tenant (#242) | #213 | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md`, `backend/app/services/workflow_service.py` ; 6 % de ses lignes ajoutées déjà sur main ; session : B (25). |
@@ -102,7 +146,7 @@ Lecture seule, sans Docker ni build. Mesures refaites sur `main` à `eee2e904`.
 | #266 | fix(org-units): climb the unit tree on parent_id, not on org_unit_closure (#201) | main | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (9). |
 | #267 | fix(deploy): en-têtes de sécurité sur le proxy du VPS (#252) | #248 | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (7). |
 | #268 | ci: gate compose config et nginx -t pour la surcouche VPS (#251) | #248 | C | retard 257 commits sur main ; en conflit sur `.github/workflows/ci.yml` ; 2 % de ses lignes ajoutées déjà sur main ; session : B (7). |
-| #281 | feat(api): déprécier GET /documents/tree au profit de /spaces/tree | main | B | Même dépréciation de `GET /documents/tree` au profit de `/spaces/tree` que #332. Ce qui diffère : #281 envoie `Deprecation: @1794873600` (RFC 9745) et a son propre fichier de test ; #332 envoie `Deprecation: true`, un `Sunset` au 31/03/2027 (validé par O et le PO) et un log. **Doublon à trancher** : laquelle garder ? |
+| #281 | feat(api): déprécier GET /documents/tree au profit de /spaces/tree | main | C | **Gardée, reprend Sunset et le journal de #332.** Même dépréciation de `GET /documents/tree` au profit de `/spaces/tree` que #332. Ce qui diffère : #281 envoie `Deprecation: @1794873600` (RFC 9745) et a son propre fichier de test ; #332 envoie `Deprecation: true`, un `Sunset` au 31/03/2027 (validé par O et le PO) et un log. **Doublon à trancher** : laquelle garder ? |
 | #282 | fix(analytics): volumes de stockage envoyés en nombres JSON | main | C | retard 257 commits sur main ; sans conflit ; 12 % de ses lignes ajoutées déjà sur main ; session : B/Q (5). |
 | #283 | feat(documents): lock and trash fields in DocumentRead (#274, #181) | main | C | retard 257 commits sur main ; en conflit sur `backend/app/schemas/document.py` ; 0 % de ses lignes ajoutées déjà sur main ; session : B (14). #293 en dépend. |
 | #284 | feat(ocr): failed state and low_confidence on GET /documents/{id}/ocr (#276) | main | C | retard 257 commits sur main ; sans conflit ; 7 % de ses lignes ajoutées déjà sur main ; session : B (21). |
