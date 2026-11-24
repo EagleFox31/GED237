@@ -41,6 +41,8 @@ Le correctif de F (une seule nomenclature de dossiers, décision du PO du 24/11,
 
 Le texte ne cite volontairement aucun nombre de dossiers ni de fichiers à vérifier : il reste valable. Seul « trente-trois fichiers » (le dossier source) est cité, et il ne change pas. Sur la nouvelle prise, il faudra seulement recaler les temps de ce tableau.
 
+Valeurs attendues à l'écran après le correctif (#617, relevé du 24/11) : 5 racines, 20 dossiers, 4 fichiers à vérifier. Elles servent à contrôler la nouvelle prise. La voix ne les cite pas, pour que le texte reste juste si le jeu de fichiers change.
+
 ### Plans E1, E2, E7 et E8, à tourner après le correctif
 
 | Écran | Texte dit | Mots | Durée d'image à prévoir |
