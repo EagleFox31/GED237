@@ -38,29 +38,53 @@ Demandé par O le 24/11. Ce document ne change l'état d'aucune PR : il propose 
 | `.env.example` | 27 |
 | `backend/app/api/v1/endpoints/audit.py` | 26 |
 
-- **Trois leviers raccourciraient la file.** Chacun demande une décision de O :
-  1. **Le registre des leçons.** Main range déjà les nouvelles leçons une par fichier, dans `DOCS/engineering/lessons/` (LESSON-2026-084). Pourtant, 32 PR ajoutent encore leur leçon à la fin de `lessons-learned.md`, et chacun de ces ajouts entre en conflit avec les autres. Déplacer ces leçons dans `lessons/` retire ce fichier des collisions.
-  2. **Les fichiers à ajout seul.** `.env.example` et `backend/.env.example` reçoivent en général des lignes indépendantes. Les tolérer dans une même vague, en résolvant à la main, réduirait le nombre de vagues. C'est une entorse à la règle, à décider explicitement.
-  3. **Le tri des anciennes PR.** 70 PR datent du 17/11 ou d'avant. Leur retard médian sur main est de 236 commits, et 9 PR ont plus de 600 commits de retard. Les relire et en fermer avant de les fusionner réduirait la file plus que tout réordonnancement.
+- **Trois leviers proposés, tranchés par O le 24/11 :**
+  1. **Le registre des leçons : retenu.** 32 PR ajoutent leur leçon à la fin de `lessons-learned.md`, et chacun de ces ajouts entre en conflit avec les autres. La règle est ci-dessous ; elle retire ce fichier des collisions.
+  2. **Les fichiers à ajout seul (`.env.example`) : refusé.** La règle « aucun fichier commun dans une vague » reste entière, sans exception résolue à la main.
+  3. **Le tri des anciennes PR : retenu, confié à aide-api.** 70 PR datent du 17/11 ou d'avant. Leur retard médian sur main est de 236 commits, et 9 PR ont plus de 600 commits de retard. Trois classes :
+     - contenu déjà sur main : à fermer, avec la preuve ;
+     - remplacée par une PR plus récente : à fermer, en citant laquelle ;
+     - encore utile : à recaler sur main.
+     Une PR dont le contenu ne se trouve nulle part ailleurs n'est fermée que sur décision du PO.
+
+### Règle des leçons (décision de O, 24/11)
+
+1. Une nouvelle leçon est un fichier `DOCS/engineering/lessons/LESSON-AAAA-NNN.md`, au format de LESSON-2026-084 : un titre `# LESSON-AAAA-NNN — <résumé>`, puis Date, Catégorie, Statut et Liens, puis les rubriques de Contexte à Évolution de standard. `lessons-learned.md` n'est plus modifié en fin de fichier.
+2. Le numéro est pris au moment de la mise à jour sur main : c'est le plus grand numéro présent dans `lessons-learned.md` et dans `lessons/`, plus un. Une PR ouverte qui ajoutait sa leçon au registre la déplace dans `lessons/` à cette mise à jour, et change de numéro si le sien est déjà pris.
+3. Contrôle avant le push : `grep -rl "LESSON-AAAA-NNN —" DOCS/engineering/` ne renvoie que le nouveau fichier.
+
+Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `lessons/LESSON-2026-084.md` (le contrôle suivi de « ; ») et une entrée du registre (« Rôle × page : /spaces… », ligne 986). Le fichier de `lessons/` est à renuméroter. Le contrôle 3 empêche que cela se reproduise.
 - **61 PR sont en conflit avec main**, d'après le relevé d'aide-api : 59 dans les vagues et 2 hors vagues (colonne « Conflit avec main »). Dans chaque vague, fusionner d'abord les PR sans conflit ; les autres attendent que leur auteur ait résolu.
 
 ## Vague 1 : à lancer d'abord (feu vert donné à O le 24/11)
 
 - Ordre : #623 (fusionnée), puis #624, puis #625, puis #622 en dernier. Aucun fichier commun entre ces quatre PR.
 - #622 passe en dernier parce qu'elle modifie `ci.yml` et `appfactory-impact.json`, donc les contrôles de toutes les PR suivantes. Fusionnée avant les trois autres, elle les forcerait à repasser leur CI sous les nouveaux contrôles.
-- #622 ajoute aussi LESSON-2026-093 dans `lessons-learned.md`. C'est cohérent avec main, qui va jusqu'à 092, mais voir le levier 1.
+- #622 ajoute aussi LESSON-2026-093 dans `lessons-learned.md`. C'est cohérent avec main, qui va jusqu'à 092. À sa mise à jour, elle suit la règle des leçons ci-dessus.
 - Cinq PR sont déjà en conflit avec main sur `ci.yml` : 500, 496, 467, 389 et 253. #622 ne change pas leur cas.
 
 ## Empilements et doublons
 
 - **PR empilées :** 54 (53 dans les vagues, plus #471 retenue). Elles sont listées dans la colonne « Dépend de ». Chacune est à recibler sur main avant la fusion de sa base. Aucune n'a une base disparue.
 - **Paires signalées par O :**
-  - #505 et #528 : même correctif, les en-têtes HTTP gardés dans les réponses d'erreur. Une seule des deux doit rester ; son auteur choisit laquelle, puis l'autre est fermée.
+  - #505 et #528 : même correctif. Les en-têtes portés par l'exception (`WWW-Authenticate` sur une 401, `Allow` sur une 405) sont gardés dans la réponse d'erreur. Le changement de `handlers.py` est le même dans les deux PR ; main ne l'a pas encore.
+    - **Recommandation : garder #528, fermer #505 en citant #528.**
+    - #528 prouve le correctif à travers l'application réelle : une 401 sur `/users/me`, une 405 sur `/health`. #505 ne teste que la fonction du gestionnaire.
+    - #528 couvre aussi `Retry-After` sur une 429. Elle est plus récente (227 commits de retard au lieu de 236), et sa description est en français.
+    - Aucune des deux n'est en conflit avec main.
   - #530 et #554 : #554 est empilée sur #530. Ce n'est pas un doublon : #530 passe d'abord, #554 ensuite.
   - #466 et #508 : #508 est empilée sur #466. Même cas : #466 passe d'abord, #508 ensuite.
 - **Doublons repérés en plus :**
-  - #240 et #400 : même ticket #167, mêmes fichiers. Une seule doit rester.
-  - #370 et #404 : même reprise de la lecture OCR. À comparer avant toute fusion.
+  - #240 et #400 : même ticket #167, mêmes deux fichiers (`SpacesPage.tsx` et `spaces-keyboard.spec.ts`). Le ticket propose deux pistes ; chaque PR en suit une.
+    - **Recommandation : garder #240, fermer #400 en citant #240.**
+    - #240 retire l'`aria-label` de la ligne : au focus, le lecteur d'écran annonce toutes les cellules. C'est exactement le constat du ticket. #400 nomme la ligne par son seul titre (`aria-labelledby`) : au focus, les colonnes restent tues.
+    - #240 masque aussi les noms d'icônes des boutons de vue (`aria-hidden`). Son test vérifie que le nom de la ligne contient le titre, la taille et la date.
+    - Réserve : #240 a 605 commits de retard. Elle n'est pas en conflit avec main, mais sa CI est à refaire après mise à jour.
+  - #370 et #404 : **ce n'est pas un doublon.**
+    - #404 contient #370 et #372 : leurs branches sont fusionnées dans la sienne, sa description le dit. Son apport propre tient en 4 fichiers : la route `POST /documents/{id}/ocr/retry`, le champ `can_update` et leurs tests.
+    - **Recommandation : garder les trois, dans l'ordre #372, #370, #404.** C'est déjà l'ordre des vagues : 12, 20 et 23.
+    - Après la fusion de #370, #404 est mise à jour depuis main, et son diff se réduit à ses 4 fichiers.
+    - #404 est la seule des trois en conflit avec main, sur `documents.py`.
 - **Contenu déjà sur main :** #603, ce qui confirme qu'elle est à fermer.
 
 ## Décisions attendues du PO
@@ -88,7 +112,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #234 | F | main | - | non | `App.tsx` | - | feat(ui): read feature switches from GET /config/features |
 | #235 | B | main | - | non | - | - | feat(authz): additive, idempotent CSV to SQL policy sync |
 | #237 | B | main | - | non | - | - | fix(users): answer 422, not 500, to a null or unknown role on update |
-| #240 | F/Q | main | - | non | - | doublon possible de #400 (même ticket #167, mêmes fichiers) | fix(spaces): screen readers read every cell of the details view rows |
+| #240 | F/Q | main | - | non | - | doublon possible de #400 (même ticket #167 ; recommandation : garder #240) | fix(spaces): screen readers read every cell of the details view rows |
 | #243 | Q | main | - | non | `uat.fixture.ts` | - | test(e2e): drop the unused workflowSteps helper from the UAT fixture |
 | #245 | Q | main | - | non | - | - | feat(frontend): configure the hosts accepted by the Vite server |
 | #282 | B | main | - | non | - | - | fix(analytics): volumes de stockage envoyés en nombres JSON |
@@ -115,15 +139,15 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #439 | B | main | - | non | `Header.tsx` | - | fix(header): search all documents from a page-local filter (L14-2) |
 | #443 | F | main | - | non | - | - | chore(frontend): remove the unused NeedsReviewInbox page |
 | #451 | aide-api | main | - | non | - | - | perf(tests): build the test schema once per session, truncate between tests |
-| #466 | aide-api | main | - | non | `WorkflowTasks.tsx` | doublon possible de #508 (signalé par O) | feat(tasks): show who sent each task and when (L12-3) |
+| #466 | aide-api | main | - | non | `WorkflowTasks.tsx` | - | feat(tasks): show who sent each task and when (L12-3) |
 | #478 | aide-api | main | - | non | - | - | chore(deps): move to starlette 1.10 with fastapi 0.165 and pydantic 2.9 |
 | #501 | I | main | - | non | - | - | feat(ops): read-only diagnostic of why a compose stack stopped |
-| #505 | aide-api | main | - | non | - | doublon possible de #528 (signalé par O) | fix(errors): keep the exception headers in problem+json responses |
+| #505 | aide-api | main | - | non | - | doublon possible de #528 (même correctif ; recommandation : garder #528) | fix(errors): keep the exception headers in problem+json responses |
 | #510 | I | main | - | non | - | - | docs(lessons): LESSON-2026-080, two test chains on one fixed subnet without a lock |
 | #511 | F/Q | main | - | non | - | - | fix(ui): ConfirmationModal takes, keeps and returns keyboard focus |
 | #518 | aide-api | main | - | non | - | - | test(audit): find written audit actions with an AST scan |
 | #522 | I | main | - | non | - | - | docs(innovateur): multi-version lab instruction (Windows 7 to 11) |
-| #530 | F | main | - | non | `notifications-hook.spec.ts`, `notifications-socket.visual.ts`, `useNotifications.ts` | doublon possible de #554 (signalé par O) | fix(notifications): absolute WebSocket URL when the API base is relative |
+| #530 | F | main | - | non | `notifications-hook.spec.ts`, `notifications-socket.visual.ts`, `useNotifications.ts` | - | fix(notifications): absolute WebSocket URL when the API base is relative |
 | #533 | I | main | - | non | - | - | docs(innovateur): instruction de l'allègement des images backend |
 | #555 | Q | main | - | non | `recette-manuelle-B-P4-P5-P7-P8-lots-2026-11-21.md` | - | docs(recette): manual acceptance reports and evidence, 20-21 November |
 | #560 | I | main | - | non | - | - | docs(innovateur): announced update with countdown, without losing work in progress |
@@ -165,12 +189,12 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #488 | B | main | - | non | - | - | feat(seed): third DAF agent in the demo data, added once to seeded databases |
 | #504 | I | `feat/v12-analytics-trends` | #329 | oui | - | - | feat(analytics): weekly series of the visas I gave on colleagues' documents |
 | #506 | aide-api | main | - | non | - | - | test(e2e): demo passwords come from the auth fixture |
-| #528 | B | main | - | non | - | doublon possible de #505 (signalé par O) | fix(errors): keep HTTPException headers in Problem Details responses |
+| #528 | B | main | - | non | - | doublon possible de #505 (même correctif ; recommandation : garder #528) | fix(errors): keep HTTPException headers in Problem Details responses |
 | #532 | B | main | - | non | - | - | fix(api): expose Content-Disposition to cross-origin clients |
 | #534 | B | main | - | non | - | - | chore(docker): label test and e2e resources with their purpose |
 | #540 | Q | main | - | non | - | - | test(e2e): legacy engine harness for LMV-1 (Chromium 109/107, Firefox 115) |
 | #541 | F | main | - | non | - | - | feat(frontend): institutional landing page at the site root |
-| #554 | I | `fix/ws-absolute-url` | #530 | oui | - | doublon possible de #530 (signalé par O) | feat(notifications): jeton du WebSocket en sous-protocole, hors de l'adresse (V1.1) |
+| #554 | I | `fix/ws-absolute-url` | #530 | oui | - | - | feat(notifications): jeton du WebSocket en sous-protocole, hors de l'adresse (V1.1) |
 | #606 | F | `feat/reports-open-reviews-counter` | #601 | oui | - | - | feat(reports): pending decisions badge reads signals.open_reviews (#602) |
 
 ### Vague 3 (15 PR)
@@ -230,7 +254,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #304 | F | main | - | non | - | - | feat(explorer): drop a document on a folder to open Classer with that service (#299) |
 | #392 | Q | main | - | non | `UploadDocumentModal.tsx` | - | feat(upload): add Envoyer et deposer un autre series workflow |
 | #494 | F | main | - | non | `trashRules.ts` | - | feat(trash): platform admin can purge an institution's trash |
-| #508 | F | `feat/v11-l12-3-task-submitter` | #466 | oui | - | doublon possible de #466 (signalé par O) | feat(ux): show who sent each task on the manager validation hub |
+| #508 | F | `feat/v11-l12-3-task-submitter` | #466 | oui | - | - | feat(ux): show who sent each task on the manager validation hub |
 
 ### Vague 7 (5 PR)
 
@@ -240,7 +264,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #281 | B | main | - | non | - | - | feat(api): déprécier GET /documents/tree au profit de /spaces/tree |
 | #296 | F | main | - | non | `Documents.tsx`, `documents.api.ts` | ajoute au registre lessons-learned.md | fix(front): clear message when a document link is missing or out of scope (#263 follow-up) |
 | #357 | F | main | - | non | `DraftWorkspace.tsx` | - | feat(dashboards): tendances sur 12 semaines (item 10) |
-| #400 | B/Q | main | - | non | - | doublon possible de #240 (même ticket #167, mêmes fichiers) | fix(a11y): replace tr aria-label with aria-labelledby in SpacesPage |
+| #400 | B/Q | main | - | non | - | doublon possible de #240 (même ticket #167 ; recommandation : garder #240) | fix(a11y): replace tr aria-label with aria-labelledby in SpacesPage |
 
 ### Vague 8 (4 PR)
 
@@ -289,7 +313,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 |---|---|---|---|---|---|---|---|
 | #193 | B | main | - | non | - | - | feat(auth): application d'authentification (TOTP), obligatoire pour les administrateurs, DEC-2026-004 (d) (L4) |
 | #293 | F | `feat/post-rc1-274-lock-fields` | #283 | oui | - | - | feat(front): document reservation in the detail header (#274) |
-| #372 | B | main | - | non | - | - | feat(documents): état OCR exposé en lecture seule (liste et fiche) |
+| #372 | B | main | - | non | - | contenue dans #404 : passe avant | feat(documents): état OCR exposé en lecture seule (liste et fiche) |
 | #433 | I | main | - | non | `lessons-learned.md` | ajoute au registre lessons-learned.md | chore(tooling): pilot scripts, passation append script, forbidden-words hook |
 | #524 | F | `feat/v11-legacy-browsers` | #523 | oui | - | - | feat(frontend): fail lint on APIs newer than the browser floor |
 
@@ -351,7 +375,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 
 | PR | Session | Base | Dépend de | Recibler | Conflit avec main | État | Titre |
 |---|---|---|---|---|---|---|---|
-| #370 | B | main | - | non | - | doublon possible de #404 (même reprise de lecture OCR) ; ajoute au registre lessons-learned.md | feat(ocr): tâche OCR acquittée après coup, nouvelle tentative bornée, balayage des documents sans texte |
+| #370 | B | main | - | non | - | ajoute au registre lessons-learned.md ; contenue dans #404 : passe avant | feat(ocr): tâche OCR acquittée après coup, nouvelle tentative bornée, balayage des documents sans texte |
 | #405 | F | `feat/v11-135-unlock-account` | #394 | oui | - | - | feat(users): bouton Débloquer dans la fiche agent |
 | #435 | aide-api | main | - | non | - | - | feat(audit): export accepts several actors |
 | #444 | B | main | - | non | - | - | feat(workflow): show who holds a document under review and at which step (L12-7) |
@@ -380,7 +404,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 
 | PR | Session | Base | Dépend de | Recibler | Conflit avec main | État | Titre |
 |---|---|---|---|---|---|---|---|
-| #404 | I | main | - | non | `documents.py` | doublon possible de #370 (même reprise de lecture OCR) ; ajoute au registre lessons-learned.md | feat(documents): retry a failed text reading (#355 backend) |
+| #404 | I | main | - | non | `documents.py` | ajoute au registre lessons-learned.md ; contient #370 et #372 : à mettre à jour depuis main après leur fusion | feat(documents): retry a failed text reading (#355 backend) |
 | #455 | B | main | - | non | - | - | feat(home): documents to fix banner and own visa tile (L13-2) |
 | #468 | aide-api | `feat/v11-audit-export-actors` | #435 | oui | - | - | feat(audit): official journal PDF with SHA-256 fingerprints (L7-2) |
 

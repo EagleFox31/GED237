@@ -24,10 +24,13 @@ FIRST = [623, 624, 625, 622]
 LAST = [121]
 CLOSE = {603: "à fermer (décision de O)"}
 PO = {331, 471, 169, 469}
-GIVEN_DUPS = {(505, 528): "signalé par O", (530, 554): "signalé par O",
-              (466, 508): "signalé par O",
-              (240, 400): "même ticket #167, mêmes fichiers",
-              (370, 404): "même reprise de lecture OCR"}
+GIVEN_DUPS = {(505, 528): "même correctif ; recommandation : garder #528",
+              (240, 400): "même ticket #167 ; recommandation : garder #240"}
+# Paires vérifiées qui ne sont pas des doublons (530/554 et 466/508 : empilées,
+# déjà visibles dans « Dépend de »).
+NOTES = {404: "contient #370 et #372 : à mettre à jour depuis main après leur fusion",
+         370: "contenue dans #404 : passe avant",
+         372: "contenue dans #404 : passe avant"}
 FROZEN = "DOCS/engineering/lessons-learned.md"
 
 prs = {}
@@ -183,6 +186,8 @@ with open(V / "waves.tsv", "w", encoding="utf-8") as out:
             state.append("retenue : %s" % held[n])
         if FROZEN in files[n]:
             state.append("ajoute au registre lessons-learned.md")
+        if n in NOTES:
+            state.append(NOTES[n])
         if cherry.get(n, (1, 0))[0] == 0:
             state.append("contenu déjà sur main")
         STATE[n] = state
