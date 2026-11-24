@@ -24,12 +24,13 @@ REPO = Path(sys.argv[2])
 DONE_WAVES = 1
 FIRST = []
 LAST = [121]
-CLOSE = {603: "à fermer (décision de O)"}
+# #603 fermée et #631 fusionnée le 24/11 : sorties des entrées avec les autres PR closes.
+CLOSE = {}
 PO = {331, 471, 169, 469}
 # Doublons tranchés par O le 24/11 : #505 et #400 fermées (au profit de #528 et
 # #240), retirées des entrées. Aucun doublon ouvert à signaler.
 GIVEN_DUPS = {}
-OUTSIDE = {631: "hors vagues, juste après #622 (report de la release, décision de O)"}
+OUTSIDE = {}
 # Paires vérifiées qui ne sont pas des doublons (530/554 et 466/508 : empilées,
 # déjà visibles dans « Dépend de »).
 NOTES = {404: "contient #370 et #372 : à mettre à jour depuis main après leur fusion",

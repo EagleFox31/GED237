@@ -7,7 +7,7 @@ Demandé par O le 24/11. Ce document ne change l'état d'aucune PR : il propose 
 - Une vague regroupe des PR qui n'ont **aucun fichier en commun**. Leur ordre à l'intérieur de la vague est donc libre.
 - Une PR empilée sur une autre passe dans une vague **après** sa base. Elle est **reciblée sur main avant la fusion de sa base**.
 - Fusion par merge commit, après le verdict de Q, sur une CI verte avec main à jour.
-- #603 est à fermer ; #121 passe en dernier.
+- #121 passe en dernier.
 - Restent hors vagues :
   - les PR qui attendent une décision du PO : #331, #471, #169 et #469 ;
   - les PR non brouillon : mises à jour automatiques et PR déjà prêtes.
@@ -20,6 +20,7 @@ Demandé par O le 24/11. Ce document ne change l'état d'aucune PR : il propose 
   - #631 (report de la release) est ajoutée hors vagues ;
   - #633 (renumérotation de la leçon 084 en 096) est ajoutée en vague 1.
 - **Recalcul après la vague 1 :** main eee2e904 (#622 fusionnée), 242 PR ouvertes. #622, #623, #624 et #625 sont fusionnées. #629 et #634 (Q) et #635 (I) sont ajoutées. Les vagues sont numérotées à partir de 2.
+- **Mise à jour à 12:05 :** main c540f5cc. #629, #631, #633 et #634 sont fusionnées ; #29, #30, #110, #113, #516 et #603 sont fermées. Ces dix PR sont retirées du calcul, qui porte sur 232 PR ouvertes. Le retrait de #516 avance #553, #556 et #558 de deux vagues ; aucune autre place ne change.
 - **Sources :**
   - la liste des fichiers de chaque PR, lue sur GitHub ;
   - les branches distantes ;
@@ -30,9 +31,9 @@ Demandé par O le 24/11. Ce document ne change l'état d'aucune PR : il propose 
 
 ## Résultat en bref
 
-- **242 PR : 225 réparties dans les vagues 2 à 41 ; 17 retenues hors vagues.** La vague 1 est fusionnée.
+- **232 PR : 221 réparties dans les vagues 2 à 41 ; 11 retenues hors vagues.** La vague 1 est fusionnée.
 - **#632** (miniatures) touche `docker-compose.yml` et `.env.example`. Elle passe seule en vague 35, et aucune autre PR qui modifie ces fichiers n'est dans sa vague.
-- **#631** (report de la release) passe hors vagues, juste après #622 (décision de O).
+- **#631** (report de la release) est fusionnée le 24/11.
 - Il y a autant de vagues parce que quelques fichiers sont touchés par beaucoup de PR :
 
 | Fichier | PR qui le touchent |
@@ -65,8 +66,9 @@ Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `
 
 ## Vague 2 : en cours (calcul sur main eee2e904)
 
-- 66 PR, sans aucun fichier commun entre elles.
-- **Premières à passer (accord de O le 24/11) :** #633, #629, puis #634. Chacune passe sur le verdict de son relecteur (Q pour #633, I pour #629, B pour #634), avec une CI verte sur main à jour. #635 (branchement du contrôle des leçons) contient #633 et passe après elle ; elle est en vague 5.
+- 63 PR restantes, sans aucun fichier commun entre elles.
+- **Premières passées le 24/11 :** #633, #629 et #634 sont fusionnées.
+- **#635** (branchement du contrôle des leçons) est à jour sur main et attend la relecture de Q. Elle est en vague 5 parce que #253 (vague 2) touche aussi `ci.yml`. #253 attend la fin du tournage et doit de toute façon être recalée : #635 peut donc passer avant elle.
 - **Le reste de la vague 2 attend la fin du tournage des vidéos.** Ces PR ont 245 commits de retard ou plus ; chaque mise à jour relance une CI, et F et B sont pris par les vidéos.
 - **14 PR en conflit avec main**, relevé `git merge-tree` sur eee2e904 :
 
@@ -120,7 +122,7 @@ Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `
     - **Recommandation : garder les trois, dans l'ordre #372, #370, #404.** Validée par O le 24/11. C'est déjà l'ordre des vagues : 13, 21 et 24.
     - Après la fusion de #370, #404 est mise à jour depuis main, et son diff se réduit à ses 4 fichiers.
     - #404 est la seule des trois en conflit avec main, sur `documents.py`.
-- **Contenu déjà sur main :** #603, ce qui confirme qu'elle est à fermer.
+- **Contenu déjà sur main :** #603, fermée le 24/11.
 
 ## Décisions attendues du PO
 
@@ -131,7 +133,7 @@ Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `
 
 Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler sur main avant la fusion de la base ; fichiers en conflit avec main (vague 2 : relevé sur eee2e904 ; suivantes : relevé d'aide-api) ; état.
 
-### Vague 2 (66 PR)
+### Vague 2 (63 PR)
 
 | PR | Session | Base | Dépend de | Recibler | Conflit avec main | État | Titre |
 |---|---|---|---|---|---|---|---|
@@ -198,9 +200,6 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #604 | B | main | - | non | - | - | fix(reviews): a reopened review leaves out a deactivated domain or activity |
 | #611 | B | main | - | non | - | - | fix(workflows): leave trashed documents out of /workflows/stats |
 | #628 | I | main | - | non | - | - | docs(innovateur): ordre de sortie des brouillons V1.1 par vagues |
-| #629 | Q | main | - | non | - | - | docs(lessons): LESSON-2026-095, defect claimed from code older than the measured stack |
-| #633 | I | main | - | non | - | - | docs(lessons): renuméroter la leçon 084 du dossier en 096 et refuser un numéro défini deux fois |
-| #634 | Q | main | - | non | - | - | fix(scripts): measure_counters counts toReview as open reviews without a document |
 
 ### Vague 3 (26 PR)
 
@@ -337,7 +336,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #192 | B | main | - | non | `backend.yml` | ajoute au registre lessons-learned.md | feat(backup): sauvegarde planifiée nocturne, rétention et alerte (lot 13) |
 | #194 | F | `feat/post-rc1-l9-quality-alerts` | #183 | oui | - | - | feat(front): onglet Qualité des rapports et alertes de qualité (#162) |
 | #311 | B | `feat/post-rc1-276-ocr-failed` | #284 | oui | - | - | test(e2e): seed one failed and one low-confidence OCR reading (#284) |
-| #332 | Q | main | - | non | - | - | feat(documents): deprecate GET /documents/tree in favour of /spaces/tree |
+| #332 | B | main | - | non | - | - | feat(documents): deprecate GET /documents/tree in favour of /spaces/tree |
 | #344 | B | main | - | non | - | - | Brouillon V1.1 : hors file de fusion avant le tag v1.0.0 |
 | #475 | I | `docs/outils-pilotage` | #433 | oui | - | - | chore(pre-commit): run the hooks in a container |
 | #484 | I | main | - | non | - | - | fix(a11y): readable text and status badges on documents and validation (lot 8, point 4) |
@@ -476,7 +475,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 |---|---|---|---|---|---|---|---|
 | #456 | I | `feat/v11-api-delegation` | #445 | oui | - | ajoute au registre lessons-learned.md | feat(workflows): L12-5 réassigner une étape en cours |
 | #476 | aide-api | main | - | non | - | - | feat(documents): show the total and load the next page in the document list |
-| #516 | F | main | - | non | - | - | feat(frontend): extra dev-server host names from FRONTEND_ALLOWED_HOSTS |
+| #553 | I | main | - | non | - | - | feat(public): demo request form and landing page (V1.1, draft) |
 
 ### Vague 30 (1 PR)
 
@@ -489,14 +488,14 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | PR | Session | Base | Dépend de | Recibler | Conflit avec main | État | Titre |
 |---|---|---|---|---|---|---|---|
 | #465 | Q/aide-api | main | - | non | `documents.py` | - | feat(documents): filter the list by creation day and by author (L7-3) |
-| #553 | I | main | - | non | - | - | feat(public): demo request form and landing page (V1.1, draft) |
+| #556 | B | main | - | non | - | - | feat(notifications): WebSocket authenticated by the ged.bearer subprotocol, Origin checked (V1.1) |
 
 ### Vague 32 (2 PR)
 
 | PR | Session | Base | Dépend de | Recibler | Conflit avec main | État | Titre |
 |---|---|---|---|---|---|---|---|
 | #487 | B | main | - | non | - | - | feat(trash): restore names an identical active document without refusing |
-| #556 | B | main | - | non | - | - | feat(notifications): WebSocket authenticated by the ged.bearer subprotocol, Origin checked (V1.1) |
+| #558 | F | main | - | non | `index.html` | - | feat(frontend): image d'aperçu de lien et réglage VITE_PUBLIC_URL (V1.1) |
 
 ### Vague 33 (1 PR)
 
@@ -504,12 +503,11 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 |---|---|---|---|---|---|---|---|
 | #525 | B | main | - | non | - | - | feat(documents): lien « Ouvrir » court (request-access + stream) |
 
-### Vague 34 (3 PR)
+### Vague 34 (2 PR)
 
 | PR | Session | Base | Dépend de | Recibler | Conflit avec main | État | Titre |
 |---|---|---|---|---|---|---|---|
 | #527 | F | `feat/v11-document-signed-url` | #525 | oui | - | - | feat(documents): "Open" button through a short-lived signed link (F-NEXT-02) |
-| #558 | F | main | - | non | `index.html` | - | feat(frontend): image d'aperçu de lien et réglage VITE_PUBLIC_URL (V1.1) |
 | #608 | B | main | - | non | `documents.py` | - | feat(classification): stable error codes on classification refusals |
 
 ### Vague 35 (1 PR)
@@ -560,11 +558,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 
 | PR | Session | Raison | État | Titre |
 |---|---|---|---|---|
-| #29 | dependabot | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | chore(deps-dev): bump typescript from 5.8.3 to 7.0.2 in /frontend |
-| #30 | dependabot | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | chore(deps-dev): bump eslint from 8.57.1 to 10.15.0 in /frontend |
-| #110 | dependabot | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | chore(deps): bump python from 3.11-slim to 3.15-slim in /backend |
 | #112 | dependabot | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | build(deps): bump pytest from 8.0.2 to 9.2.0 in /backend |
-| #113 | dependabot | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | build(deps): bump starlette from 0.48.0 to 1.10.0 in /backend |
 | #169 | I | décision du PO | retenue : décision du PO | test(e2e): passe post-rc1 L6 — authentification du WebSocket des notifications |
 | #331 | I | décision du PO | retenue : décision du PO | feat(notifications): desktop notifications and single-use websocket ticket client |
 | #469 | I | décision du PO | retenue : décision du PO | fix(tls): prove_tls under Windows curl and a real foreign-authority check |
@@ -573,7 +567,5 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #491 | dependabot | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | build(deps): bump the python group across 1 directory with 28 updates |
 | #496 | B | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | ci: make the e2e smoke job blocking in CI Gate |
 | #497 | I | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | feat(ops): réglage de capacité V1.0 (8 cœurs, 12 Go) |
-| #603 | F | à fermer (décision de O) | retenue : à fermer (décision de O) ; contenu déjà sur main | fix(documents): full-screen document sheet with file preview |
 | #615 | dependabot | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | chore(deps): bump actions/download-artifact from 7 to 8 in the actions group across 1 directory |
 | #616 | dependabot | hors brouillons (PR prête ou dépendance automatique) | retenue : hors brouillons (PR prête ou dépendance automatique) | build(deps): bump the npm group across 1 directory with 7 updates |
-| #631 | I | hors vagues, juste après #622 (report de la release, décision de O) | retenue : hors vagues, juste après #622 (report de la release, décision de O) | chore(release): report de release/v1.0.0 sur main (#621, #627) |
