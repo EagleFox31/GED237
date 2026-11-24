@@ -79,7 +79,7 @@ Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `
 | #290 | F | 371 | `frontend/components/DocumentDetailModal.tsx`, `frontend/services/index.ts`, `frontend/services/resources/documents.api.ts` |
 | #305 | F | 558 | `frontend/.eslintrc.json` |
 | #351 | F | 257 | `frontend/components/Documents.tsx` |
-| #359 | à confirmer par O (PR ouverte par le contre-testeur, relue par Q) | 495 | `frontend/components/LoginPage.tsx`, `frontend/playwright.unit.config.ts` |
+| #359 | Q, décision de O le 24/11 (PR ouverte par le contre-testeur, relue par Q) | 495 | `frontend/components/LoginPage.tsx`, `frontend/playwright.unit.config.ts` |
 | #439 | B | 380 | `frontend/components/Header.tsx` |
 | #466 | aide-api | 252 | `frontend/components/WorkflowTasks.tsx` |
 | #506 | aide-api | 257 | `frontend/e2e/specs/uat/auth-2fa.spec.ts` |
@@ -87,7 +87,9 @@ Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `
 | #555 | Q | 245 | `gestion-projet/recette/recette-manuelle-B-P4-P5-P7-P8-lots-2026-11-21.md` |
 | #562 | B | 245 | `backend/app/services/notifications/listeners.py` |
 
-« Recale » reprend la session déduite des passations, à confirmer avant de confier un recalage. Pour #359, la colonne Session des tableaux indique I, parce que c'est I qui la cite le plus. Mais la PR a été ouverte par le contre-testeur.
+« Recale » reprend la session déduite des passations, à confirmer avant de confier un recalage. #359 : O a confié son recalage à Q, après le tournage.
+
+**Correctif V1.0 de l'aperçu PDF (F, sur `release/v1.0.0`, annoncé le 24/11) :** il touche `preview/strategies/PdfStrategy.tsx` et `workflow/DocumentThumbnail.tsx`. Aucune PR de la file V1.1 ne touche ces deux fichiers. Une seule touche le dossier `frontend/components/preview/` : #459 (F, vague 3, aperçu XLSX), sur `DocumentPreview.tsx`, `previewLimits.ts`, `XlsxStrategy.tsx`, `usePreviewBlob.ts` et `xlsxReader.ts`. Si le correctif modifie aussi `DocumentPreview.tsx` ou `usePreviewBlob.ts`, son report sur main entre en conflit avec #459. #632 (miniatures côté serveur) ne touche pas `DocumentThumbnail.tsx`.
 
 ## Vague 1 : fusionnée le 24/11 (main eee2e904)
 
@@ -157,7 +159,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #347 | O | main | - | non | - | - | feat(ui): cartes du tableau de bord cliquables et lien de l'audit vers la fiche |
 | #351 | F | main | - | non | `Documents.tsx` | - | feat(documents): conserver le filtre de catégorie dans l'URL |
 | #353 | F | main | - | non | - | - | test(documents): propriétaire distinct de l'assigné, assertion de corbeille rétablie |
-| #359 | I | main | - | non | `LoginPage.tsx`, `playwright.unit.config.ts` | - | feat(auth): reconnexion plus rapide avec mémorisation institution/matricule et focus mot de passe |
+| #359 | Q | main | - | non | `LoginPage.tsx`, `playwright.unit.config.ts` | - | feat(auth): reconnexion plus rapide avec mémorisation institution/matricule et focus mot de passe |
 | #366 | F | main | - | non | - | - | fix(rules): afficher les erreurs de chargement du simulateur via le bus global |
 | #367 | I | main | - | non | - | - | feat(rules): garder l'onglet actif dans l'URL (/rules?tab=) |
 | #373 | F | main | - | non | - | - | fix(ingestion): messages d'erreur lisibles avec infobulle technique |
