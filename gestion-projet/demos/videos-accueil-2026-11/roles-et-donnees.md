@@ -56,7 +56,7 @@ Si le nombre de fichiers « À arbitrer » reste élevé après correctifs, adap
 | Élément | Besoin | État connu |
 |---|---|---|
 | Circuit | Étape 1 « Visa du chef de service » (chef de service), étape 2 « Signature finale » (administrateur) | En place dans le profil de démonstration |
-| Documents en attente chez Célestin | Deux : « Bordereau de mandatement - à viser » et « Bordereau de mandatement - à rejeter », propriétaire Rosine | Prévu par le jeu. La recette du 22/11/2026 a relevé trois tâches en attente sur l'environnement en ligne : remettre à zéro |
+| Documents en attente chez Célestin | Deux : « Bordereau de mandatement - à viser » et « Bordereau de mandatement - à rejeter », propriétaire Rosine | Prévu par le jeu. La pile jetable part du jeu `demo` seul : les trois tâches relevées en ligne par la recette du 22/11/2026 n'y sont pas |
 | Cloche de Rosine | Vide au départ ; une notification après la signature finale | **En cours de correction** |
 | Cloche de Célestin | Hors champ | **En cours de correction** |
 
@@ -98,8 +98,7 @@ Pour les vidéos 2 et 4, le lot « vidéos » (#625) s'ajoute au profil `demo` :
 Ce qui reste à vérifier avant de s'y fier pour le tournage :
 
 - **Notifications.** La documentation ne dit pas que la commande efface les notifications. Or la vidéo 3 en consomme. Vérifier que la cloche de Rosine et celle de Célestin sont vides après la remise à zéro ; sinon, compléter la commande.
-- **Environnement en ligne.** Les trois lignes ci-dessus valent pour la pile complète lancée par `docker compose`. Qui lance la remise à zéro sur la version en ligne de démonstration, et comment, reste à préciser.
-- **Données laissées par la recette.** La recette du 22/11/2026 a créé des données sur l'environnement en ligne. La remise à zéro doit les faire disparaître : le contrôler.
+- **Pile de tournage (décision de O, 24/11).** Les vidéos 2, 3 et 4 se tournent sur une pile jetable séparée, dont B écrit la procédure pour F. La vidéo 3 s'y tourne aussi, sur le jeu `demo` seul : le site en ligne n'est pas remis à zéro, et la demande au PO tombe. Le lot « vidéos » n'entre jamais sur la pile de démonstration (`edossier_*`) ni sur le site en ligne. Les données laissées en ligne par la recette du 22/11/2026 ne gênent donc plus le tournage.
 - **Dates.** Vérifier si les dates des documents sont recalculées par rapport au jour du lancement. Sinon, noter les dates affichées et éviter de les cadrer.
 
 ### Rangement sur le poste (vidéo 1)

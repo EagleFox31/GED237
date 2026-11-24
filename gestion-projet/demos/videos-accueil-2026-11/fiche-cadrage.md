@@ -96,7 +96,7 @@ Depuis le 23/11, Marie (MINFI001) donne aussi la signature finale devant la cam�
 
 ## Environnement et données
 
-- Environnement de tournage : la version en ligne de démonstration, celle de la recette du 22/11/2026. Son adresse n'est pas écrite ici et ne doit pas apparaître à l'écran.
+- Environnement de tournage (décision de O, 24/11) : les vidéos 2, 3 et 4 se tournent sur une pile jetable séparée, dont B écrit la procédure pour F. Ni le lot « vidéos » ni les prises ne touchent la pile de démonstration (`edossier_*`) ou le site en ligne : le déroulé du 30/11 garde ses compteurs. L'adresse de la pile n'est pas écrite ici et ne doit pas apparaître à l'écran.
 - Jeu de données : profil de démonstration du projet (environ 400 documents, trois directions, deux bordereaux à valider) et jeu de 33 fichiers factices pour le rangement. Commande de remise à zéro et contrôles : `roles-et-donnees.md`.
 - Ce qui ne doit jamais apparaître : l'écran de connexion et le code de vérification qui se remplit seul ; la barre d'adresse ; les matricules et mots de passe ; les adresses électroniques des comptes de démonstration (elles portent un nom de domaine réel) ; le nom d'utilisateur et les chemins du poste de tournage ; les mots techniques encore présents dans l'interface (« IndexedDB », « manifeste », « KB ») ; l'option figée sur « Chargement… ».
 

@@ -2,7 +2,7 @@
 
 Liste préremplie le 2026-11-22. Rien n'a été tourné. Les colonnes « Constaté », « Fichier », « Durée » et « Résultat » se remplissent au tournage, sur constat.
 
-Date : [AAAA-MM-JJ HH:MM du tournage] — Version du produit : [à relever le jour du tournage, après les correctifs] — Environnement : version en ligne de démonstration (adresse hors de ce document)
+Date : [AAAA-MM-JJ HH:MM du tournage] — Version du produit : [à relever le jour du tournage, après les correctifs] — Environnement : pile jetable séparée pour les vidéos 2, 3 et 4 (procédure de B ; adresse hors de ce document)
 Résolution : 1440 × 900, paysage — Échelle d'affichage : interface agrandie à 125 % (à ajuster après essai sur un téléphone, jamais en dessous de 110 %) — Navigateur : Chrome ou Edge, profil neuf réservé au tournage — Thème : clair [à confirmer : thème par défaut du produit]
 Mode : vidéo 1 à la main, avec un enregistreur d'écran (les fenêtres de choix de dossier appartiennent à l'ordinateur) ; vidéos 2, 3 et 4 à la main ou par un script d'enregistrement [commande à écrire : le projet a déjà un outil de tests pilotant un navigateur, qui peut servir de moteur dans une configuration séparée de celle des tests].
 
@@ -205,7 +205,7 @@ Mesure
 - les notifications du chef de service et de l'agent (en cours de correction) ;
 - les libellés et les chiffres du rangement après correctifs ;
 - le nombre de documents et de résultats de recherche vus par le compte de l'agent ;
-- la remise à zéro sur la version en ligne, et le sort des notifications lors de cette remise à zéro ;
+- la remise à zéro de la pile jetable, et le sort des notifications lors de cette remise à zéro ;
 - la lisibilité sur un téléphone à 1440 × 900 et 125 % ;
 - le poids réel des fichiers après compression ;
 - la lecture automatique sur téléphone et en économie de données ;

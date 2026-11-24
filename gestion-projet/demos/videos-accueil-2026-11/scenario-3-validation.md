@@ -64,7 +64,7 @@ Repli écrit, à n'utiliser que sur décision du propriétaire du produit : reti
 ## Points à constater avant tournage
 
 - Le correctif des notifications est en ligne : la cloche de Célestin annonce la tâche, la cloche de Rosine annonce la validation.
-- Nombre exact de tâches en attente chez Célestin. Le jeu de démonstration en prévoit deux ; la recette du 22/11/2026 en a relevé trois sur l'environnement en ligne. Remettre à zéro avant la prise.
+- Nombre exact de tâches en attente chez Célestin. Le jeu de démonstration en prévoit deux ; la recette du 22/11/2026 en a relevé trois sur l'environnement en ligne. La prise se fait sur la pile jetable séparée, chargée avec le jeu `demo` seul (décision de O, 24/11) : à vérifier sur cette pile avant la prise.
 - Ce que Rosine voit entre le visa et la signature finale [libellé à relever : état intermédiaire de la carte]. Il ne doit pas apparaître dans le clip.
 - Le geste de signature est filmé (E4, E5). Lu dans le code le 23/11, pas encore vu à l'écran : la tâche apparaît dans « Tâches & Validations » de Marie après le visa, avec les boutons « Signer » et « Rejeter » sur la release `a4acba95` (« Valider » sur main avant le report du 24). L'étape s'appelle « Signature finale » dans les données de démonstration.
 - Texte exact, date et heure de la notification de Rosine : pas de mot technique, pas de nom de famille.
