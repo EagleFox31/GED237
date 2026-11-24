@@ -59,7 +59,7 @@ SESS = {"PASSATION.md": "O", "PASSATION-dev-backend.md": "B",
 texts = {s: (REPO / f).read_text(encoding="utf-8", errors="replace")
          for f, s in SESS.items() if (REPO / f).exists()}
 owner = {}
-KNOWN = {625: "B", 632: "B", 628: "I"}
+KNOWN = {625: "B", 632: "B", 628: "I", 633: "I"}
 for n, pr in prs.items():
     if pr["author"].startswith("app/"):
         owner[n] = "dependabot"

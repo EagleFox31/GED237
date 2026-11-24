@@ -17,7 +17,8 @@ Demandé par O le 24/11. Ce document ne change l'état d'aucune PR : il propose 
 - **Instantané :** 24/11 au matin. 241 PR ouvertes, et non environ 80. Depuis, #623 et #624 sont fusionnées. Mise à jour à 11:30 :
   - #505 et #400 sont fermées et retirées du calcul ;
   - #628 (ce document) et #632 (miniatures, B) sont ajoutées dans les vagues ;
-  - #631 (report de la release) est ajoutée hors vagues.
+  - #631 (report de la release) est ajoutée hors vagues ;
+  - #633 (renumérotation de la leçon 084 en 096) est ajoutée en vague 1.
 - **Sources :**
   - la liste des fichiers de chaque PR, lue sur GitHub ;
   - les branches distantes ;
@@ -28,7 +29,7 @@ Demandé par O le 24/11. Ce document ne change l'état d'aucune PR : il propose 
 
 ## Résultat en bref
 
-- **242 PR : 225 réparties en 40 vagues ; 17 retenues hors vagues.**
+- **243 PR : 226 réparties en 40 vagues ; 17 retenues hors vagues.** #633 (renumérotation de la leçon 084) est ajoutée en vague 1.
 - **#632** (miniatures) touche `docker-compose.yml` et `.env.example`. Elle passe seule en vague 34, et aucune autre PR qui modifie ces fichiers n'est dans sa vague.
 - **#631** (report de la release) passe hors vagues, juste après #622 (décision de O).
 - Il y a autant de vagues parce que quelques fichiers sont touchés par beaucoup de PR :
@@ -54,11 +55,11 @@ Demandé par O le 24/11. Ce document ne change l'état d'aucune PR : il propose 
 
 ### Règle des leçons (décision de O, 24/11)
 
-1. Une nouvelle leçon est un fichier `DOCS/engineering/lessons/LESSON-AAAA-NNN.md`, au format de LESSON-2026-084 : un titre `# LESSON-AAAA-NNN — <résumé>`, puis Date, Catégorie, Statut et Liens, puis les rubriques de Contexte à Évolution de standard. `lessons-learned.md` n'est plus modifié en fin de fichier.
+1. Une nouvelle leçon est un fichier `DOCS/engineering/lessons/LESSON-AAAA-NNN.md`, au format de LESSON-2026-096 (ex-084, renumérotée par #633) : un titre `# LESSON-AAAA-NNN — <résumé>`, puis Date, Catégorie, Statut et Liens, puis les rubriques de Contexte à Évolution de standard. `lessons-learned.md` n'est plus modifié en fin de fichier.
 2. Le numéro est pris au moment de la mise à jour sur main : c'est le plus grand numéro présent dans `lessons-learned.md` et dans `lessons/`, plus un. Une PR ouverte qui ajoutait sa leçon au registre la déplace dans `lessons/` à cette mise à jour, et change de numéro si le sien est déjà pris.
 3. Contrôle avant le push : `grep -rl "LESSON-AAAA-NNN —" DOCS/engineering/` ne renvoie que le nouveau fichier.
 
-Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `lessons/LESSON-2026-084.md` (le contrôle suivi de « ; ») et une entrée du registre (« Rôle × page : /spaces… », ligne 986). Le fichier de `lessons/` est à renuméroter. Le contrôle 3 empêche que cela se reproduise.
+Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `lessons/LESSON-2026-084.md` (le contrôle suivi de « ; ») et une entrée du registre (« Rôle × page : /spaces… », ligne 986). #633 (brouillon) renumérote ce fichier en LESSON-2026-096 ; il devient alors le modèle de la règle 1. #633 ajoute aussi `scripts/check-lesson-ids.sh`, qui refuse un numéro défini deux fois. Q a vérifié que #633 et #629 (LESSON-2026-095) fusionnées ensemble passent ce contrôle, sans conflit. Règle diffusée par I à F, B, Q, aide-api et 6a le 24/11.
 - **61 PR sont en conflit avec main**, d'après le relevé d'aide-api : 59 dans les vagues et 2 hors vagues (colonne « Conflit avec main »). Dans chaque vague, fusionner d'abord les PR sans conflit ; les autres attendent que leur auteur ait résolu.
 
 ## Vague 1 : à lancer d'abord (feu vert donné à O le 24/11)
@@ -101,7 +102,7 @@ Un double numéro existe déjà sur main : LESSON-2026-084 désigne à la fois `
 
 Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler sur main avant la fusion de la base ; fichiers en conflit avec main (relevé d'aide-api) ; état.
 
-### Vague 1 (62 PR)
+### Vague 1 (63 PR)
 
 | PR | Session | Base | Dépend de | Recibler | Conflit avec main | État | Titre |
 |---|---|---|---|---|---|---|---|
@@ -167,6 +168,7 @@ Colonnes : session probable ; base de la PR ; PR dont elle dépend ; recibler su
 | #604 | B | main | - | non | - | - | fix(reviews): a reopened review leaves out a deactivated domain or activity |
 | #611 | B | main | - | non | - | - | fix(workflows): leave trashed documents out of /workflows/stats |
 | #628 | I | main | - | non | - | - | docs(innovateur): ordre de sortie des brouillons V1.1 par vagues |
+| #633 | I | main | - | non | - | - | docs(lessons): renuméroter la leçon 084 du dossier en 096 et refuser un numéro défini deux fois |
 
 ### Vague 2 (29 PR)
 
