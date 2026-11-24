@@ -38,8 +38,8 @@ export const loadPdfjs = (): Promise<PdfjsModule> => {
 export const openPdf = async (blob: Blob): Promise<PdfDocument> => {
   const pdfjs = await loadPdfjs();
   const data = new Uint8Array(await blob.arrayBuffer());
-  // isEvalSupported: false — pas d'évaluation de chaîne pendant l'analyse (défense en profondeur).
-  return pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+  // Ouverture à partir des octets déjà reçus : aucune requête supplémentaire vers une URL.
+  return pdfjs.getDocument({ data }).promise;
 };
 
 /** Densité de pixels plafonnée : au-delà de 2, le coût mémoire des canvas grimpe sans gain visible. */

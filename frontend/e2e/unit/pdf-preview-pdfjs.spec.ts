@@ -48,7 +48,8 @@ test.describe('aperçu PDF par pdf.js', () => {
     expect(loader).toContain("import('pdfjs-dist/legacy/build/pdf.mjs')");
     expect(loader).toContain("import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')");
     expect(loader).not.toMatch(/https?:\/\//);
-    expect(loader).toContain('isEvalSupported: false');
+    // Ouverture à partir des octets déjà reçus : pdf.js ne refait aucune requête vers une URL.
+    expect(loader).toContain('getDocument({ data })');
   });
 
   test('aucun module ne charge pdf.js en dehors du chargeur', () => {

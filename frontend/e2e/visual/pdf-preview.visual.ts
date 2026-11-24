@@ -103,7 +103,7 @@ test('un PDF est dessiné par pdf.js, sans cadre ni lecteur du navigateur', asyn
     if (!ctx || canvas.width === 0) return 0;
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
     let dark = 0;
-    for (let i = 0; i < data.length; i += 4) if (data[i] < 128 && data[i + 3] > 0) dark += 1;
+    for (let i = 0; i < data.length; i += 4) if ((data[i] ?? 255) < 128 && (data[i + 3] ?? 0) > 0) dark += 1;
     return dark;
   }), { timeout: 15_000 }).toBeGreaterThan(50);
   await expect(preview.locator('iframe, embed, object')).toHaveCount(0);

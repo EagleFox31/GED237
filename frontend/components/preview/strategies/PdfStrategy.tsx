@@ -94,7 +94,7 @@ const PdfRenderer: React.FC<PreviewRenderProps> = ({ blob, filename, onDownload 
       .then((doc) => {
         opened = doc;
         if (cancelled) {
-          void doc.destroy();
+          void doc.loadingTask.destroy();
           return;
         }
         setPdf(doc);
@@ -104,7 +104,8 @@ const PdfRenderer: React.FC<PreviewRenderProps> = ({ blob, filename, onDownload 
       });
     return () => {
       cancelled = true;
-      void opened?.destroy();
+      // pdf.js 6 : le document se libère par sa tâche de chargement (worker et mémoire).
+      void opened?.loadingTask.destroy();
     };
   }, [blob]);
 
