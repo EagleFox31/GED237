@@ -502,3 +502,41 @@ async def test_filled_list_over_empty_list_is_still_an_update(
     assert (report["created"], report["updated"], report["skipped"]) == (0, 1, 0)
     rule = (await _export(admin_client))["rules"][0]
     assert rule["source_org_unit_codes"] == [rule["target_org_unit_code"]]
+
+
+@pytest.mark.asyncio
+async def test_reimport_with_reordered_id_list_is_identical(
+    admin_client: AsyncClient, test_engine, db_seed
+):
+    """The id lists are sets for the engine: their order must not count as a change."""
+    await _seed_rule_with_empty_lists(test_engine, db_seed)
+    session_factory = async_sessionmaker(
+        test_engine, class_=AsyncSession, expire_on_commit=False
+    )
+    async with session_factory() as session:
+        session.add(
+            OrgUnit(
+                tenant_id=db_seed["tenant_id"],
+                parent_id=db_seed["org_unit_id"],
+                code="DIR-SOUS",
+                name="Sous-direction",
+                level=2,
+                is_active=True,
+            )
+        )
+        await session.commit()
+    exported = await _export(admin_client)
+    root_code = exported["rules"][0]["target_org_unit_code"]
+    exported["rules"][0]["source_org_unit_codes"] = [root_code, "DIR-SOUS"]
+    first = (
+        await admin_client.post(f"{BASE}/import?dry_run=false", json=exported)
+    ).json()
+    assert (first["created"], first["updated"], first["skipped"]) == (0, 1, 0)
+
+    exported["rules"][0]["source_org_unit_codes"] = ["DIR-SOUS", root_code]
+    report = (
+        await admin_client.post(f"{BASE}/import?dry_run=true", json=exported)
+    ).json()
+
+    assert (report["created"], report["updated"], report["skipped"]) == (0, 0, 1)
+    assert report["items"][0]["reason"] == "identique"
