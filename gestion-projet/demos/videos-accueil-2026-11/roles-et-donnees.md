@@ -48,7 +48,7 @@ Si le nombre de fichiers « À arbitrer » reste élevé après correctifs, adap
 |---|---|---|
 | Documents | Environ 400 documents de démonstration, trois directions (DRH, DAF, DSI) | En place dans le profil de démonstration |
 | Documents visibles par Célestin | Assez pour une longue liste | [à relever : compteur de la liste avec MGR001] |
-| Résultats pour « transmission » | Les 8 courriers de `courriers-demo.md` | À charger : lot « vidéos », après le tag (B) |
+| Résultats pour « transmission » | Les 8 courriers de `courriers-demo.md` | Lot « vidéos » (#625, B) : MGR001 trouve exactement les 8 ; READ001 (DSI) n'en trouve aucun. « courrier » donne 4 résultats à READ001 : des courriers de la DSI déjà présents dans le jeu `demo`, sans lien avec le lot |
 | Courrier ouvert | Titre, date et objet lisibles, sans nom de personne | DEMO-COURRIER-01 (`courriers-demo.md`) |
 
 ### Vidéo 3 — Validation
@@ -66,12 +66,12 @@ Le bordereau « à rejeter » n'est pas utilisé. Il reste dans la liste de Cél
 
 | Élément | Besoin | État connu |
 |---|---|---|
-| Chiffres de synthèse | Des valeurs non nulles et crédibles | **Non vérifié** |
-| Comparatif par service | Les trois directions avec des valeurs différentes | **Non vérifié** |
-| Délais de traitement | Au moins quelques validations terminées, sinon l'onglet est vide | **Non vérifié**. Le jeu ne contient que deux documents en circuit, tous deux en attente : l'onglet risque d'être vide |
-| Période par défaut | Une période qui contient les documents de démonstration | **Non vérifié** |
+| Chiffres de synthèse | Des valeurs non nulles et crédibles | **Non vérifié à l'écran** |
+| Comparatif par service | Les trois directions avec des valeurs différentes | Lot « vidéos » (#625) : DAF 30 factures (20 validées, 4 rejetées, 6 en cours) ; DRH 5 arrêtés (2 validés, 1 rejeté, 2 en cours dont 1 en retard) ; DSI 5 interventions (3 validées, 1 rejetée, 1 en cours). **Non vérifié à l'écran** |
+| Délais de traitement | Au moins quelques validations terminées, sinon l'onglet est vide | Le lot « vidéos » apporte 25 circuits terminés, datés sur quatre semaines. **Non vérifié à l'écran** |
+| Période par défaut | Une période qui contient les documents de démonstration | **Non vérifié**. Les dates du lot sont recalculées au jour du rechargement |
 
-Si l'onglet « Traitement & délais » est vide avec ce jeu, deux solutions : montrer l'onglet « Activité documentaire » à la place, ou enrichir le jeu de démonstration de quelques circuits terminés. La seconde touche les données du projet : à décider hors de ce dossier.
+Si l'onglet « Traitement & délais » reste vide malgré le lot, montrer l'onglet « Activité documentaire » à la place.
 
 ## 3. Remise à zéro
 
@@ -92,6 +92,8 @@ Ce que la documentation du projet en dit :
 - deux lancements de suite donnent les mêmes compteurs ;
 - elle recrée les deux bordereaux à valider et leurs tâches chez le chef de service ;
 - repère de durée relevé le 18/11 : 26 secondes.
+
+Pour les vidéos 2 et 4, le lot « vidéos » (#625) s'ajoute au profil `demo` : `sh scripts/e2e_reset.sh videos` refait tout le profil `demo`, puis charge le lot (`frontend/e2e/data/demo-videos-manifest.json`, à copier dans le conteneur comme les deux autres manifestes). Détail dans `DOCS/exploitation/donnees-demo.md`. Le lot ne se charge jamais sur la pile de la démonstration du 30/11.
 
 Ce qui reste à vérifier avant de s'y fier pour le tournage :
 
@@ -154,4 +156,8 @@ Deux lancements de suite doivent donner le même état : dossier de destination 
 
 ### Ordre conseillé des prises
 
-La vidéo 3 modifie les données (un bordereau visé, des notifications). Les vidéos 2 et 4 ne modifient rien. Tourner dans cet ordre après une remise à zéro : vidéo 4, vidéo 2, vidéo 3. Ainsi les chiffres des rapports et de la liste ne dépendent pas d'une prise précédente. La vidéo 1 est indépendante des données du serveur.
+Ordre de tournage repris de `DOCS/exploitation/donnees-demo.md` (B, #625) : la vidéo 3 se tourne sur le profil `demo` seul (2 tâches chez `MGR001`, aucune signature en attente chez `MINFI001`), avant de charger le lot « vidéos » pour les vidéos 2 et 4.
+
+1. `e2e_reset.sh demo`, puis la vidéo 3. Le lot « vidéos » met des signatures en attente chez Marie, ce qui contredirait l'écran de la vidéo 3.
+2. `e2e_reset.sh videos`, qui efface aussi les traces de la vidéo 3, puis la vidéo 4 et la vidéo 2. Elles ne modifient rien.
+3. La vidéo 1, à tout moment : elle ne dépend pas des données du serveur.

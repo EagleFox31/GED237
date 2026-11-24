@@ -50,7 +50,7 @@ Un test rejoué tel quel n'est pas une prise. Un script d'enregistrement suit le
 
 ## Prises
 
-Ordre conseillé après une remise à zéro : vidéo 4, vidéo 2, vidéo 3, puis vidéo 1 (indépendante du serveur).
+Ordre de tournage : vidéo 3 après `e2e_reset.sh demo`, puis vidéos 4 et 2 après `e2e_reset.sh videos` (lot « vidéos », #625), puis la vidéo 1, qui ne dépend pas du serveur. Détail dans `roles-et-donnees.md`, § « Ordre conseillé des prises ».
 
 | Vidéo | Séquence | Prise | Fichier | Durée | Durée prévue | Résultat | Remarques |
 |---|---|---|---|---|---|---|---|

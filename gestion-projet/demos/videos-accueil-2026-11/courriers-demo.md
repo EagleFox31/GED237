@@ -46,9 +46,15 @@ Le titre porte le mot « transmission » : c'est lui que la recherche trouve. Le
   - 8 courriers en plus ;
   - « transmission » donne exactement ces 8 documents pour `MGR001`, et 0 pour un compte d'un autre service (DSI) ;
   - les compteurs du jeu `demo` restent inchangés (408 / 357 / 51).
-- **Pas sur la release** : elle est figée pour la démonstration du 30/11, et le tournage a lieu après. Le lot « vidéos » ne se charge jamais sur la pile de démonstration (`edossier`). Il ne touche pas non plus les chiffres du déroulé (P5 : « lettre » 4 DAF / 8 DSI).
+- **Pas sur la release** : elle est figée pour la démonstration du 30/11. Le lot « vidéos » ne se charge jamais sur la pile de démonstration (`edossier`). Il ne touche pas non plus les chiffres du déroulé (P5 : « lettre » 4 DAF / 8 DSI).
 
 ## Non vérifié
 
 - Tranché par B le 23/11 : seul le titre est trouvé (texte du PDF non indexé), ce qui suffit. Mise en place retenue par B : une story sans action, avec une date absolue, sur main après le report du 24.
 - L'ordre d'affichage des 8 résultats, et donc la position du courrier de 2024, est à relever à la répétition.
+
+## Fait (24/11)
+
+- Lot chargé par B dans #625, en brouillon. Contrôles de B : « transmission » donne exactement les 8 courriers pour `MGR001`, et 0 pour `READ001` (DSI). Les 30 factures sont inchangées, vérifiées par empreinte. Aucun texte d'OCR n'est écrit. Le profil `demo` n'est pas touché.
+- Déposant : `MINFI002`, sans circuit. Les courriers sont classés à la DAF par la règle « Courrier entrant », dans l'année du courrier.
+- Base de la PR : ouverte vers `release/v1.0.0`. O a demandé de la recibler sur main (24/11), conformément au point « Pas sur la release » ci-dessus.
