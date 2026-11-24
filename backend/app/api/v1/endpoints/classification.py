@@ -381,14 +381,19 @@ def _rule_column_values(payload, **dump_kwargs) -> dict:
 
 
 def _same_rule_value(field: str, current, incoming) -> bool:
-    """An empty id list and null both mean "no restriction" (REC-11).
+    """Id lists are compared as sets: the engine only tests membership.
 
-    Rows created from the UI keep [] while the export writes null, so a plain
-    equality reported unchanged rules as updates on every re-import.
+    An empty list and null both mean "no restriction" (REC-11): rows created
+    from the UI keep [] while the export writes null. Order and repeats carry
+    no meaning either, so they must not turn an unchanged rule into an update.
     """
     if field in _RULE_JSONB_ID_LISTS:
-        return (current or None) == (incoming or None)
+        return _id_set(current) == _id_set(incoming)
     return current == incoming
+
+
+def _id_set(values) -> frozenset[str]:
+    return frozenset(str(value) for value in values or ())
 
 
 def _classification_rule_query():
