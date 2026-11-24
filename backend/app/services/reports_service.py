@@ -231,6 +231,10 @@ class ReportsService:
         ) = await self._local_organize_metrics(
             tenant_id=tenant_id, org_unit_id=org_unit_id, recursive=recursive
         )
+        open_import_reviews = await self._count_open_import_reviews(
+            tenant_id=tenant_id, org_unit_id=org_unit_id, recursive=recursive
+        )
+        open_document_reviews = await self._count_open_document_reviews(common_filters)
         signals = ReportsDocumentActivitySignals(
             unclassified_documents=await self._count_documents(
                 [
@@ -252,9 +256,8 @@ class ReportsService:
                 ]
             ),
             documents_needing_review=reviewed_documents,
-            imports_needing_review=await self._count_open_import_reviews(
-                tenant_id=tenant_id, org_unit_id=org_unit_id, recursive=recursive
-            ),
+            imports_needing_review=open_import_reviews,
+            open_reviews=open_import_reviews + open_document_reviews,
             local_organize_runs=local_runs,
             local_organize_files=local_files,
             local_organize_files_unranged=local_files_unranged,
@@ -773,6 +776,25 @@ class ReportsService:
                     )
                 )
             )
+        result = await self.db.execute(stmt)
+        return int(result.scalar_one() or 0)
+
+    async def _count_open_document_reviews(self, document_filters: list) -> int:
+        """Open reviews attached to a document of the report's scope.
+
+        ``document_filters`` are the report's document filters (tenant, unit
+        scope, plan filters), so the count follows the same bounds as the
+        other document signals.
+        """
+        stmt = (
+            select(func.count(ClassificationReview.id))
+            .join(Document, Document.id == ClassificationReview.document_id)
+            .where(
+                ClassificationReview.review_status == "open",
+                ClassificationReview.tenant_id == Document.tenant_id,
+                *document_filters,
+            )
+        )
         result = await self.db.execute(stmt)
         return int(result.scalar_one() or 0)
 
