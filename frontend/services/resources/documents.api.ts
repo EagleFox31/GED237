@@ -102,7 +102,7 @@ export const documentsApi = {
 
     /**
      * Récupère le contenu binaire d'un document avec authentification (JWT).
-     * - disposition='inline' (défaut) : pour <iframe>/<img> via URL.createObjectURL
+     * - disposition='inline' (défaut) : pour l'aperçu (image, pdf.js…) via URL.createObjectURL
      * - disposition='attachment' : force le téléchargement (Content-Disposition attachment)
      * Le caller est responsable d'appeler URL.revokeObjectURL au démontage pour
      * éviter les fuites mémoire.
