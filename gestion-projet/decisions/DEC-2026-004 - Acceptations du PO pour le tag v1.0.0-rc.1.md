@@ -31,3 +31,5 @@
 - Écrans de la H-30 sur `1e055765`, une fois le jeu de démonstration rechargé (Q). Le résultat va dans `recette/h30-2026-11-23.md`, section « Passe sur `1e055765` ».
 - Rejouer le parcours de rangement après #617.
 - Vrai preflight, garde hors ligne compris.
+
+Fait le 24/11 : écrans conformes (Q, 09:29), rangement 5/20/4 (09:29), preflight PRÊT avec rc=0 (O, 09:30). Tag `v1.0.0-rc.1` posé à 09:30 sur `1e055765`. Détail dans `recette/h30-2026-11-23.md`.

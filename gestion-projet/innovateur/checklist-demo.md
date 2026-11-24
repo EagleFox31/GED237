@@ -75,6 +75,9 @@
   - `/needs-review` redirige vers `/classification-reviews` : « 43 en attente ».
   - `/rules` ouvre « Types de documents ». La règle 10 et l'export/import des règles sont dans `/classement`, onglet des règles.
   - Doublons refusés : 12. `/spaces` DAF : 137 documents. MGR001 : 2 étapes « Visa du chef de service ».
+- [ ] **O** — Rangement local (« Ranger sur mon poste », #617, relevé de Q à 09:29 le 24/11) : avec les 33 fichiers du bureau, l'aperçu montre 5 racines, 20 dossiers et 4 fichiers à vérifier. Deux conditions sur le poste filmé :
+  - Les **20 dossiers** supposent des fichiers **modifiés en 2025**. Un nom sans année prend l'année de modification du fichier : avec les mêmes fichiers datés du jour, l'aperçu affiche 22 dossiers.
+  - Jouer la démo sur **`localhost` ou en https**. En http sur une adresse IP, le choix « Écrire dans un dossier » n'apparaît pas et le ZIP devient la destination par défaut.
 - [ ] **O** — `redis-cli --scan --pattern 'lock:*'` sans résultat (aucun compte verrouillé par la chauffe H-90) ; sinon purge ci-dessus (§ B « Comptes et accès »).
 - [ ] **O** — *(lot 5 fusionné, #101)* Dossiers surveillés : **un seul** service `worker` porte `-B` (`docker compose ps` : un seul conteneur worker ; deux beat = passages en double, le verrou Redis n'évite que la simultanéité) ; le worker monte `/data/ingest` **en lecture-écriture** (il déplace les fichiers traités vers `_traites/` et `_erreurs/`), l'API le garde en lecture seule ; `docker compose exec worker printenv INGEST_WATCH_FOLDERS` **ne contient pas** `/data/ingest/live` (sinon le worker vide le dossier de l'import en direct avant P2) — vide `[]` si le lot 5 n'est pas montré.
 - [ ] **O** — Seed vérifié : connexion `MGR001` réussie après le seed explicite (le compose ne seed pas ; `jeu-donnees-demo.md` § 2), puis déconnexion.
