@@ -2,13 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { DataTable, type Column, type SortState } from '../../../../components/ui/DataTable';
-import type { ReportsTableRow, ReportsViewMode } from './reportsViewModel';
+import type { ReportsExportFooter, ReportsTableRow, ReportsViewMode } from './reportsViewModel';
 import { exportReportsRowsExcel } from './reportsExport';
 
 interface ReportsTableSectionProps {
   rows: ReportsTableRow[];
   viewMode: ReportsViewMode;
   loading?: boolean;
+  /** Ligne Total et note du fichier Excel, quand l'écran a un total fiable. */
+  exportFooter?: ReportsExportFooter;
 }
 
 const STATUS_LABELS: Record<ReportsTableRow['status'], string> = {
@@ -68,6 +70,7 @@ export const ReportsTableSection: React.FC<ReportsTableSectionProps> = ({
   rows,
   viewMode,
   loading = false,
+  exportFooter,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [sort, setSort] = useState<SortState | null>({ key: 'family', dir: 'asc' });
@@ -253,7 +256,7 @@ export const ReportsTableSection: React.FC<ReportsTableSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      void exportReportsRowsExcel(sortedRows, viewMode);
+                      void exportReportsRowsExcel(sortedRows, viewMode, exportFooter);
                     }}
                     className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-white"
                   >

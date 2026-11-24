@@ -78,6 +78,7 @@ export const api = {
     getDocuments: documentsApi.getDocuments,
     getDocument: documentsApi.getDocument,
     getDocumentContentBlob: documentsApi.getDocumentContentBlob,
+    getDocumentThumbnailBlob: documentsApi.getDocumentThumbnailBlob,
     updateDocument: documentsApi.updateDocument,
     deleteDocument: documentsApi.deleteDocument,
     getTrashPage: documentsApi.getTrashPage,

@@ -480,6 +480,36 @@ class ClassificationRuleEngine:
             )
         )
 
+        # Deactivating a domain or an activity leaves the rules that point to it active:
+        # such a rule is skipped, so the document goes to the next rule or to review.
+        inactive_target = next(
+            (
+                label
+                for label, entry in (
+                    (
+                        "Le domaine de destination de la règle est désactivé.",
+                        rule.domain,
+                    ),
+                    (
+                        "L'activité de destination de la règle est désactivée.",
+                        rule.activity,
+                    ),
+                )
+                if entry is not None and not entry.is_active
+            ),
+            None,
+        )
+        checks.append(
+            RuleCheck(
+                key="target_taxonomy",
+                label="Classement de destination",
+                passed=inactive_target is None,
+                detail="Le domaine et l'activité de la règle sont actifs."
+                if inactive_target is None
+                else inactive_target,
+            )
+        )
+
         return RuleDiagnostic(
             rule=rule,
             matched=all(check.passed for check in checks),
@@ -504,6 +534,7 @@ class ClassificationRuleEngine:
             ("content_pattern", "Filtre sur les mots-clés du contenu"),
             ("year_range", "Filtre sur l'année du document"),
             ("mime_type", "Filtre sur le format du fichier"),
+            ("target_taxonomy", "Filtre sur le classement de destination"),
         ]
 
         stages: list[SimulationStage] = [

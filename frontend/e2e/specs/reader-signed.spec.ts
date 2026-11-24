@@ -31,7 +31,7 @@ test.describe('Feature: Lecteur consulte document signé (SC-LEC-02)', () => {
     const editBtn = await modal.getByRole('button', { name: /modifier|éditer|edit/i }).first().isVisible().catch(() => false);
     const deleteBtn = await modal.getByRole('button', { name: /supprimer|corbeille|delete/i }).first().isVisible().catch(() => false);
     const newVersionBtn = await modal.getByRole('button', { name: /nouvelle version|upload/i }).first().isVisible().catch(() => false);
-    const signBtn = await modal.getByRole('button', { name: /signer|valider|approuver/i }).first().isVisible().catch(() => false);
+    const signBtn = await modal.getByRole('button', { name: /^(signer|valider|approuver)/i }).first().isVisible().catch(() => false);
 
     expect(editBtn).toBeFalsy();
     expect(deleteBtn).toBeFalsy();

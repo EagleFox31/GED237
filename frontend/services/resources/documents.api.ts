@@ -117,6 +117,13 @@ export const documentsApi = {
             'Téléchargement du contenu impossible',
         ),
 
+    /**
+     * Vignette légère (image ou 1re page de PDF) d'un document, sans entrée de consultation dans l'audit.
+     * Silencieuse : l'appelant affiche une tuile de repli si elle manque (404) ou échoue.
+     */
+    getDocumentThumbnailBlob: (id: string): Promise<Blob> =>
+        apiCallBlob(`/documents/${id}/thumbnail`, {}, 'Vignette indisponible', { silent: true }),
+
     updateDocument: (id: string, data: Partial<Document>): Promise<Document> =>
         apiCall<Document>(
             `/documents/${id}`,
@@ -205,8 +212,9 @@ export const documentsApi = {
     getNeedsReviewDocuments: (): Promise<any[]> =>
         apiCall<any[]>('/documents/needs-review', {}, 'Récupération des documents en revue impossible'),
 
-    getClassificationReviews: (): Promise<ClassificationReview[]> =>
-        apiCall<ClassificationReview[]>('/classification-reviews', {}, 'Récupération des revues impossible'),
+    // `silent` : compteur d'appoint des rapports, que l'auditeur (sans droit `classification_reviews`) ne peut pas lire.
+    getClassificationReviews: (options: ApiCallOptions = {}): Promise<ClassificationReview[]> =>
+        apiCall<ClassificationReview[]>('/classification-reviews', {}, 'Récupération des revues impossible', options),
 
     // payload: any (au lieu de ResolveReviewPayload strict) — les consommateurs
     // construisent souvent un sous-ensemble (target_folder_id optionnel selon le cas).

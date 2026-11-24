@@ -121,7 +121,7 @@ test.describe('Accueils par rôle : commandes actives, sans dialogue natif', () 
   test('manager : un rejet sans motif est refusé', async ({ loginAs, page }) => {
     await loginAs('manager');
     await expect(page.getByText('Espace Manager')).toBeVisible({ timeout: 10_000 });
-    const reject = page.getByRole('button', { name: 'Rejeter' }).first();
+    const reject = page.getByRole('button', { name: 'Rejeter', exact: true }).first();
     test.skip(!(await appears(reject)), 'aucune tâche en attente pour ce manager');
     await reject.click();
     const confirm = page.getByRole('button', { name: /Confirmer/ }).last();
