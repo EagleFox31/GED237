@@ -139,7 +139,11 @@ class SubmitWorkflowActionUseCase:
             )
             next_step = next_result.scalar_one_or_none()
             if next_step is not None:
-                next_step.status = "current"
+                # "current" is shown to its assignee only: without one the step
+                # waits for the admin's assignment, which makes it "current".
+                next_step.status = (
+                    "current" if next_step.assigned_to else "pending_assignment"
+                )
                 db.add(next_step)
             else:
                 document.status = "validated"
