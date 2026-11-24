@@ -1,5 +1,6 @@
 """
-Load the « vidéos » batch: invoices that went through a validation circuit over several weeks.
+Load the « vidéos » batch: invoices that went through a validation circuit over several weeks,
+and letters with no circuit (``"circuit": false``), dated on an absolute ``date``.
 
 The manifest (frontend/e2e/data/demo-videos-manifest.json, profile ``demo-videos``) has the
 seed-manifest schema plus a ``story`` per document. For each document missing from the database:
@@ -33,7 +34,7 @@ import asyncio
 import os
 import sys
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -84,10 +85,18 @@ class Timeline:
         return self.actions[-1] if self.actions else self.submitted + ROUTING_DELAY
 
 
+def has_circuit(story: dict) -> bool:
+    """A story goes through a circuit unless it says otherwise (``"circuit": false``)."""
+    return story.get("circuit", True) is not False
+
+
 def timeline(story: dict, now: datetime) -> Timeline:
-    """Dates of a story, relative to the local day of ``now`` (aware)."""
+    """Dates of a story: an absolute local ``date``, or ``daysAgo`` the local day of ``now``."""
     hour, minute = (int(part) for part in story["time"].split(":"))
-    day = now.astimezone(LOCAL).date() - timedelta(days=story["daysAgo"])
+    if "date" in story:
+        day = date.fromisoformat(story["date"])
+    else:
+        day = now.astimezone(LOCAL).date() - timedelta(days=story["daysAgo"])
     submitted = datetime.combine(day, time(hour, minute), LOCAL).astimezone(
         timezone.utc
     )
@@ -103,6 +112,12 @@ def check_stories(manifest: dict, now: datetime) -> None:
     for item in manifest["documents"]:
         story = item["story"]
         actions = story.get("actions", [])
+        if ("date" in story) == ("daysAgo" in story):
+            raise ManifestError(
+                f"{item['code']}: story needs date or daysAgo, not both"
+            )
+        if not has_circuit(story) and actions:
+            raise ManifestError(f"{item['code']}: no action without a circuit")
         if any(a["outcome"] not in OUTCOMES for a in actions):
             raise ManifestError(
                 f"{item['code']}: outcome must be one of {sorted(OUTCOMES)}"
@@ -133,6 +148,15 @@ async def _route_quietly(db, document_id) -> None:
     routed, message = await ApplyRoutingRulesToDocumentUseCase(db).execute(document)
     if not routed:
         raise ManifestError(f"document {document.title!r} not routed: {message}")
+    await db.commit()
+
+
+async def _route_none(db, document_id) -> None:
+    """The same use case as the upload: a document without a circuit must stay unrouted."""
+    document = await db.get(Document, document_id)
+    routed, _ = await ApplyRoutingRulesToDocumentUseCase(db).execute(document)
+    if routed:
+        raise ManifestError(f"document {document.title!r} routed, story has no circuit")
     await db.commit()
 
 
@@ -168,6 +192,9 @@ class VideoBatch:
             if await self._document(item["code"]) is not None:
                 self.seeder._log("unchanged", f"document {item['code']}")
                 continue
+            self.seeder.route = (
+                _route_quietly if has_circuit(item["story"]) else _route_none
+            )
             await self.seeder.documents([item])
             document = await self._document(item["code"])
             await self._play(document, item["story"])
@@ -348,7 +375,8 @@ async def verify(db, tenant: Tenant, manifest: dict, now: datetime) -> list[str]
         statuses[document.status] = statuses.get(document.status, 0) + 1
     if statuses != expected["byStatus"]:
         errors.append(f"statuses: {statuses} != {expected['byStatus']}")
-    # The demo rule « Factures » files them: none may add to the reviews counted by `demo`.
+    # The demo rules « Factures » and « Courrier entrant » file them: none may add to the
+    # reviews counted by `demo`.
     unfiled = [d.title for d in documents if d.classification_status != "classified"]
     if unfiled:
         errors.append(f"not classified: {unfiled}")
@@ -386,7 +414,12 @@ async def verify(db, tenant: Tenant, manifest: dict, now: datetime) -> list[str]
     if len(delayed) != expected["delayed"]:
         errors.append(f"delayed: {len(delayed)} != {expected['delayed']}")
 
-    errors += await _date_errors(db, documents, steps, _naive(now - PAST_MARGIN))
+    circuits = {
+        item["code"]: has_circuit(item["story"]) for item in manifest["documents"]
+    }
+    errors += await _date_errors(
+        db, documents, steps, _naive(now - PAST_MARGIN), circuits
+    )
     errors += await _notification_errors(db, tenant, steps, codes)
     return errors
 
@@ -436,7 +469,9 @@ async def _notification_errors(
     return errors
 
 
-async def _date_errors(db, documents, steps, latest: datetime) -> list[str]:
+async def _date_errors(
+    db, documents, steps, latest: datetime, circuits: dict[str, bool]
+) -> list[str]:
     errors: list[str] = []
     ids = [d.id for d in documents]
     versions = (
@@ -478,8 +513,10 @@ async def _date_errors(db, documents, steps, latest: datetime) -> list[str]:
                 f"{label}: version uploaded {uploaded.get(document.id)}, document {created}"
             )
         own_steps = by_document.get(document.id, [])
-        if not own_steps:
-            errors.append(f"{label}: no circuit")
+        if bool(own_steps) != circuits.get(document.extra_data.get(SEED_KEY), True):
+            errors.append(
+                f"{label}: circuit {'found' if own_steps else 'missing'}, story says otherwise"
+            )
         for step in own_steps:
             if step.created_at < created or step.updated_at > latest:
                 errors.append(
