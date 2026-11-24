@@ -181,7 +181,7 @@ async def test_out_of_scope_manager_gets_404_and_no_read(
     async with client_as("manager", **outside) as client:
         response = await client.get(f"{DOCUMENTS}/{doc_id}/thumbnail")
 
-    assert response.status_code in (403, 404)
+    assert response.status_code == 404
     assert "THUMBNAIL_UNAVAILABLE" not in response.text
     assert storage.reads == 0
 

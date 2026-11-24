@@ -209,6 +209,14 @@ jobs:
           path: ~/.cache/pip
           key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
 
+      # Same system tool as the API image (backend/Dockerfile): pdf2image needs pdftoppm to
+      # render the first page of a PDF (document thumbnails), so the PDF cases run here too.
+      - name: Install system tools (poppler-utils)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils
+          pdftoppm -v
+
       - name: Run tests (part ${{ matrix.group }}/4)
         # The 70 % threshold applies to the merged coverage (job "Coverage"), not to a part.
         env:

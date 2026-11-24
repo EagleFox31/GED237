@@ -1539,10 +1539,10 @@ async def get_document_thumbnail(
     if etag in request.headers.get("if-none-match", ""):
         return Response(status_code=304, headers=headers)
 
-    data = _thumbnail_cache.get(key)
-    if data is None:
-        from starlette.concurrency import run_in_threadpool
+    from starlette.concurrency import run_in_threadpool
 
+    data = await run_in_threadpool(_thumbnail_cache.get, key)
+    if data is None:
         source = await run_in_threadpool(
             storage_service.get_file_content, document.file_path
         )
