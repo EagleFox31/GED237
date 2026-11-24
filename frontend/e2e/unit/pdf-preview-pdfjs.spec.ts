@@ -62,7 +62,9 @@ test.describe('aperçu PDF par pdf.js', () => {
 
   test('aucun cadre sans sandbox dans le frontend', () => {
     const unsandboxed = sources(FRONTEND).flatMap((file) => {
-      const frames = readFileSync(file, 'utf8').match(/<iframe\b[^>]*>/g) ?? [];
+      // Commentaires retirés : seul le code réel compte (un « <iframe> » cité en JSDoc n'est pas un cadre).
+      const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      const frames = code.match(/<iframe\b[^>]*>/g) ?? [];
       return frames.filter((tag) => !/\bsandbox=/.test(tag)).map(() => file.split(FRONTEND + sep)[1]);
     });
     expect(unsandboxed).toEqual([]);
