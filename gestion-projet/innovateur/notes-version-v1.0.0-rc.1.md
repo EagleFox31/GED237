@@ -58,6 +58,7 @@ Première version candidate d'E-Dossier Cameroun (GED237) pour la démonstration
 - Chaque carte de « Tâches & Validations » affiche une tuile du format du document (PDF, image…). L'affichage de la carte ne lit pas le document (#609).
 - Le bouton « Mettre à la corbeille » n'est plus affiché à une personne qui n'a pas le droit de supprimer le document (#612).
 - Espaces : changer de filtre avant la fin du chargement n'affiche plus « Une erreur inattendue est survenue. » ni de message d'erreur (#614).
+- Rangement d'un dossier sur le poste : une seule arborescence de dossiers par thème. Les fichiers de finances ne sont plus répartis entre deux dossiers (décision du PO du 24/11, #617).
 
 ### Sécurité
 
@@ -112,6 +113,7 @@ Limites hors `fixme` :
 - Cycle de vie manuel : corbeille, restauration et purge par l'administrateur ; pas de durée de conservation automatique.
 - Cloisonnement par profil : un collaborateur n'importe pas en masse et ne cherche que dans ses propres documents. L'import en masse, l'explorateur documentaire et la bannette de classement sont réservés à l'administrateur. C'est voulu : l'administrateur prépare, chacun ne voit que ce qui le concerne.
 - Les documents mis à la corbeille ne sont plus comptés au tableau de bord de l'institution (#260), mais le compteur des circuits de validation les compte encore. Correction prévue en V1.1 (#536).
+- Rangement d'un dossier sur le poste : un fichier dont le nom mêle deux thèmes (par exemple « devis climatisation salle réunion ») peut être proposé dans le mauvais dossier. Il porte alors la mention « à vérifier » : il suffit de le déplacer à la main (#617).
 - Renommer ou reclasser un document ne laisse pas encore de trace dans le journal d'audit. Correction prévue en V1.1 (#250).
 - Un administrateur peut désigner comme dossier de classement, à la résolution d'une revue, un dossier qui n'est pas vérifié comme appartenant à son institution. Correction prévue en V1.1 (#242).
 - Pour un manager ou un lecteur, un document hors de son service répond « accès refusé » au lieu de « introuvable » : la réponse confirme que le document existe. Correction prévue en V1.1 (#247).
