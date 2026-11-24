@@ -223,11 +223,16 @@ class SubmitWorkflowActionUseCase:
     async def _cancel_pending_steps(
         self, db: AsyncSession, document_id: UUID, status: str = "cancelled"
     ):
-        """Annule ou rejette les prochaines étapes si le processus s'interrompt."""
+        """Annule ou rejette les prochaines étapes si le processus s'interrompt.
+
+        Les étapes sans destinataire (« pending_assignment ») sont closes aussi :
+        sinon elles restent dans les affectations à faire et, une fois affectées,
+        bloquent la soumission suivante du document.
+        """
         pending_result = await db.execute(
             select(WorkflowStep).where(
                 WorkflowStep.document_id == document_id,
-                WorkflowStep.status == "pending",
+                WorkflowStep.status.in_(("pending", "pending_assignment")),
             )
         )
         for pending_step in pending_result.scalars().all():
