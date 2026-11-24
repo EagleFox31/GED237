@@ -152,7 +152,7 @@ const DraftWorkspace: React.FC = () => {
       </div>
 
       {/* Grid des documents */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 overflow-y-auto p-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 auto-rows-max gap-6 overflow-y-auto p-1">
         {loading ? (
           <p className="text-slate-400 font-bold italic">Chargement de vos brouillons...</p>
         ) : documents.length === 0 ? (
