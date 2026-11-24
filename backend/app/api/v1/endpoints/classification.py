@@ -11,8 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.authz import authorize_or_403
+from app.core.authz import authorize_or_403, can_perform
 from app.core.database import get_db
+from app.services.unit_admin_scope import is_unit_admin, unit_admin_scope_ids
 from app.core.dependencies import get_current_user
 from app.models.classification_activity import ClassificationActivity
 from app.models.classification_domain import ClassificationDomain
@@ -379,6 +380,22 @@ def _rule_column_values(payload, **dump_kwargs) -> dict:
     return values
 
 
+def _same_rule_value(field: str, current, incoming) -> bool:
+    """Id lists are compared as sets: the engine only tests membership.
+
+    An empty list and null both mean "no restriction" (REC-11): rows created
+    from the UI keep [] while the export writes null. Order and repeats carry
+    no meaning either, so they must not turn an unchanged rule into an update.
+    """
+    if field in _RULE_JSONB_ID_LISTS:
+        return _id_set(current) == _id_set(incoming)
+    return current == incoming
+
+
+def _id_set(values) -> frozenset[str]:
+    return frozenset(str(value) for value in values or ())
+
+
 def _classification_rule_query():
     return select(ClassificationRule).options(
         selectinload(ClassificationRule.document_category),
@@ -431,13 +448,26 @@ async def _validate_simulation_context(
             raise HTTPException(status_code=400, detail="Utilisateur source invalide.")
 
 
+async def _authorize_taxonomy_read(user: User, *, include_inactive: bool) -> None:
+    """Domains and activities are the filters of the Spaces view (SC-LEC-02).
+
+    Anyone who can browse the spaces may read the active ones; inactive entries
+    and everything else under classification_rules (rules, export, simulate)
+    stay with the rule administrators.
+    """
+    if include_inactive or await can_perform(user, "classification_rules", "read"):
+        await authorize_or_403(user, "classification_rules", "read")
+        return
+    await authorize_or_403(user, "spaces", "read")
+
+
 @router.get("/domains", response_model=list[ClassificationDomainRead])
 async def list_classification_domains(
     include_inactive: bool = False,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await authorize_or_403(current_user, "classification_rules", "read")
+    await _authorize_taxonomy_read(current_user, include_inactive=include_inactive)
     stmt = select(ClassificationDomain).where(
         ClassificationDomain.tenant_id == current_user.tenant_id
     )
@@ -523,7 +553,7 @@ async def list_classification_activities(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await authorize_or_403(current_user, "classification_rules", "read")
+    await _authorize_taxonomy_read(current_user, include_inactive=include_inactive)
     stmt = (
         select(ClassificationActivity)
         .options(selectinload(ClassificationActivity.domain))
@@ -532,7 +562,14 @@ async def list_classification_activities(
     if domain_id:
         stmt = stmt.where(ClassificationActivity.domain_id == domain_id)
     if not include_inactive:
-        stmt = stmt.where(ClassificationActivity.is_active.is_(True))
+        # Deactivating a domain leaves its activities active: hide them with their domain.
+        stmt = stmt.join(
+            ClassificationDomain,
+            ClassificationDomain.id == ClassificationActivity.domain_id,
+        ).where(
+            ClassificationActivity.is_active.is_(True),
+            ClassificationDomain.is_active.is_(True),
+        )
     stmt = stmt.order_by(ClassificationActivity.name.asc())
     result = await db.execute(stmt)
     return result.scalars().all()
@@ -629,6 +666,47 @@ async def delete_classification_activity(
     return None
 
 
+def _rule_unit_ids(rule_or_payload) -> set:
+    """Units a rule is aimed at (single unit and unit list); empty = institution-wide."""
+    ids = {
+        str(i) for i in (getattr(rule_or_payload, "source_org_unit_ids", None) or [])
+    }
+    single = getattr(rule_or_payload, "source_org_unit_id", None)
+    if single:
+        ids.add(str(single))
+    target = getattr(rule_or_payload, "target_org_unit_id", None)
+    if target:
+        ids.add(str(target))
+    return ids
+
+
+def _rule_in_scope(rule_or_payload, unit_ids) -> bool:
+    """Read: institution-wide rules stay visible, others must sit inside the tree."""
+    if unit_ids is None:
+        return True
+    return _rule_unit_ids(rule_or_payload) <= {str(i) for i in unit_ids}
+
+
+def _assert_rule_writable(rule_or_payload, unit_ids) -> None:
+    """A unit administrator writes only rules aimed at units of its own tree."""
+    if unit_ids is None:
+        return
+    ids = _rule_unit_ids(rule_or_payload)
+    if not ids or not ids <= {str(i) for i in unit_ids}:
+        raise HTTPException(
+            status_code=403,
+            detail="Cette règle sort du périmètre de votre unité.",
+        )
+
+
+def _forbid_unit_admin(user: User) -> None:
+    if is_unit_admin(user):
+        raise HTTPException(
+            status_code=403,
+            detail="Réservé à l'administrateur de l'institution.",
+        )
+
+
 @router.get("/rules", response_model=list[ClassificationRuleRead])
 async def list_classification_rules(
     current_user: User = Depends(get_current_user),
@@ -642,7 +720,8 @@ async def list_classification_rules(
             ClassificationRule.priority.asc(), ClassificationRule.created_at.asc()
         )
     )
-    return result.scalars().all()
+    unit_ids = await unit_admin_scope_ids(db, current_user)
+    return [r for r in result.scalars().all() if _rule_in_scope(r, unit_ids)]
 
 
 @router.get("/rules/export")
@@ -652,6 +731,7 @@ async def export_classification_rules(
 ):
     """All rules of the tenant, active or not, with references written as codes (portable file)."""
     await authorize_or_403(current_user, "classification_rules", "read")
+    _forbid_unit_admin(current_user)
     tenant_id = current_user.tenant_id
     rules = (
         (
@@ -714,6 +794,7 @@ async def import_classification_rules(
     twice writes nothing the second time.
     """
     await authorize_or_403(current_user, "classification_rules", "create")
+    _forbid_unit_admin(current_user)
     if mode == "upsert":
         await authorize_or_403(current_user, "classification_rules", "update")
     if (
@@ -788,7 +869,10 @@ async def import_classification_rules(
             planned.append(("create", code, values))
             continue
         # A matched rule keeps its own code: the import never renames it.
-        if all(getattr(current, field) == value for field, value in values.items()):
+        if all(
+            _same_rule_value(field, getattr(current, field), value)
+            for field, value in values.items()
+        ):
             record(current.code, "skip", "identique")
         elif mode == "create_only":
             record(current.code, "skip", "existe déjà")
@@ -823,7 +907,9 @@ async def get_classification_rule(
         )
     )
     rule = result.scalar_one_or_none()
-    if not rule:
+    if not rule or not _rule_in_scope(
+        rule, await unit_admin_scope_ids(db, current_user)
+    ):
         raise HTTPException(status_code=404, detail="Règle de classement introuvable.")
     return rule
 
@@ -839,6 +925,7 @@ async def create_classification_rule(
     db: AsyncSession = Depends(get_db),
 ):
     await authorize_or_403(current_user, "classification_rules", "create")
+    _assert_rule_writable(payload, await unit_admin_scope_ids(db, current_user))
     code = _normalize_code(payload.code)
     await _ensure_rule_code_unique(db, tenant_id=current_user.tenant_id, code=code)
     await _validate_rule_payload(
@@ -874,8 +961,18 @@ async def update_classification_rule(
         )
     )
     rule = result.scalar_one_or_none()
-    if not rule:
+    unit_ids = await unit_admin_scope_ids(db, current_user)
+    if not rule or not _rule_in_scope(rule, unit_ids):
         raise HTTPException(status_code=404, detail="Règle de classement introuvable.")
+    _assert_rule_writable(rule, unit_ids)
+    if unit_ids is not None:
+        touched = payload.model_dump(exclude_unset=True)
+        if (
+            "source_org_unit_id" in touched
+            or "source_org_unit_ids" in touched
+            or touched.get("target_org_unit_id")
+        ):
+            _assert_rule_writable(payload, unit_ids)
     update_data = _rule_column_values(payload, exclude_unset=True)
     if "code" in update_data and update_data["code"]:
         update_data["code"] = _normalize_code(update_data["code"])
@@ -914,8 +1011,10 @@ async def delete_classification_rule(
         )
     )
     rule = result.scalar_one_or_none()
-    if not rule:
+    unit_ids = await unit_admin_scope_ids(db, current_user)
+    if not rule or not _rule_in_scope(rule, unit_ids):
         raise HTTPException(status_code=404, detail="Règle de classement introuvable.")
+    _assert_rule_writable(rule, unit_ids)
     await db.delete(rule)
     await db.commit()
     return None

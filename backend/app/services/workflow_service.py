@@ -1,6 +1,9 @@
 # backend/app/services/workflow_service.py
+from typing import Optional
 from uuid import UUID
 from datetime import datetime
+
+from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import HTTPException
@@ -10,6 +13,15 @@ from app.models.user import User
 from app.schemas.workflow import WorkflowActionCreate
 from app.core.events.dispatcher import dispatcher
 from app.core.authz import can_perform, ctx_from_resource
+from app.services.audit_trail import audit_entry
+
+# Audit action per outcome: labels already known by the audit journal.
+_AUDIT_ACTION_BY_OUTCOME = {
+    OutcomeType.accepted: "workflow_approved",
+    OutcomeType.rejected: "workflow_rejected",
+    OutcomeType.returned: "workflow_returned",
+    OutcomeType.acknowledged: "workflow_step_completed",
+}
 
 
 class WorkflowActionPolicy:
@@ -70,6 +82,7 @@ class SubmitWorkflowActionUseCase:
         action: WorkflowActionCreate,
         actor: User,
         db: AsyncSession,
+        request: Optional[Request] = None,
     ) -> WorkflowAction:
         # Pessimistic Locking : Empêche la race condition sur la validation
         result = await db.execute(
@@ -101,6 +114,7 @@ class SubmitWorkflowActionUseCase:
             comment=action.comment,
         )
         db.add(action_trace)
+        db.add(self._audit_action(step, document, action, actor, request))
 
         # Clôture du step en cours
         step.completed_at = datetime.utcnow()
@@ -148,32 +162,63 @@ class SubmitWorkflowActionUseCase:
         await db.refresh(action_trace)
 
         # Dispatch d'événements de domaine
-        if (
-            action.outcome in [OutcomeType.accepted, OutcomeType.acknowledged]
-            and next_step is not None
-        ):
-            await self.dispatcher.dispatch(
-                "WORKFLOW_ASSIGNED",
-                {
-                    "user_id": str(next_step.assigned_to)
-                    if next_step.assigned_to
-                    else None,
-                    "tenant_id": str(document.tenant_id),
-                    "document_title": document.title,
-                    "step_name": next_step.label,
-                },
-            )
-        else:
-            await self.dispatcher.dispatch(
-                "WORKFLOW_COMPLETED_OR_RETURNED",
-                {
-                    "tenant_id": str(document.tenant_id),
-                    "document_id": str(document.id),
-                    "status": document.status,
-                },
-            )
+        # Contrat commun des événements adressés au déposant (voir listeners.py).
+        depositor_payload = {
+            "tenant_id": str(document.tenant_id),
+            "document_id": str(document.id),
+            "document_title": document.title,
+            "owner_id": str(document.owner_id) if document.owner_id else None,
+            "status": document.status,
+            "actor_id": str(actor.id),
+            "step_name": step.label,
+            "comment": action.comment,
+        }
+        if action.outcome in [OutcomeType.accepted, OutcomeType.acknowledged]:
+            if next_step is not None:
+                await self.dispatcher.dispatch(
+                    "WORKFLOW_ASSIGNED",
+                    {
+                        "user_id": str(next_step.assigned_to)
+                        if next_step.assigned_to
+                        else None,
+                        "tenant_id": str(document.tenant_id),
+                        "document_title": document.title,
+                        "step_name": next_step.label,
+                    },
+                )
+            else:
+                await self.dispatcher.dispatch("WORKFLOW_COMPLETED", depositor_payload)
+        elif action.outcome == OutcomeType.returned:
+            await self.dispatcher.dispatch("WORKFLOW_RETURNED", depositor_payload)
+        elif action.outcome == OutcomeType.rejected:
+            await self.dispatcher.dispatch("WORKFLOW_REJECTED", depositor_payload)
 
         return action_trace
+
+    def _audit_action(
+        self,
+        step: WorkflowStep,
+        document: Document,
+        action: WorkflowActionCreate,
+        actor: User,
+        request: Optional[Request],
+    ):
+        """One audit row per circuit action, in the same transaction as the action."""
+        return audit_entry(
+            tenant_id=document.tenant_id,
+            user_id=actor.id,
+            table_name="documents",
+            record_id=document.id,
+            action=_AUDIT_ACTION_BY_OUTCOME[action.outcome],
+            details={
+                "step_id": str(step.id),
+                "step_label": step.label,
+                "outcome": action.outcome.value,
+                "comment": action.comment,
+                "document_title": document.title,
+            },
+            request=request,
+        )
 
     async def _cancel_pending_steps(
         self, db: AsyncSession, document_id: UUID, status: str = "cancelled"

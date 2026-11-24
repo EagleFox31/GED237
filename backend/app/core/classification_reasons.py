@@ -28,6 +28,9 @@ NO_VALID_SPACE_MESSAGE = (
 )
 UNSUPPORTED_IMPORT_FORMAT_MESSAGE = "Format non pris en charge par l'import de masse."
 DUPLICATE_IN_TENANT_MESSAGE = "Un fichier identique existe déjà dans l'organisation."
+DUPLICATE_PENDING_REVIEW_MESSAGE = (
+    "Un fichier identique est déjà en attente de vérification."
+)
 DUPLICATE_IN_IMPORT_MESSAGE = (
     "Ce fichier est présent plusieurs fois dans le même import."
 )
@@ -35,6 +38,9 @@ STAGED_FILE_MISSING_MESSAGE = (
     "Fichier importé introuvable pour cet élément en attente de revue."
 )
 STAGED_FILE_LOST_MESSAGE = "Fichier importé introuvable pour cet élément."
+TARGET_DEACTIVATED_MESSAGE = (
+    "Le classement prévu a été désactivé depuis l'analyse. Choisissez-en un autre."
+)
 
 # Sentences stored before D3, exactly as written then: existing rows keep them.
 _LEGACY_TEXTS = {

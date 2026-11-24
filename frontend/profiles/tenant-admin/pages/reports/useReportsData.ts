@@ -49,25 +49,30 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
         scope === 'tenant' ? api.getTenantAnalytics() : Promise.resolve(null),
         scope === 'tenant' ? api.getDocumentStats() : Promise.resolve(null),
         scope === 'tenant' ? api.getWorkflowStats() : Promise.resolve(null),
-        scope === 'tenant' ? api.getClassificationReviews() : Promise.resolve([]),
+        scope === 'tenant' ? api.getClassificationReviews({ silent: true }) : Promise.resolve([]),
         api.getReportsDocumentActivity(),
         api.getReportsWorkflowActivity(),
         api.getReportsServiceActivity(),
       ]);
 
-      if (
-        tenantMetricsResult.status !== 'fulfilled'
-        || documentStatsResult.status !== 'fulfilled'
-        || workflowStatsResult.status !== 'fulfilled'
-        || reviewsResult.status !== 'fulfilled'
-      ) {
-        throw new Error('core_reports_loading_failed');
+      // Un compteur refusé ne fait pas tomber la page : l'auditeur, par exemple, n'a pas accès
+      // aux reprises de classement (403). Le compteur manque alors, comme en portée service.
+      // La page n'échoue que si aucun appel n'aboutit.
+      const coreResults = [tenantMetricsResult, documentStatsResult, workflowStatsResult, reviewsResult];
+      const activityResults = [documentActivityResult, workflowActivityResult, serviceActivityResult];
+      if ([...coreResults, ...activityResults].every((result) => result.status === 'rejected')) {
+        throw new Error('reports_loading_failed');
       }
+      coreResults.forEach((result) => {
+        if (result.status === 'rejected') console.warn('Reports counter unavailable:', result.reason);
+      });
 
-      setTenantMetrics(tenantMetricsResult.value ?? null);
-      setDocumentStats(documentStatsResult.value ?? null);
-      setWorkflowStats(workflowStatsResult.value ?? null);
-      setClassificationReviews(Array.isArray(reviewsResult.value) ? reviewsResult.value : []);
+      setTenantMetrics(tenantMetricsResult.status === 'fulfilled' ? tenantMetricsResult.value ?? null : null);
+      setDocumentStats(documentStatsResult.status === 'fulfilled' ? documentStatsResult.value ?? null : null);
+      setWorkflowStats(workflowStatsResult.status === 'fulfilled' ? workflowStatsResult.value ?? null : null);
+      setClassificationReviews(
+        reviewsResult.status === 'fulfilled' && Array.isArray(reviewsResult.value) ? reviewsResult.value : [],
+      );
 
       if (documentActivityResult.status === 'fulfilled') {
         setDocumentActivity(documentActivityResult.value ?? null);
@@ -114,8 +119,9 @@ export function useReportsData(scope: ReportsScope = 'tenant') {
         workflowActivity,
         serviceActivity,
         classificationReviews,
+        scope,
       }),
-    [classificationReviews, documentActivity, documentStats, serviceActivity, tenantMetrics, workflowActivity, workflowStats],
+    [classificationReviews, documentActivity, documentStats, scope, serviceActivity, tenantMetrics, workflowActivity, workflowStats],
   );
 
   return {

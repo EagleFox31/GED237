@@ -46,7 +46,7 @@ Correspondance avec la liste de DEC-002 (AUTH-01/02/03, RED-01, VAL-01, ADM-01, 
 ### P1 — Connexion, code OTP, déconnexion
 
 - **Rôle** : `collab@minfi` (rédacteur DAF).
-- **Étapes** : 1) ouvrir `/login` ; 2) saisir e-mail + mot de passe → « Se connecter » ; 3) écran OTP : saisir le code (renvoyé dans la réponse en `development`, sinon lu dans Redis) ; 4) arrivée sur le tableau de bord du profil rédacteur ; 5) rafraîchir la page : session conservée ; 6) menu utilisateur → « Déconnexion » ; 7) retour sur `/login`, le jeton n'ouvre plus `/documents` (blacklist Redis).
+- **Étapes** : 1) ouvrir `/login` ; 2) saisir e-mail + mot de passe → « Se connecter » ; 3) écran OTP : saisir le code (renvoyé dans la réponse en `development`, sinon lu dans Redis). **Démo publique** : `LOGIN_DEMO_HINTS=false` (PR #422, 405d498). Le code OTP n'est plus renvoyé au navigateur ; il est écrit en clair dans le journal de l'API, en développement seulement (`docker compose logs -f api | grep "Code OTP"`). Ce terminal reste sur un écran non projeté. Jamais en production ; 4) arrivée sur le tableau de bord du profil rédacteur ; 5) rafraîchir la page : session conservée ; 6) menu utilisateur → « Déconnexion » ; 7) retour sur `/login`, le jeton n'ouvre plus `/documents` (blacklist Redis).
 - **Résultat observable** : nom et rôle affichés dans l'en-tête ; après déconnexion, redirection vers le login ; variante : code OTP faux → message d'erreur, pas de session.
 - **UAT** : SC-AUTH-01 (connexion 2FA), SC-AUTH-02 (OTP erroné), SC-AUTH-03 (déconnexion/blacklist).
 - **Spec** : `auth.spec.ts` à **réutiliser** (`Vérifié` : sans mock) ; ajouter le cas OTP erroné et la vérification post-logout.
@@ -54,8 +54,8 @@ Correspondance avec la liste de DEC-002 (AUTH-01/02/03, RED-01, VAL-01, ADM-01, 
 
 ### P2 — Import d'un dossier et classement automatique par règle
 
-- **Rôle** : `admin@minfi` pour la règle, puis `collab@minfi` pour l'import.
-- **Étapes** : 1) admin → `/rules` → vérifier qu'une règle « Factures → DAF/Comptabilité » (critère type + nom de fichier) est **active** avec sa priorité ; 2) collab → `/ingestion` ; 3) étape 1 : choisir le dossier de démo (sous-ensemble du corpus, ~30 fichiers, 3 domaines) ; 4) étape 2 : lancer l'import ; 5) attendre la fin (compteur importés / doublons / en attente) ; 6) `/spaces` → DAF → Comptabilité : les factures sont rangées dans l'année attendue ; 7) un fichier sans règle apparaît dans `/needs-review` (prépare P6) ; 8) ré-importer le même dossier → tous refusés comme doublons.
+- **Rôle** : `admin@minfi` pour la règle **et** pour l'import (révision du 21/11, REC-06 : le collaborateur n'a pas accès à `/ingestion`).
+- **Étapes** : 1) admin → `/rules` → vérifier qu'une règle « Factures » (DAF, Finances et comptabilité) (critère type + nom de fichier) est **active** avec sa priorité ; 2) admin → `/ingestion` ; 3) étape 1 : choisir le dossier de démo (sous-ensemble du corpus, ~30 fichiers, 3 domaines) ; 4) étape 2 : lancer l'import ; 5) attendre la fin (compteur importés / doublons / en attente) ; 6) `/spaces` → DAF → Finances et comptabilité : les factures sont rangées dans l'année attendue ; 7) un fichier sans règle apparaît dans `/needs-review` (prépare P6) ; 8) ré-importer le même dossier → l'écran affiche « 0 prêt • 0 à revoir • 30 déjà présents » (après REC-07, révision du 21/11).
 - **Résultat observable** : compteur d'import, documents visibles dans la bonne arborescence, doublons refusés, reste à classer non nul.
 - **UAT** : SC-ADM-08 (ingestion de répertoire), SC-RED-01 (dépôt rédacteur), SC-E2E-01 (chaîne import → classement).
 - **Spec** : `ingestion.spec.ts` existe mais **mocke** l'API (`Vérifié`) → **réécrire** sans mock ; `bulk-upload.spec.ts` à fusionner ou retirer.
@@ -63,6 +63,7 @@ Correspondance avec la liste de DEC-002 (AUTH-01/02/03, RED-01, VAL-01, ADM-01, 
 
 ### P3 — Simuler une règle avant de l'activer
 
+- **Révision du 22/11 (décision du PO, SC-ADM-06 réduit en V1.0)** : en V1.0, le P3 simule une règle **active** sur un fichier, `facture-fournisseur-2024.pdf` → règle « Factures » → DAF / Finances et comptabilité / Factures fournisseurs / 2024, sans déplacer aucun document existant (`deroule-demo.md`, ligne P3, `/classement` → « Simulateur »). Le simulateur n'examine que les règles actives (REC-12). Les étapes 1 à 7 ci-dessous (création, puis simulation avant activation) décrivent la cible V1.1 et ne sont pas jouées.
 - **Rôle** : `admin@minfi`.
 - **Étapes** : 1) `/rules` → « Nouvelle règle » ; 2) condition : extension `.pdf` et nom contient « contrat » ; action : classer dans DRH/Contrats ; 3) « Simuler » ; 4) lire le tableau : documents qui seraient déplacés, destination actuelle vs proposée ; 5) ajuster un critère, re-simuler, observer la différence ; 6) « Enregistrer et activer » ; 7) `/needs-review` : « Relancer le workflow » sur un document concerné (`Vérifié` dans `ClassificationReviewPage`) → il prend la nouvelle destination.
 - **Résultat observable** : liste de simulation non vide avec avant/après ; aucun déplacement tant que la règle n'est pas activée.
@@ -73,7 +74,7 @@ Correspondance avec la liste de DEC-002 (AUTH-01/02/03, RED-01, VAL-01, ADM-01, 
 ### P4 — Espaces : parcourir, filtrer, paginer (Lot C9)
 
 - **Rôle** : `manager@minfi` (DAF).
-- **Étapes** : 1) `/spaces` ; 2) arbre : DAF → Comptabilité → 2025 ; 3) filtre type = « Facture » ; 4) filtre période ; 5) tri par date ; 6) pagination : page 2 sur un corpus de 500 ; 7) ouvrir un document → `DocumentDetailModal` : métadonnées, onglet « Historique des Versions », onglet workflow ; 8) « Télécharger ».
+- **Étapes** : 1) `/spaces` ; 2) arbre : DAF → Finances et comptabilité → Marchés publics → 2025 (libellés réels, recette du 21/11) ; 3) filtre type = « Facture » ; 4) filtre période ; 5) tri par date ; 6) pagination : page 2 sur un corpus de 500 ; 7) ouvrir un document → `DocumentDetailModal` : métadonnées, onglet « Historique des Versions » (depuis « Mes Documents » ; une seule version, V1.0 actuelle, dans le jeu de démo — révision du 21/11), onglet workflow ; 8) « Télécharger ».
 - **Résultat observable** : compteur de résultats cohérent après chaque filtre ; pagination serveur (une requête réseau par page) ; téléchargement.
 - **UAT** : SC-LEC-02 (navigation espaces), SC-VAL-03 (consultation par le manager), critère CDC « arborescence service > domaine > activité > année ».
 - **Spec** : `spaces.spec.ts` **mocke** (`Vérifié`) → **réécrire** sans mock après livraison de l'ordre 4 (B : API 13–14/11 ; F : UI 17/11). Avant cette date : spec limité à la navigation et à l'ouverture d'un document.
@@ -81,6 +82,7 @@ Correspondance avec la liste de DEC-002 (AUTH-01/02/03, RED-01, VAL-01, ADM-01, 
 
 ### P5 — Recherche plein texte bornée au service, corbeille exclue (sécurité)
 
+- **Révision du 21/11 (recette rec10)** : rôle `MGR001` (manager DAF) puis `READ001` (DSI), car un collaborateur ne cherche que dans ses propres documents (REC-08, `search.py:61-62`) ; mots-clés « facture » (21 résultats pour `MGR001`) et « lettre » (4 DAF, 8 DSI ; REC-10 ; après la mise en corbeille : 3 pour `MGR001`, 8 DSI pour `READ001`, aucun en commun) ; l'écran n'affiche pas le temps de réponse, il se lit dans `took_ms` de `GET /search` (6 à 15 ms à la recette ; REC-09). Les étapes ci-dessous gardent leur texte d'origine.
 - **Rôle** : `collab@minfi` (DAF) puis `reader@minfi` (DSI).
 - **Étapes** : 1) collab : barre de recherche de l'en-tête (`Header.tsx`, `Vérifié`) → « marché public » ; 2) résultats avec `took_ms` affiché (appui démo du critère < 2 s) ; 3) ouvrir un résultat ; 4) mettre un document DAF à la corbeille (API `POST /documents/{id}/trash`, ou UI si livrée) ; 5) relancer la même recherche : le document a disparu ; 6) se déconnecter, se connecter en `reader@minfi` (DSI) ; 7) même recherche : aucun document DAF dans les résultats ; 8) isolation tenant : un terme présent uniquement chez MINESUP ne renvoie rien.
 - **Résultat observable** : même requête, deux listes différentes selon le service ; document en corbeille absent ; temps de réponse affiché.
@@ -91,7 +93,7 @@ Correspondance avec la liste de DEC-002 (AUTH-01/02/03, RED-01, VAL-01, ADM-01, 
 ### P6 — Revue manuelle d'un document non classé
 
 - **Rôle** : `manager@minfi` ou `admin@minfi` (rôle autorisé sur `/needs-review` : `À vérifier`).
-- **Étapes** : 1) `/needs-review` : les documents « sans règle » de P2 sont listés avec la raison ; 2) ouvrir un document ; 3) choisir manuellement service/domaine/activité/année ; 4) « Résoudre » (`POST /documents/{id}/resolve-review`, `Vérifié`) ; 5) le document quitte la liste ; 6) `/spaces` : il apparaît à la destination choisie ; 7) option : « Relancer le workflow » sur un second document après activation d'une règle (lien avec P3).
+- **Étapes** : 1) `/needs-review` : les documents « sans règle » de P2 sont listés avec la raison ; 2) ouvrir un document (révision du 22/11, REC-14, suppose #548 : pas d'aperçu tant que le fichier n'est pas classé ; l'écran affiche « Fichier en attente de classement » et « Le document sera créé une fois le fichier classé. ») ; 3) choisir manuellement service/domaine/activité/année ; 4) « Résoudre » (`POST /documents/{id}/resolve-review`, `Vérifié`) ; 5) le document quitte la liste ; 6) `/spaces` : il apparaît à la destination choisie ; 7) option : « Relancer le workflow » sur un second document après activation d'une règle (lien avec P3).
 - **Résultat observable** : compteur « à classer » décrémenté ; document visible dans l'espace cible ; entrée d'audit créée (prépare P7).
 - **UAT** : SC-ADM-07 (revue manuelle) ; critère CDC « ≥ 95 % classés » raconté comme « reste à classer visible et traitable ».
 - **Spec** : `needs-review.spec.ts` et `classification-reviews.spec.ts` → **réutiliser** après retrait des `skip` et vérification de l'absence de mock (`À vérifier`).

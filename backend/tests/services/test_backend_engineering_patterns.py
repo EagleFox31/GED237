@@ -131,8 +131,8 @@ def make_rule(**overrides):
         "target_user_id": None,
         "year_strategy": "current",
         "fixed_year": None,
-        "domain": SimpleNamespace(id=uuid.uuid4(), name="Finances"),
-        "activity": SimpleNamespace(id=uuid.uuid4(), name="Budget"),
+        "domain": SimpleNamespace(id=uuid.uuid4(), name="Finances", is_active=True),
+        "activity": SimpleNamespace(id=uuid.uuid4(), name="Budget", is_active=True),
     }
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -792,6 +792,7 @@ async def test_workflow_service_patterns(monkeypatch):
     document = SimpleNamespace(
         id=uuid.uuid4(),
         tenant_id=actor.tenant_id,
+        owner_id=uuid.uuid4(),
         current_version_id=version_id,
         status="in_review",
         title="Note",
@@ -800,6 +801,7 @@ async def test_workflow_service_patterns(monkeypatch):
         id=uuid.uuid4(),
         document_id=document.id,
         step_order=1,
+        label="Visa 1",
         status="current",
         assigned_to=actor.id,
         expected_action_type=ActionType.visa,
