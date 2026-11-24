@@ -1099,3 +1099,17 @@ Dans les deux cas, la documentation décrit un réglage qui ne fait rien en Dock
 3. Mutation : une PR qui ne modifie que `ReportsPage.tsx` doit faire tourner `manager-reports.spec.ts` dans son job e2e.
 Jusque-là (règle de O du 23/11) : toute PR vers la release qui change un écran ou un droit passe, avant sa fusion, un uat complet lancé à la main sur sa tête (`gh workflow run e2e-uat-nightly.yml --ref <branche>`).
 **Leçon généralisée** — Un test qui ne tourne pas sur la PR ne protège pas la PR. Une suite planifiée qui garde un contrat (périmètre, droits) doit pouvoir être déclenchée par l'impact du changement. Sinon, elle n'arrête rien avant la fusion : elle constate après coup.
+
+### LESSON-2026-092 — Report de la release vers main : « prendre un côté » sur un conflit de doc a effacé des lignes de l'autre côté
+
+- **Date :** 2026-11-24
+- **Catégorie :** git / fusion de documentation
+- **Statut :** resolved (commit de correction sur #620)
+- **Liens :** PR #620, relecture de Q du 24/11, `gestion-projet/innovateur/plan-presentation.md`, `/c/tmp/report-lignes-perdues.md`
+
+**Contexte** — #620 reporte `release/v1.0.0` dans `main` par une fusion. Les 10 conflits étaient tous dans la doc. Ils ont été résolus fichier par fichier en gardant la version d'un côté (`--theirs` ou `--ours`), selon la table 6.1 du plan de release.
+**Échec / near miss** — Q a relevé que la tête perdait des lignes. Dans `plan-presentation.md`, 10 lignes de la release manquaient : section 3.1, lignes 18 à 21, note #614, versions release des points 17 et OCR. Dans les 7 fichiers résolus côté release, 89 lignes ajoutées sur `main` après la coupe disparaissaient. Les contrôles faits (0 marqueur, code identique à la release, suite serveur verte) ne voyaient rien.
+**Cause racine** — Un fichier en conflit n'est pas forcément une copie à remplacer : chaque côté peut avoir ajouté des lignes hors des blocs en conflit. Garder un côté efface tous les ajouts de l'autre, y compris ceux que git avait fusionnés sans conflit. La table de résolution disait quel côté garder, pas ce que ce choix effaçait.
+**Résolution** — Les lignes perdues ont été listées par fichier, en comparant à la base de fusion (lignes de chaque côté absentes de la base et de la tête). L'auteur de la doc a tranché ligne par ligne. La correction tient en un seul commit par-dessus la fusion, sans réécrire l'historique.
+**Prévention vérifiable** — Avant de pousser une fusion où un conflit est résolu en gardant un côté, compter pour chaque fichier les lignes de l'autre côté absentes de la base et du résultat : `comm -23 <(git show OTHER:f | sort -u) <(git show HEAD:f | sort -u) | comm -23 - <(git show BASE:f | sort -u)`. Tout compte non nul est écrit dans le corps de la PR, avec la décision de l'auteur de la doc.
+**Leçon généralisée** — « Aucun marqueur » et « code identique » ne prouvent pas une fusion de doc. La preuve est le compte des lignes que chaque choix efface, rendu avant de pousser.

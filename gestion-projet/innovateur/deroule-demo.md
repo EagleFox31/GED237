@@ -112,7 +112,7 @@ Les autres écarts se disent au bloc 15:00–17:00, jamais pendant un parcours. 
 | Un agent de la DAF voit-il les documents de la DRH ? | « Non : portée par service, étanchéité entre administrations, vous l'avez vu au P5. » | SC-SEC-01/02 (pas d'écart) |
 | Et si on supprime par erreur ? | « Corbeille puis restauration ; la purge est réservée à l'administrateur, et la restauration complète de la base a été rejouée deux fois, le 18 et le 20/11. » | écart 9 ; C7 |
 | Pourquoi pas Paperless ou Alfresco ? | « Paperless est fait pour un individu, sans service ni validation ; Alfresco exige une JVM et une équipe d'exploitation que le cahier des charges exclut. » | concurrents § 2 ; écarts 8/14/16 pour ce qu'ils font mieux |
-| L'OCR lit-il le manuscrit ou les scans dégradés ? | « L'imprimé oui ; un moteur plus léger pour les scans dégradés a été mesuré le 14/11, livraison V1.1. » | écart 14 (+ chiffre OCR-0 si bon, D3) |
+| L'OCR lit-il le manuscrit ou les scans dégradés ? | (18/11) « Le texte imprimé, oui, même en photo : c'est l'étape photo que vous venez de voir. Le manuscrit, non : il n'est pas couvert en V1. » | écart 14 ; banc de Q du 18/11 : sur le manuscrit photographié, 1 à 10 % des mots retrouvés |
 | Ces identifiants affichés à la connexion ? | « Volontaire pour la démo, retirés en V1.1 ; le code OTP reste obligatoire. » | écart 15 |
 | Combien de documents tient le système ? | « 420 aujourd'hui avec ces temps de réponse ; les 100 000 fichiers du cahier des charges sont mesurés en décembre sur un corpus étalon. » | écart 1 ; C3 du 27 |
 | Pourquoi pas de démo en ligne ? | « Décision du 9/11 : mêmes conteneurs que chez vous, aucune donnée exposée sur Internet. » | écart 5 ; `decision-po-vps-b6.md` |
@@ -127,6 +127,21 @@ Si la question porte sur un écart déjà dit : « c'est l'écart n° … annonc
 - Tenue de la session administrateur ouverte à H-5 (fenêtre B).
 - Mot-clé P5 : « facture » ; requête de contrôle n° 10 : « lettre » (révision du 21/11, REC-10). Le jeu de requêtes C3 figé (`c3-queries.txt`) n'a pas été écrit : la liste la plus proche est `gestion-projet/recette/c3-queries-repetition-d1.txt`, avec « lettre » en n° 10 ; Q fige le jeu définitif ; le chiffre C3 dit au jury est celui du 27 (`protocole-mesures-criteres.md`).
 - Captures du plan B regénérées depuis le run du 27, pas du 21.
+
+## Mise à jour du 18/11 (OCR et pile de démo)
+
+- **Étape photo** (5 bis, 1:00, prise sur les questions) : détail dans `scenario-demo-30-11.md` § 12. Elle n'est pas encore dans la chronologie du § 1 : à minuter à la répétition du 27.
+- **Plan B des mots de recherche** (le mot principal ne change pas ; Q, 18/11 : Tesseract seul trouve les 9 mots) : `IMG_0412` → `recenser`, `fonctionnement`, `appareil` ; `IMG_0413` → `fournitures`, `imputation`, `classeurs`.
+- **Moteur de lecture** : RapidOCR pour les photos, les captures et les formulaires (image ramenée à 1800 px), Tesseract pour les scans, les PDF et en secours (#368, dans la rc.1). Repli sans changement de code : `OCR_PRIMARY_ENGINE=tesseract`, puis redémarrage du worker.
+- **Pas de vote** entre plusieurs moteurs (décision d'O du 18/11, `decision-vote-ocr.md`).
+- **Pile** : la démo tourne sur la pile complète `docker-compose.yml`, qui a un worker et donc l'OCR. Elle ne tourne pas sur la pile e2e. La capture de secours de l'étape photo vient du test hors ligne du 25/11 (E6 bis), et non d'un run Playwright, parce que la pile e2e n'a pas de worker.
+- **Contournements de l'audit UX du parcours** (détail : `scenario-demo-30-11.md` § 13) :
+  - D1 et D2 sont envoyés au tout début de l'import, en 2 ouvertures de « Nouveau Document », car la fenêtre se ferme après chaque fichier. Si la recherche est encore vide : « L'indexation tourne en arrière-plan. »
+  - Connexion : ne pas cliquer les profils de démo (écart 15, déjà au P1).
+  - Import : le dossier `live` figé seulement, jamais un autre dossier.
+  - P5 : si `READ001` n'a aucun résultat, dire « c'est l'étanchéité entre services, voulue, pas une panne ».
+  - Tableau de bord de l'administrateur : ses cartes ne sont pas cliquables, sauf « Doublons refusés ». Naviguer par le menu latéral.
+  - Barre de recherche : le texte d'invite devient « Rechercher un document (titre ou contenu)… » (correctif de F avant le gel).
 
 ## Sources
 
