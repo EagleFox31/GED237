@@ -81,10 +81,7 @@ async def on_workflow_completed(payload: Dict[str, Any]):
         user_id=payload.get("owner_id"),
         tenant_id=payload.get("tenant_id"),
         event_type="WORKFLOW_COMPLETED",
-        message=(
-            f"Le workflow pour votre document '{payload.get('document_title')}' "
-            "a été approuvé et terminé."
-        ),
+        message=f"Votre document '{payload.get('document_title')}' a été approuvé.",
         payload=payload,
     )
 

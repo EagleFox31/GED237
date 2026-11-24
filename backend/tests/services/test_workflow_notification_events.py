@@ -204,6 +204,10 @@ async def test_end_of_circuit_notifies_the_depositor(
     assert kwargs["event_type"] == event
     for word in ["'Note'", *expected_words]:
         assert word in kwargs["message"]
+    # The depositor reads plain French: no internal word such as "workflow".
+    assert "workflow" not in kwargs["message"].lower()
+    if event == "WORKFLOW_COMPLETED":
+        assert kwargs["message"] == "Votre document 'Note' a été approuvé."
 
 
 @pytest.mark.asyncio
