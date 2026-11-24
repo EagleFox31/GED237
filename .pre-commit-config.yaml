@@ -17,6 +17,13 @@ repos:
         entry: scripts/check-tracked-files.sh
         language: script
         pass_filenames: false
+      # Each lesson number is defined once, register and lessons/ together. Same script as the CI job.
+      - id: lesson-ids
+        name: lesson numbers are defined once
+        entry: bash scripts/check-lesson-ids.sh
+        language: system
+        files: ^(DOCS/engineering/(lessons-learned\.md|lessons/)|scripts/(check-lesson-ids|test_check_lesson_ids)\.sh$)
+        pass_filenames: false
       # Impact map and workflows use the same gate names; every uat spec is reached by a uatSpecs rule.
       # Same script as the CI job.
       - id: impact-gates
