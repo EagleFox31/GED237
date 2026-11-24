@@ -1,6 +1,6 @@
 # Vidéo B4 « Responsable » — fiche, narration, plan des images
 
-Date : 2026-11-24 — Série B, vague 1 (`series-videos.md`, section 5) — Statut : **texte à valider par le PO.** Aucune voix n'est générée et rien n'est écrit dans `voix/narration.json`.
+Date : 2026-11-24 — Série B, vague 1 (`series-videos.md`, section 5) — Statut : **texte validé par le PO le 24/11, voix générée (`sb4-resp-*`).** Toute modification d'une réplique passe par O, car la voix est déjà payée.
 
 Version décrite : `release/v1.0.0`, commit **46617e38**. Chaque libellé cité a été relu dans le code de ce commit (section 4).
 
