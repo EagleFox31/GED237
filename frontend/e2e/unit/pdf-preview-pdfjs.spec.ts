@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MAX_PIXEL_RATIO, pdfErrorMessage, pdfRenderScale } from '../../components/preview/pdfjs';
+import { MAX_PIXEL_RATIO, pdfAssetUrls, pdfErrorMessage, pdfRenderScale } from '../../components/preview/pdfjs';
+import { PDFJS_ASSETS_DIR, pdfjsAssetFiles } from '../../vite-plugins/pdfjsAssets';
 
 // L'aperçu PDF est dessiné par pdf.js, sans cadre ni lecteur du navigateur.
 // Le rendu réel dans Chromium est prouvé par e2e/visual/pdf-preview.visual.ts.
@@ -48,8 +49,30 @@ test.describe('aperçu PDF par pdf.js', () => {
     expect(loader).toContain("import('pdfjs-dist/legacy/build/pdf.mjs')");
     expect(loader).toContain("import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')");
     expect(loader).not.toMatch(/https?:\/\//);
-    // Ouverture à partir des octets déjà reçus : pdf.js ne refait aucune requête vers une URL.
-    expect(loader).toContain('getDocument({ data })');
+    // Ouverture à partir des octets déjà reçus, avec les ressources servies par l'application.
+    expect(loader).toContain('getDocument({ data, ...pdfAssetUrls(import.meta.env.BASE_URL, window.location.href) })');
+  });
+
+  test('ressources de pdf.js : URL absolues, sous la base de l\'application, dans le dossier servi par le build', () => {
+    const urls = pdfAssetUrls('/edossier/', 'https://ged.example/edossier/tasks?doc=1');
+    expect(urls).toEqual({
+      cMapUrl: `https://ged.example/edossier/${PDFJS_ASSETS_DIR}/cmaps/`,
+      standardFontDataUrl: `https://ged.example/edossier/${PDFJS_ASSETS_DIR}/standard_fonts/`,
+      wasmUrl: `https://ged.example/edossier/${PDFJS_ASSETS_DIR}/wasm/`,
+      iccUrl: `https://ged.example/edossier/${PDFJS_ASSETS_DIR}/iccs/`,
+    });
+  });
+
+  test('le build sert les décodeurs de scans, les polices standard et les tables CJK, sans moteur de scripts', () => {
+    const files = pdfjsAssetFiles();
+    for (const file of [
+      'wasm/openjpeg.wasm', 'wasm/openjpeg_nowasm_fallback.js', // JPEG 2000
+      'wasm/jbig2.wasm', 'wasm/jbig2_nowasm_fallback.js', // JBIG2 (scans noir et blanc)
+      'wasm/qcms_bg.wasm', 'iccs/CGATS001Compat-v2-micro.icc', // couleurs
+      'standard_fonts/FoxitDingbats.pfb', 'standard_fonts/FoxitSymbol.pfb', 'standard_fonts/LiberationSans-Regular.ttf',
+      'cmaps/UniJIS-UCS2-H.bcmap', 'cmaps/UniGB-UCS2-H.bcmap', 'cmaps/UniKS-UCS2-H.bcmap',
+    ]) expect(files).toContain(file);
+    expect(files.filter((file) => /quickjs/i.test(file))).toEqual([]);
   });
 
   test('aucun module ne charge pdf.js en dehors du chargeur', () => {

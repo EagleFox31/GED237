@@ -81,7 +81,9 @@ const PdfPage: React.FC<PdfPageProps> = ({ pdf, pageNumber, pageCount, width }) 
  * et le bouton « Télécharger » remplacent l'aperçu.
  */
 const PdfRenderer: React.FC<PreviewRenderProps> = ({ blob, filename, onDownload }) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  // Le conteneur est un état, pas une ref : si l'écran d'erreur remplace le nœud (racine d'un autre type),
+  // l'observateur de largeur suit le nouveau, au lieu de dépendre de la réutilisation du même nœud par React.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [pdf, setPdf] = useState<PdfDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
@@ -111,7 +113,6 @@ const PdfRenderer: React.FC<PreviewRenderProps> = ({ blob, filename, onDownload 
   }, [blob]);
 
   useEffect(() => {
-    const container = containerRef.current;
     if (!container) return undefined;
     // Largeur utile, arrondie à 50 px : un redimensionnement minime ne redessine pas tout le document.
     const measure = () => setWidth(Math.max(Math.round((container.clientWidth - 32) / 50) * 50, 200));
@@ -120,7 +121,7 @@ const PdfRenderer: React.FC<PreviewRenderProps> = ({ blob, filename, onDownload 
     const observer = new ResizeObserver(measure);
     observer.observe(container);
     return () => observer.disconnect();
-  }, []);
+  }, [container]);
 
   if (error) {
     return (
@@ -143,7 +144,7 @@ const PdfRenderer: React.FC<PreviewRenderProps> = ({ blob, filename, onDownload 
 
   return (
     <div
-      ref={containerRef}
+      ref={setContainer}
       role="document"
       aria-label={`Aperçu de ${filename}`}
       aria-busy={!pdf}

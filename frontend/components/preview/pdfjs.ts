@@ -34,12 +34,27 @@ export const loadPdfjs = (): Promise<PdfjsModule> => {
   return pdfjsPromise;
 };
 
+/**
+ * Dossiers des ressources de pdf.js servies par l'application (vite-plugins/pdfjsAssets.ts) :
+ * décodeurs des images de scans (JPEG 2000, JBIG2), polices standard, tables de caractères CJK.
+ * URL absolues : le worker les résout depuis son propre fichier, pas depuis la page.
+ */
+export const pdfAssetUrls = (baseUrl: string, pageUrl: string) => {
+  const dir = (name: string): string => new URL(`${baseUrl}pdfjs/${name}/`, pageUrl).href;
+  return {
+    cMapUrl: dir('cmaps'),
+    standardFontDataUrl: dir('standard_fonts'),
+    wasmUrl: dir('wasm'),
+    iccUrl: dir('iccs'),
+  };
+};
+
 /** Ouvre un PDF à partir de ses octets. Le contenu n'est jamais interprété comme du HTML. */
 export const openPdf = async (blob: Blob): Promise<PdfDocument> => {
   const pdfjs = await loadPdfjs();
   const data = new Uint8Array(await blob.arrayBuffer());
-  // Ouverture à partir des octets déjà reçus : aucune requête supplémentaire vers une URL.
-  return pdfjs.getDocument({ data }).promise;
+  // Le document vient des octets déjà reçus ; seules les ressources dont il a besoin sont chargées.
+  return pdfjs.getDocument({ data, ...pdfAssetUrls(import.meta.env.BASE_URL, window.location.href) }).promise;
 };
 
 /** Densité de pixels plafonnée : au-delà de 2, le coût mémoire des canvas grimpe sans gain visible. */
