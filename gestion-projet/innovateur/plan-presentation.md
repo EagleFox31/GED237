@@ -126,5 +126,6 @@ Ordre de passage en séance (séquence « ce que la V1 ne fait pas encore », 1 
 
 - Répétition générale le 27/11 sur l'environnement de démo (jeu de 300–500 documents, 3 services) ; chronométrer chaque séquence.
 - Captures de secours générées depuis le run Playwright du 21/11.
+- (18/11) La capture de l'étape photo ne vient pas de ce run : la pile e2e n'a pas de worker, donc pas d'OCR. Elle vient du test hors ligne du 25/11 (E6 bis), sur la pile complète.
 - Décision PO attendue sur P8 (corbeille/version ou cycle de validation) : la séquence 13–15 s'adapte sans changer le reste.
 - **17/11** : préparation, comptes et plan B dans `scenario-demo-30-11.md` § 3 à § 5 (408 documents, 3 services, une seule connexion en direct). Le circuit de validation n'est montré que si le jury le demande.
