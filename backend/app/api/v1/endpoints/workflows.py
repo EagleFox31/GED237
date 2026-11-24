@@ -217,7 +217,7 @@ async def create_workflow_steps(
     existing_steps = await db.execute(
         select(WorkflowStep).where(
             WorkflowStep.document_id == document_id,
-            WorkflowStep.status.in_(["pending", "current"]),
+            WorkflowStep.status.in_(["pending", "current", "pending_assignment"]),
         )
     )
     if existing_steps.scalars().first() is not None:
