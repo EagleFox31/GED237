@@ -6,18 +6,33 @@ import { api } from '../services/api';
 import { useCan } from '../hooks/useCan';
 import { Logo } from './Logo';
 import { APP_VERSION } from '../constants';
+import { usePendingTaskCount } from '../hooks/usePendingTaskCount';
+import { taskBadgeLabel } from '../lib/taskCount';
+import { canOpenReports } from '../lib/reportsAccess';
 
 interface SidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   userProfile?: any;
-  /** Écrans étroits : tiroir ouvert ou replié (ignoré dès 768 px). */
+  /** Écrans étroits : tiroir ouvert ou replié (ignoré dès 1024 px). */
   open?: boolean;
   onClose?: () => void;
 }
 
+/** Pastille du nombre de tâches en attente ; « tâches en attente » n'est lu que par les lecteurs d'écran. */
+const TaskBadge: React.FC<{ count: number }> = ({ count }) => {
+  const label = taskBadgeLabel(count);
+  if (!label) return null;
+  return (
+    <span data-testid="task-badge" className="ml-auto shrink-0 min-w-[1.25rem] rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-black text-white">
+      {label}<span className="sr-only"> tâches en attente</span>
+    </span>
+  );
+};
+
 const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, userProfile, open = false, onClose }) => {
   const [tenantLabel, setTenantLabel] = useState<string>('');
+  const pendingTasks = usePendingTaskCount();
   const [isHealthy, setIsHealthy] = useState<boolean | null>(null);
   // Doublons : résoudre un groupe met des copies à la corbeille. Sans l'un de ces droits
   // (lecteur, auditeur), l'écran n'offre rien à faire : l'entrée est masquée.
@@ -72,6 +87,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, userProfile, 
               <span className={`text-[11px] font-bold uppercase tracking-tight ${activeTab === item.id ? 'font-black' : ''}`}>
                 {item.label}
               </span>
+              {item.id === 'tasks' && <TaskBadge count={pendingTasks} />}
             </button>
           ))}
         </div>
@@ -104,8 +120,10 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, userProfile, 
                 { id: 'ingestion', label: 'Ranger / Importer', icon: 'folder_managed' },
                 { id: 'local_library', label: 'Bibliothèque locale', icon: 'local_library' },
               ]),
-          // Manager : rapports de son service (le serveur limite les données au service).
-          ...(userProfile?.id === 'manager'
+          // Rapports : profils que l'API autorise (backend/app/services/reports_scope.py). Le serveur limite
+          // admin de service et manager à leur service ; l'auditeur lit l'institution. Collaborateur et
+          // lecteur sont refusés : pas d'entrée (même règle que la route, lib/reportsAccess.ts).
+          ...(canOpenReports(userProfile?.id)
             ? [{ id: 'reports', label: 'Rapports', icon: 'legend_toggle' }]
             : []),
           // Auditeur : journal d'audit (la page et la route /audit existent déjà).
@@ -124,6 +142,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, userProfile, 
           >
             <span aria-hidden="true" className="material-symbols-outlined text-xl">{item.icon}</span>
             <span className="text-[11px] font-bold uppercase">{item.label}</span>
+            {item.id === 'tasks' && <TaskBadge count={pendingTasks} />}
           </button>
         ))}
       </div>
@@ -146,12 +165,12 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, userProfile, 
         data-testid="sidebar-overlay"
         aria-hidden="true"
         onClick={onClose}
-        className="md:hidden fixed inset-0 z-40 bg-slate-950/35"
+        className="lg:hidden fixed inset-0 z-40 bg-slate-950/35"
       />
     )}
     <div
       id="app-sidebar"
-      className={`w-72 max-w-[85vw] h-screen glass border-r border-slate-200/50 flex flex-col fixed left-0 top-0 z-50 transition-transform duration-300 md:translate-x-0 ${
+      className={`w-72 max-w-[85vw] h-screen glass border-r border-slate-200/50 flex flex-col fixed left-0 top-0 z-50 transition-transform duration-300 lg:translate-x-0 ${
         open ? 'translate-x-0' : '-translate-x-full'
       }`}
     >

@@ -28,6 +28,8 @@ interface ReportsSummaryPanelProps {
   chartLabel: string;
   chartLoading?: boolean;
   chartError?: string | null;
+  /** Aide de « Situation actuelle » : l'institution par défaut, le service en vue « service ». */
+  helpContent?: string;
 }
 
 const STATUS_STYLES: Record<ReportsSummaryStatus['level'], {
@@ -89,6 +91,7 @@ export const ReportsSummaryPanel: React.FC<ReportsSummaryPanelProps> = ({
   chartLabel,
   chartLoading = false,
   chartError = null,
+  helpContent = UI_TOOLTIPS.reports.tabSynthese,
 }) => {
   const statusStyle = STATUS_STYLES[status.level];
 
@@ -128,12 +131,12 @@ export const ReportsSummaryPanel: React.FC<ReportsSummaryPanelProps> = ({
             Situation actuelle
           </h2>
           <InlineHelpButton
-            content={UI_TOOLTIPS.reports.tabSynthese}
+            content={helpContent}
             label="Aide sur la synthèse"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {kpis.map((kpi) => (
             <article
               key={kpi.id}
@@ -171,6 +174,9 @@ export const ReportsSummaryPanel: React.FC<ReportsSummaryPanelProps> = ({
 
               <p className={`mt-3 text-3xl font-black tracking-tight tabular-nums ${KPI_TONE[kpi.tone]}`}>
                 {kpi.value}
+                {kpi.valueDetail ? (
+                  <span className="ml-2 text-base font-bold text-slate-500">{kpi.valueDetail}</span>
+                ) : null}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-slate-500">
                 {kpi.shortHelper ?? kpi.helper}

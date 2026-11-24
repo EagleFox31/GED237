@@ -66,7 +66,7 @@ Ne **pas** annoncer : le détail des constats B6, les 488 avertissements lint, l
 
 - Le plan tient si la recette (18–20/11) révèle ≤ 1 j-p de défauts bloquants ; au-delà, l'innovateur propose une réduction (ordre de sacrifice : 6 → 5 → pagination de 4).
 - Chaque correction est une PR séparée, revertable ; aucune migration de schéma nécessaire (les ordres 1, 2, 4, 5, 6 n'ajoutent pas de table — `Déduit` du code lu).
-- Dérogation RAIDER-D : Playwright entre en CI en gate **non bloquant** jusqu'au 21/11, puis bloquant sur les 8 parcours (versionné dans le workflow).
+- Dérogation RAIDER-D : Playwright entre en CI en gate **non bloquant** jusqu'au 21/11, puis bloquant sur les 8 parcours (versionné dans le workflow). Échue le 21/11, levée le 23/11 : voir la révision du 2026-11-23 ci-dessous.
 
 ## Résumé pour l'orchestrateur
 
@@ -98,3 +98,16 @@ Numérotation des écarts : la liste consolidée de `../innovateur/plan-presenta
 - **Raison** : chiffrage refait en **temps de session** : 2 à 3 jours de sessions au total pour les cinq lots, et non 6 à 8 j-p. Les goulots ne sont pas l'écriture mais la **CI**, **Docker**, la **relecture** et la **recette du 20 au 23/11** ; d'où une coupure fixe, antérieure au gel du 24, qui laisse la recette intacte.
 - **Ce qui ne change pas** : liste § 2 et ordre de sacrifice (les lots réouverts ne s'y substituent pas), gel mar 24, démo lun 30, décisions (a) et (b), OCR-1 en V1.1 (DEC-003). Aucune fusion de ces lots après le 19/11 18:00, quel que soit l'état de la PR.
 - **Dans les fiches** : `deroule-demo.md` § 3, `checklist-demo.md`, `criteres-acceptation.md` portent la mention « livré si fusionné le 19/11 18:00, sinon V1.1 » ; `plans/dossier-point-s1.md` § 3 ajoute le risque « gel ». Le relevé de l'état des cinq lots à 18:00 est fait par O et reporté dans ces fiches le 19 au soir.
+
+## Révision du 2026-11-23 — dérogation E2E close : l'E2E bloque le « CI Gate » (décision PO, relayée par O)
+
+- **Constat** : l'échéance du 21/11 est passée sans que l'E2E entre dans les `needs` du job `gate`. « CI Gate » pouvait donc être vert pendant que l'E2E tournait encore, ou après un échec de l'E2E (LESSON-2026-088).
+- **Décision** : pas de prolongation. La dérogation RAIDER-D, échue le 21/11, est **levée le 23/11** : `e2e` entre dans les `needs` du gate (`.github/workflows/ci.yml`).
+- **Logique d'impact conservée** :
+  - un E2E sauté parce que la surface modifiée ne l'exige pas laisse le gate vert ;
+  - un E2E en échec ou annulé le rend rouge.
+  La décision est dans `scripts/ci_gate_check.sh` ; elle est testée par `scripts/test_ci_gate_check.sh` dans le job `workflows`.
+- **Coût mesuré** sur les 10 derniers runs de `release/v1.0.0` :
+  - quand le backend tourne, sa chaîne (migrations, 4 parts de tests, couverture : 400 à 430 s) reste le chemin critique, et l'E2E (300 à 380 s) finit avant : aucun allongement ;
+  - quand seul le frontend change, le gate attend l'E2E : environ 3 minutes de plus.
+  - Aucun test retiré.

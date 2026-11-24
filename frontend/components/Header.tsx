@@ -6,6 +6,7 @@ import { FLAT_TENANT_MENU } from '../profiles/tenant-admin/menuConfig';
 import { api } from '../services/api';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAuthStore } from '../stores/authStore';
+import { useEscapeToClose } from '../hooks/useEscapeToClose';
 import { Avatar } from './ui/Avatar';
 import { HighlightedExcerpt } from './HighlightedExcerpt';
 import { getStatusLabel } from '../types';
@@ -181,6 +182,8 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  // Fenêtre d'aide : Échap la ferme (la touche est annoncée dans la fenêtre).
+  useEscapeToClose(() => setShowHelp(false), showHelp);
   const notifRef = useRef<HTMLDivElement>(null);
   const { notifications, markAsRead, markAllAsRead, loadNotifications } = useNotifications();
   const unreadCount = notifications.filter(n => !n.is_read).length;
@@ -248,13 +251,13 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
     <header className={`glass border-b border-slate-200/50 flex flex-col sticky top-0 z-40 shrink-0 transition-all duration-500 ${layoutMode === 'topbar' ? 'h-32' : 'h-20'}`}>
       {/* Top Section */}
       <div className="flex-1 flex items-center justify-between px-4 md:px-8">
-        <div className="flex items-center gap-3 md:gap-6">
+        <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-6 lg:flex-none">
           {layoutMode === 'sidebar' && onOpenMenu && (
             <button
               type="button"
               onClick={onOpenMenu}
               aria-label="Ouvrir le menu"
-              className="md:hidden flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600"
+              className="lg:hidden flex shrink-0 h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600"
             >
               <span className="material-symbols-outlined">menu</span>
             </button>
@@ -271,7 +274,7 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
             </div>
           )}
 
-          <div className="max-w-xl min-w-[200px] md:min-w-[400px] relative" ref={searchRef}>
+          <div className="max-w-xl min-w-0 flex-1 lg:flex-none lg:min-w-[400px] relative" ref={searchRef}>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 {isSearching ? (
@@ -346,10 +349,11 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
           </div>
         </div>
 
-        <div className="flex items-center gap-2 md:gap-6">
+        <div className="flex shrink-0 items-center gap-2 md:gap-6">
           <div className="flex items-center" ref={notifRef}>
             <div className="relative">
               <button
+                type="button"
                 onClick={() => {
                   // Pas de temps réel (WebSocket en V1.1) : liste relue à chaque ouverture.
                   if (!showNotifications) loadNotifications();
@@ -357,7 +361,7 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
                 }}
                 aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : 'Notifications'}
                 aria-expanded={showNotifications}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center hover:bg-slate-100 transition-all relative ${showNotifications ? 'bg-slate-100 text-rdpc-blue' : 'text-slate-400'}`}
+                className={`w-10 h-10 rounded-xl flex items-center justify-center hover:bg-slate-100 transition-all relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rdpc-blue ${showNotifications ? 'bg-slate-100 text-rdpc-blue' : 'text-slate-400'}`}
               >
                 <span className="material-symbols-outlined text-xl">notifications</span>
                 {unreadCount > 0 && (
@@ -406,15 +410,19 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
             </div>
 
             <button
+              type="button"
+              aria-label="Aide"
               onClick={() => setShowHelp(true)}
-              className="w-10 h-10 rounded-xl text-slate-400 flex items-center justify-center hover:bg-slate-100 hover:text-rdpc-blue transition-all"
+              className="w-10 h-10 rounded-xl text-slate-400 flex items-center justify-center hover:bg-slate-100 hover:text-rdpc-blue transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rdpc-blue"
               title="Aide"
             >
               <span className="material-symbols-outlined text-xl">help_outline</span>
             </button>
             <button
+              type="button"
+              aria-label="Paramètres"
               onClick={onOpenSettings}
-              className="w-10 h-10 rounded-xl text-slate-400 flex items-center justify-center hover:bg-slate-100 hover:text-rdpc-blue transition-all group"
+              className="w-10 h-10 rounded-xl text-slate-400 flex items-center justify-center hover:bg-slate-100 hover:text-rdpc-blue transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rdpc-blue"
             >
               <span className="material-symbols-outlined text-xl group-hover:rotate-90 transition-transform duration-500">settings</span>
             </button>
@@ -426,7 +434,7 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
             <button
               type="button"
               onClick={() => setShowUserMenu((v) => !v)}
-              className="flex items-center gap-3 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-rdpc-blue/40 rounded-xl"
+              className="flex items-center gap-3 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-rdpc-blue rounded-xl"
               aria-haspopup="menu"
               aria-expanded={showUserMenu}
             >
@@ -507,8 +515,10 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
                 <h3 className="text-2xl font-black text-slate-800 tracking-tighter italic uppercase">E-Dossier — Support</h3>
               </div>
               <button
+                type="button"
+                aria-label="Fermer l'aide"
                 onClick={() => setShowHelp(false)}
-                className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 flex items-center justify-center"
+                className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rdpc-blue"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
