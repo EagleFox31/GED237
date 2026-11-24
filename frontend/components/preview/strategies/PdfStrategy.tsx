@@ -61,16 +61,17 @@ const PdfPage: React.FC<PdfPageProps> = ({ pdf, pageNumber, pageCount, width }) 
     };
   }, [pdf, pageNumber, width, visible]);
 
+  // Le rôle « img » est porté par un conteneur : un canvas ne peut pas recevoir de rôle non interactif.
   return (
-    <canvas
-      ref={canvasRef}
-      role="img"
-      aria-label={`Page ${pageNumber} sur ${pageCount}`}
-      data-testid="pdf-page"
-      className="mx-auto block w-full max-w-full bg-white shadow-sm"
-      // Hauteur réservée avant le dessin (format A4 par défaut) pour que le défilement reste stable.
-      style={{ aspectRatio: aspect ? `1 / ${aspect}` : '1 / 1.414' }}
-    />
+    <div role="img" aria-label={`Page ${pageNumber} sur ${pageCount}`} data-testid="pdf-page">
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="mx-auto block w-full max-w-full bg-white shadow-sm"
+        // Hauteur réservée avant le dessin (format A4 par défaut) pour que le défilement reste stable.
+        style={{ aspectRatio: aspect ? `1 / ${aspect}` : '1 / 1.414' }}
+      />
+    </div>
   );
 };
 

@@ -98,7 +98,7 @@ test('un PDF est dessiné par pdf.js, sans cadre ni lecteur du navigateur', asyn
   await expect(pages).toHaveCount(1);
   await expect(pages.first()).toHaveAccessibleName('Page 1 sur 1');
   // Le canvas contient des pixels sombres (le texte « PDF visible ») : la page est réellement dessinée.
-  await expect.poll(() => pages.first().evaluate((canvas: HTMLCanvasElement) => {
+  await expect.poll(() => pages.first().locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext('2d');
     if (!ctx || canvas.width === 0) return 0;
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
