@@ -1,5 +1,5 @@
 {
-  "$comment": "Lot « vidéos » : 30 factures DAF passées par un circuit, datées sur quatre semaines. Même schéma que seed-manifest.json, profil demo-videos, plus `story` par document. Appliqué par `e2e_reset.sh videos` (scripts/seed_demo_videos.py) APRÈS le jeu demo et P8, hors de leurs compteurs : demo garde 408 / 357 / 51. Chaque document est déposé par MINFI002, aiguillé, visé (MGR001) et signé (MINFI001) par le parafeur réel, puis ses lignes sont datées selon `story` : daysAgo et time (heure de Yaoundé) pour le dépôt, afterHours pour chaque action depuis la précédente. Titres sans nom de personne.",
+  "$comment": "Lot « vidéos » : 30 factures DAF passées par un circuit, datées sur quatre semaines ; 5 arrêtés DRH (déposés par UNIT001) et 5 interventions DSI (déposées par MINFI002 au nom de la DSI, `orgUnit` ; MINFI001 ne peut pas signer son propre dépôt) signés par MINFI001 (vidéo 4, onglet Services) ; 8 courriers de transmission DAF sans circuit (vidéo 2, recherche « transmission »). Même schéma que seed-manifest.json, profil demo-videos, plus `story` par document. Appliqué par `e2e_reset.sh videos` (scripts/seed_demo_videos.py) APRÈS le jeu demo et P8, hors de leurs compteurs : demo garde 408 / 357 / 51. Chaque document à circuit est aiguillé et décidé par le parafeur réel, puis ses lignes sont datées selon `story` : daysAgo et time (heure de Yaoundé) pour le dépôt, afterHours pour chaque action depuis la précédente. Un courrier a `circuit: false` et une `date` absolue ; `filename` porte les mots-clés et l'année lus par les règles de classement, `body` le texte de la page. Titres sans nom de personne.",
   "schemaVersion": 1,
   "profile": "demo-videos",
   "tenant": "MINFI",
@@ -8,6 +8,21 @@
       "code": "DEMO-CAT-FACT",
       "name": "Facture fournisseur",
       "description": "Déclenche le circuit des factures DEMO-WF-FACT (lot vidéos)"
+    },
+    {
+      "code": "DEMO-CAT-COUR",
+      "name": "Courrier",
+      "description": "Courriers de la DAF, sans circuit (lot vidéos)"
+    },
+    {
+      "code": "DEMO-CAT-ACTE",
+      "name": "Acte administratif",
+      "description": "Déclenche le circuit de signature DEMO-WF-SIGN à la DRH (lot vidéos)"
+    },
+    {
+      "code": "DEMO-CAT-INTER",
+      "name": "Rapport d'intervention",
+      "description": "Déclenche le circuit de signature DEMO-WF-SIGN à la DSI (lot vidéos)"
     }
   ],
   "classification": {},
@@ -38,6 +53,27 @@
         "priority": 20,
         "categories": ["DEMO-CAT-FACT"],
         "orgUnits": ["MINFI-DAF"]
+      }
+    },
+    {
+      "code": "DEMO-WF-SIGN",
+      "name": "Circuit de signature",
+      "steps": [
+        {
+          "order": 1,
+          "label": "Signature finale",
+          "action": "final_signature",
+          "role": "tenant_admin",
+          "scope": "same_org_unit",
+          "targetUnitType": "MINISTRY"
+        }
+      ],
+      "routing": {
+        "code": "DEMO-ROUTE-SIGN",
+        "name": "Aiguillage des actes DRH et des interventions DSI",
+        "priority": 20,
+        "categories": ["DEMO-CAT-ACTE", "DEMO-CAT-INTER"],
+        "orgUnits": ["MINFI-DRH", "MINFI-DSI"]
       }
     }
   ],
@@ -101,13 +137,75 @@
     {"code": "DEMO-FACTURE-29", "title": "Facture - achat de cartouches d'encre", "owner": "MINFI002", "category": "DEMO-CAT-FACT", "tags": ["facture"],
      "story": {"daysAgo": 2, "time": "11:20", "actions": [{"afterHours": 4, "outcome": "accepted"}]}},
     {"code": "DEMO-FACTURE-30", "title": "Facture - réparation de la toiture", "owner": "MINFI002", "category": "DEMO-CAT-FACT", "tags": ["facture"],
-     "story": {"daysAgo": 1, "time": "10:00"}}
+     "story": {"daysAgo": 1, "time": "10:00"}},
+    {"code": "DEMO-ARRETE-01", "title": "Arrêté de nomination - chef de bureau du personnel", "owner": "UNIT001", "category": "DEMO-CAT-ACTE", "tags": ["acte"],
+     "filename": "arrete-nomination-chef-bureau-personnel-2026.pdf",
+     "story": {"daysAgo": 20, "time": "09:20", "actions": [{"afterHours": 6, "outcome": "accepted"}]}},
+    {"code": "DEMO-ARRETE-02", "title": "Arrêté d'avancement - agents de catégorie B - 2026", "owner": "UNIT001", "category": "DEMO-CAT-ACTE", "tags": ["acte"],
+     "filename": "arrete-avancement-categorie-b-2026.pdf",
+     "story": {"daysAgo": 16, "time": "10:10", "actions": [{"afterHours": 23, "outcome": "accepted"}]}},
+    {"code": "DEMO-ARRETE-03", "title": "Arrêté portant affectation d'agents - octobre 2026", "owner": "UNIT001", "category": "DEMO-CAT-ACTE", "tags": ["acte"],
+     "filename": "arrete-affectation-agents-2026-10.pdf",
+     "story": {"daysAgo": 12, "time": "08:50", "actions": [{"afterHours": 4, "outcome": "rejected", "comment": "Visa du contrôle financier absent."}]}},
+    {"code": "DEMO-ARRETE-04", "title": "Arrêté d'avancement - agents de catégorie C - 2026", "owner": "UNIT001", "category": "DEMO-CAT-ACTE", "tags": ["acte"],
+     "filename": "arrete-avancement-categorie-c-2026.pdf",
+     "story": {"daysAgo": 7, "time": "09:40"}},
+    {"code": "DEMO-ARRETE-05", "title": "Arrêté de nomination - chef de bureau des archives", "owner": "UNIT001", "category": "DEMO-CAT-ACTE", "tags": ["acte"],
+     "filename": "arrete-nomination-chef-bureau-archives-2026.pdf",
+     "story": {"daysAgo": 2, "time": "11:05"}},
+    {"code": "DEMO-INTERVENTION-01", "title": "Intervention - remplacement du serveur de fichiers", "owner": "MINFI002", "orgUnit": "MINFI-DSI", "category": "DEMO-CAT-INTER", "tags": ["intervention"],
+     "filename": "intervention-serveur-fichiers-2026.pdf",
+     "story": {"daysAgo": 19, "time": "14:30", "actions": [{"afterHours": 3, "outcome": "accepted"}]}},
+    {"code": "DEMO-INTERVENTION-02", "title": "Intervention - mise à jour de l'antivirus des postes", "owner": "MINFI002", "orgUnit": "MINFI-DSI", "category": "DEMO-CAT-INTER", "tags": ["intervention"],
+     "filename": "intervention-antivirus-postes-2026.pdf",
+     "story": {"daysAgo": 15, "time": "09:00", "actions": [{"afterHours": 20, "outcome": "accepted"}]}},
+    {"code": "DEMO-INTERVENTION-03", "title": "Intervention - extension du réseau sans fil", "owner": "MINFI002", "orgUnit": "MINFI-DSI", "category": "DEMO-CAT-INTER", "tags": ["intervention"],
+     "filename": "intervention-reseau-sans-fil-2026.pdf",
+     "story": {"daysAgo": 11, "time": "10:45", "actions": [{"afterHours": 5, "outcome": "accepted"}]}},
+    {"code": "DEMO-INTERVENTION-04", "title": "Intervention - sauvegarde des bases comptables", "owner": "MINFI002", "orgUnit": "MINFI-DSI", "category": "DEMO-CAT-INTER", "tags": ["intervention"],
+     "filename": "intervention-sauvegarde-bases-2026.pdf",
+     "story": {"daysAgo": 8, "time": "15:15", "actions": [{"afterHours": 18, "outcome": "rejected", "comment": "Bon d'intervention non signé par le prestataire."}]}},
+    {"code": "DEMO-INTERVENTION-05", "title": "Intervention - câblage de la salle de réunion", "owner": "MINFI002", "orgUnit": "MINFI-DSI", "category": "DEMO-CAT-INTER", "tags": ["intervention"],
+     "filename": "intervention-cablage-salle-reunion-2026.pdf",
+     "story": {"daysAgo": 3, "time": "10:30"}},
+    {"code": "DEMO-COURRIER-01", "title": "Courrier de transmission - rapport d'exécution du budget 2024", "owner": "MINFI002", "category": "DEMO-CAT-COUR", "tags": ["courrier"],
+     "filename": "courrier-transmission-2024-03-14.pdf",
+     "body": ["Date : 14/03/2024", "Objet : Le Directeur des Affaires Financières transmet au Secrétaire Général le rapport d'exécution du budget de l'exercice 2024, premier trimestre.", "", "Le Directeur des Affaires Financières", "", "Données fictives de démonstration"],
+     "story": {"date": "2024-03-14", "time": "09:00", "circuit": false}},
+    {"code": "DEMO-COURRIER-02", "title": "Courrier de transmission - état des engagements - juin 2024", "owner": "MINFI002", "category": "DEMO-CAT-COUR", "tags": ["courrier"],
+     "filename": "courrier-transmission-2024-07-05.pdf",
+     "body": ["Date : 05/07/2024", "Objet : Transmission de l'état des engagements arrêté au 30 juin 2024, pour visa.", "", "Le Directeur des Affaires Financières", "", "Données fictives de démonstration"],
+     "story": {"date": "2024-07-05", "time": "09:30", "circuit": false}},
+    {"code": "DEMO-COURRIER-03", "title": "Courrier de transmission - pièces justificatives des marchés 2024", "owner": "MINFI002", "category": "DEMO-CAT-COUR", "tags": ["courrier"],
+     "filename": "courrier-transmission-2024-11-18.pdf",
+     "body": ["Date : 18/11/2024", "Objet : Transmission des pièces justificatives des marchés publics passés en 2024, pour archivage.", "", "Le Directeur des Affaires Financières", "", "Données fictives de démonstration"],
+     "story": {"date": "2024-11-18", "time": "10:00", "circuit": false}},
+    {"code": "DEMO-COURRIER-04", "title": "Courrier de transmission - projet de budget 2025", "owner": "MINFI002", "category": "DEMO-CAT-COUR", "tags": ["courrier"],
+     "filename": "courrier-transmission-2024-09-09.pdf",
+     "body": ["Date : 09/09/2024", "Objet : Transmission du projet de budget 2025 de la direction, pour arbitrage.", "", "Le Directeur des Affaires Financières", "", "Données fictives de démonstration"],
+     "story": {"date": "2024-09-09", "time": "08:45", "circuit": false}},
+    {"code": "DEMO-COURRIER-05", "title": "Courrier de transmission - rapport trimestriel - mars 2025", "owner": "MINFI002", "category": "DEMO-CAT-COUR", "tags": ["courrier"],
+     "filename": "courrier-transmission-2025-04-08.pdf",
+     "body": ["Date : 08/04/2025", "Objet : Transmission du rapport trimestriel d'activité de la direction, premier trimestre 2025.", "", "Le Directeur des Affaires Financières", "", "Données fictives de démonstration"],
+     "story": {"date": "2025-04-08", "time": "09:15", "circuit": false}},
+    {"code": "DEMO-COURRIER-06", "title": "Courrier de transmission - inventaire du matériel 2025", "owner": "MINFI002", "category": "DEMO-CAT-COUR", "tags": ["courrier"],
+     "filename": "courrier-transmission-2025-07-22.pdf",
+     "body": ["Date : 22/07/2025", "Objet : Transmission de l'inventaire annuel du matériel de bureau et informatique de la direction.", "", "Le Directeur des Affaires Financières", "", "Données fictives de démonstration"],
+     "story": {"date": "2025-07-22", "time": "11:00", "circuit": false}},
+    {"code": "DEMO-COURRIER-07", "title": "Courrier de transmission - état des paiements - décembre 2025", "owner": "MINFI002", "category": "DEMO-CAT-COUR", "tags": ["courrier"],
+     "filename": "courrier-transmission-2026-01-12.pdf",
+     "body": ["Date : 12/01/2026", "Objet : Transmission de l'état des paiements de décembre 2025, pour rapprochement.", "", "Le Directeur des Affaires Financières", "", "Données fictives de démonstration"],
+     "story": {"date": "2026-01-12", "time": "09:00", "circuit": false}},
+    {"code": "DEMO-COURRIER-08", "title": "Courrier de transmission - plan de passation des marchés 2026", "owner": "MINFI002", "category": "DEMO-CAT-COUR", "tags": ["courrier"],
+     "filename": "courrier-transmission-2026-02-16.pdf",
+     "body": ["Date : 16/02/2026", "Objet : Transmission du plan de passation des marchés 2026, pour publication.", "", "Le Directeur des Affaires Financières", "", "Données fictives de démonstration"],
+     "story": {"date": "2026-02-16", "time": "10:30", "circuit": false}}
   ],
   "expected": {
-    "documents": 30,
-    "byStatus": {"validated": 20, "rejected": 4, "in_review": 6},
-    "openSteps": {"MGR001": 3, "MINFI001": 3},
+    "documents": 48,
+    "byStatus": {"validated": 25, "rejected": 6, "in_review": 9, "draft": 8},
+    "openSteps": {"MGR001": 3, "MINFI001": 6},
     "delayedOverDays": 5,
-    "delayed": 2
+    "delayed": 3
   }
 }

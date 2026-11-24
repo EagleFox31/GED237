@@ -194,8 +194,9 @@ test.describe('SC-AUTH-02 — Prolonger une session active', () => {
     await loginAs('tenant_admin');
     await expireOn(page);
     await relog(page, TEST_USERS.collaborator);
+    // Juste après l'OTP la page est encore sur /login : « pas /audit » seul passerait sans attendre la navigation.
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
     await expect(page).not.toHaveURL(/\/audit/);
-    await new LoginPage(page).expectDashboardVisible();
   });
 
   test('E1 : un autre compte du même rôle (autre ministère) ne reprend pas la destination', async ({ page, loginAs }) => {
@@ -203,8 +204,9 @@ test.describe('SC-AUTH-02 — Prolonger une session active', () => {
     await expireOn(page);
     // MINESUP001 est aussi collaborateur : même profil de rôle, compte et ministère différents.
     await relog(page, { institution: 'Ministère de l’Enseignement Supérieur (MINESUP)', matricule: 'MINESUP001', password: 'Sup@2025' });
+    // Juste après l'OTP la page est encore sur /login : « pas /audit » seul passerait sans attendre la navigation.
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
     await expect(page).not.toHaveURL(/\/audit/);
-    await new LoginPage(page).expectDashboardVisible();
   });
 });
 

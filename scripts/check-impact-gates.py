@@ -1,4 +1,4 @@
-"""Fail when the impact map and the workflows disagree on gate names.
+"""Fail when the impact map and the workflows disagree on gate names, or a uat spec has no uatSpecs rule.
 
 A job guarded by a gate that no surface emits is skipped forever while the CI Gate stays green.
 Same script for the pre-commit hook and the CI job (`Workflow lint`).
@@ -8,6 +8,9 @@ import json
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import select_uat_specs  # noqa: E402  (sibling script: one map, one set of glob rules)
 
 IMPACT_MAP = Path(".github/appfactory-impact.json")
 WORKFLOWS = Path(".github/workflows")
@@ -42,6 +45,10 @@ def main() -> int:
         errors.append(f"gate '{gate}' is used in {WORKFLOWS.as_posix()} but no surface of {IMPACT_MAP.as_posix()} emits it: its job would never run")
     for gate in sorted(declared - consumed):
         errors.append(f"gate '{gate}' is declared in {IMPACT_MAP.as_posix()} but no workflow uses it: guard a job with it or remove it")
+
+    # uatSpecs: a uat spec no rule reaches would only run at night (LESSON-2026-091).
+    uat_cfg, _ = select_uat_specs.load_map()
+    errors.extend(select_uat_specs.check(uat_cfg, select_uat_specs.tracked_files()))
 
     for error in errors:
         print(f"check-impact-gates: {error}", file=sys.stderr)
