@@ -28,6 +28,7 @@ Au premier rendu, #245 et #281 étaient classées B, en doublon de #516 et #332.
 - **#281 gardée, #332 en attente** : #281 garde son en-tête `Deprecation` au format RFC 9745. Elle reprend de #332 l'en-tête `Sunset` au 31/03/2027 et la ligne de journal, avec un test pour chacun. La demande est faite à la session backend, qui possède #281. #332 sera fermée une fois cette reprise faite.
 - **#121** : gardée pour la fin, la question est portée au PO.
 - **#189** : sa leçon 038 passera dans un fichier sous `DOCS/engineering/lessons/` à la mise à jour, avec le numéro libre sur `main` à ce moment-là.
+- Les 4 fermetures de classe B reposent sur #305, #306, #481 et #478, encore en brouillon. Si l'une d'elles est abandonnée, la montée de version correspondante est à refaire.
 
 ## État de la CI des PR de classe C
 
@@ -39,13 +40,38 @@ Relevé du 24/11 sur la tête actuelle de chaque PR (une requête GraphQL, `stat
 | Rouge | 3 |
 | Jamais lancée | 16 |
 
-### Rouges
+### CI rouges
 
 | PR | Tête | Contrôle en échec | Cause |
 |---|---|---|---|
 | #112 | `7cfa3e97` | Backend (tests, migrations, couverture), Trivy | `pytest==9.2.0` est incompatible avec `pytest-asyncio==0.23.5` (`requirements.txt` ligne 51) : pip renvoie `ResolutionImpossible`, aucun test ne démarre. PR Dependabot : il faut monter `pytest-asyncio` en même temps. |
 | #168 | `dd9ad9f4` | E2E smoke (Playwright) | `trash-lifecycle.spec.ts:54` : la purge d'un document actif attend 409 et reçoit 403. Le contrôle de droit passe avant le contrôle d'état, côté serveur ou côté spec. |
 | #192 | `9c14c851` | Backend / Tests (part 3/4) | `test_backup_restores_with_the_same_counts_and_files` : le runner a `pg_dump` 18 face à PostgreSQL 15, la sauvegarde refuse à juste titre (garde-fou de la PR). Il faut un `pg_dump` 15 dans l'environnement de test, ou régler `SCHEDULED_BACKUP_PG_DUMP`. |
+
+#### #168 : le test a tort, pas le produit
+
+- **Produit**, `origin/main` à `ea7eb25e`, `backend/app/api/v1/endpoints/documents.py` lignes 1934 à 1955 : `purge_document` appelle `authorize_or_403(current_user, "documents", "purge")` (ligne 1945) avant de tester l'état du document (409 `document_not_in_trash`, lignes 1949 à 1956).
+- **Droits**, `backend/app/core/authz/policy.csv` lignes 52 à 62 : `tenant_admin` a `documents delete` mais pas `documents purge` (« la suppression définitive est réservée au super_admin », décision PO V1.1). Changement introduit par `987f08d5` (18/11, « reserve permanent deletion to the platform administrator »).
+- **Contrat écrit** : `gestion-projet/decisions/DEC-2026-006 - Corbeille et purge reservee au super_admin.md`, et `DOCS/exploitation/corbeille-purge.md` ligne 3 : « Un administrateur d'institution (`tenant_admin`) met à la corbeille et restaure, mais une purge lui répond 403 ».
+- **Compte du test** : la fixture `adminToken` (`frontend/e2e/fixtures/uat.fixture.ts` ligne 294, tête `dd9ad9f4`) se connecte en `tenant_admin`. La spec, écrite avant la décision, suppose encore que l'administrateur d'institution peut purger (commentaire d'en-tête « policy.csv: tenant_admin »).
+- **Release** : `release/v1.0.0` à `bbfe1f36` a la même règle (`policy.csv` ligne 58, même ordre des contrôles). Ce n'est pas un défaut, donc pas un sujet V1.0.
+- **Couverture déjà sur `main`** : `backend/tests/api/test_trash_purge.py` couvre le 409 hors corbeille (`test_purge_refuses_a_document_that_is_not_in_the_trash`), le 403 du `tenant_admin` (`test_tenant_admin_trashes_but_cannot_purge_and_the_refusal_is_logged`) et la purge par le `super_admin` avec `?tenant_id=` (`test_platform_admin_purges_an_institution_named_by_tenant_id`). `frontend/e2e/specs/uat/trash.spec.ts` (ligne 45) couvre le refus côté écran.
+- **Correctif proposé (Q)** : garder le premier test (corbeille, idempotence, restauration), et réécrire le second avec le compte `super_admin` et `?tenant_id=<institution du document>` pour le parcours 409, 200 puis 404 ; `tenant_admin` et `unit_admin` attendent 403, sur document actif comme à la corbeille. Mettre à jour le commentaire d'en-tête. Sinon, retirer ce second test, déjà couvert par `test_trash_purge.py`.
+
+#### #112 : pytest 9 demande pytest-asyncio 1.3.0 au moins
+
+- **Conflit** : `pytest-asyncio==0.23.5` exige `pytest>=7,<9`. Jusqu'à 1.2.0, la borne reste `pytest<9`. La première version qui accepte pytest 9 est **1.3.0** (10/11/2025, `pytest>=8.2,<10`). La dernière, 1.5.0, demande `pytest>=8.4`. Source : métadonnées PyPI de chaque version.
+- **Effet sur nos tests** (`origin/main` à `ea7eb25e`) :
+  - `backend/pytest.ini` est en `asyncio_mode = auto`, qui reste valable en 1.x.
+  - Aucun test ni conftest ne redéfinit la fixture `event_loop` (supprimée en 1.0) et aucune fixture `pytest_asyncio.fixture` ne prend de `scope` : tout reste dans une boucle par test, comme aujourd'hui.
+  - À ajouter : `asyncio_default_fixture_loop_scope = function` dans `pytest.ini`. Sans cette option, 0.24 et suivantes émettent un avertissement à chaque session ; la valeur `function` garde le comportement actuel.
+- **PR existantes** : aucune PR ouverte ne monte pytest-asyncio. #451 et #495 changent la création du schéma de test : #495 crée une boucle asyncio privée pour sa fixture de session, sans toucher à pytest-asyncio. À recaler l'une sur l'autre si #112 passe.
+- **Correctif proposé** : dans #112, monter ensemble `pytest==9.2.0` et `pytest-asyncio==1.3.0` (ou plus récent), et ajouter l'option ci-dessus. Les autres greffons ne bloquent pas l'installation (seul pytest-asyncio est cité par pip), mais la suite complète doit repasser.
+
+#### #192 : client PostgreSQL de la bonne version absent du job de tests
+
+- **Cause** : `.github/workflows/backend.yml` (tête `9c14c851`) installe l'enveloppe « PostgreSQL client of the service's major » (lignes 91 à 107, `pg_dump` et `pg_restore` lancés dans `postgres:15-alpine`) dans le job `migrations` seulement. Le job `tests` (ligne 144) utilise le `pg_dump` 18 du runner face au service `postgres:15-alpine` (ligne 156). `test_backup_restores_with_the_same_counts_and_files`, placé par pytest-split dans la partie 3, tombe sur le garde-fou de la PR, qui refuse à juste titre une sauvegarde non restaurable.
+- **Correctif proposé (B), en une ligne** : copier l'étape « PostgreSQL client of the service's major (restore test) » du job `migrations` dans le job `tests`, avant le lancement de pytest, pour que `pg_dump` et `pg_restore` aient la version majeure du service.
 
 ### Jamais lancées
 
@@ -74,7 +100,7 @@ Les 16 sont des PR empilées sur une autre branche. `ci.yml` ne se déclenche qu
 
 Lecture seule, sans Docker ni build. Mesures refaites sur `main` à `eee2e904`.
 
-1. **Fusion à blanc** : `git merge-tree --write-tree --name-only --no-messages origin/main <tête de la PR>`. Si l'arbre fusionné est égal à celui de `main`, la PR est en A. Aucune PR n'est dans ce cas.
+1. **Fusion à blanc** : `git merge-tree --write-tree --name-only --no-messages origin/main <tête de la PR>`. Pour une PR sans conflit, si l'arbre fusionné est égal à celui de `main`, la PR est en A. Aucune PR n'est dans ce cas. Pour une PR en conflit, l'arbre ne se compare pas : c'est le point 3 qui tranche.
 2. **Commits déjà repris** : `git cherry origin/main <tête>`.
 3. **Fichiers déjà repris** : patch inverse de chaque fichier appliqué sur un index temporaire chargé avec `main` (`git apply --cached -R --check`). Seul #243 ressort, et c'est un faux positif : le helper `workflowSteps` est sur `main` mais n'y est jamais appelé.
 4. **Lignes déjà reprises** : part des lignes ajoutées (20 caractères ou plus) déjà présentes dans le même fichier sur `main`. La plupart des PR sont entre 0 et 7 %. Les taux plus élevés (#237 43 %, #30 24 %, #240 25 %, #227 20 %, #29 20 %) viennent surtout de lignes de test génériques.
@@ -85,6 +111,7 @@ Lecture seule, sans Docker ni build. Mesures refaites sur `main` à `eee2e904`.
 ## Limites
 
 - Les mesures valent pour `main` à `eee2e904` ; chaque fusion peut déplacer une PR de C vers A.
+- Les points 3 et 4 ne détectent que du texte identique : une fonctionnalité réécrite autrement sur `main` reste en C.
 - Le recouvrement de fichiers est gonflé par les PR empilées : seules les citations explicites et les doublons vérifiés à la main ont donné un B.
 - Une PR en C n'est pas forcément à garder : C dit seulement que son contenu n'est ni sur `main` ni dans une PR plus récente.
 
@@ -137,7 +164,7 @@ Lecture seule, sans Docker ni build. Mesures refaites sur `main` à `eee2e904`.
 | #240 | fix(spaces): screen readers read every cell of the details view rows | main | C | retard 626 commits sur main ; sans conflit ; 25 % de ses lignes ajoutées déjà sur main ; session : F/Q (2). |
 | #241 | fix(authz): bound unit_admin reviews and workflows to its unit tree | main | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md`, `backend/app/services/workflow_service.py` ; 2 % de ses lignes ajoutées déjà sur main ; session : B (28). |
 | #243 | test(e2e): drop the unused workflowSteps helper from the UAT fixture | main | C | retard 626 commits sur main ; en conflit sur `frontend/e2e/fixtures/uat.fixture.ts` ; lignes ajoutées trop courtes pour la mesure ; session : Q (3). Le helper `workflowSteps` n'est toujours appelé nulle part sur main. Le conflit vient du fichier, réécrit à côté par 2e71022f. |
-| #245 | feat(frontend): configure the hosts accepted by the Vite server | main | C | **Gardée, #516 fermée le 24/11.** Même réglage que #516 (`FRONTEND_ALLOWED_HOSTS` dans vite.config.ts, docker-compose.yml et .env.example). Ce qui diffère : #245 sépare l'analyse dans `vite.allowedHosts.ts`, avec un test unitaire ; #516 la garde dans vite.config.ts, sans test. **Doublon à trancher** : laquelle garder ? |
+| #245 | feat(frontend): configure the hosts accepted by the Vite server | main | C | **Gardée, #516 fermée le 24/11.** Même réglage que #516 (`FRONTEND_ALLOWED_HOSTS` dans vite.config.ts, docker-compose.yml et .env.example). Ce qui diffère : #245 sépare l'analyse dans `vite.allowedHosts.ts`, avec un test unitaire ; #516 la garde dans vite.config.ts, sans test. |
 | #248 | feat(deploy): docker-compose.vps.yml, pile réduite pour le VPS, accès VPN seulement | main | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (21). #267 et #268 sont empilées dessus. |
 | #253 | ci(scripts): run the tag_preflight.sh test and bash -n in CI | main | C | retard 257 commits sur main ; en conflit sur `.github/workflows/ci.yml` ; 0 % de ses lignes ajoutées déjà sur main ; session : Q (10). |
 | #261 | fix(documents): resolve-review target must be an active unit of the caller's tenant (#242) | #213 | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md`, `backend/app/services/workflow_service.py` ; 6 % de ses lignes ajoutées déjà sur main ; session : B (25). |
@@ -146,7 +173,7 @@ Lecture seule, sans Docker ni build. Mesures refaites sur `main` à `eee2e904`.
 | #266 | fix(org-units): climb the unit tree on parent_id, not on org_unit_closure (#201) | main | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (9). |
 | #267 | fix(deploy): en-têtes de sécurité sur le proxy du VPS (#252) | #248 | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (7). |
 | #268 | ci: gate compose config et nginx -t pour la surcouche VPS (#251) | #248 | C | retard 257 commits sur main ; en conflit sur `.github/workflows/ci.yml` ; 2 % de ses lignes ajoutées déjà sur main ; session : B (7). |
-| #281 | feat(api): déprécier GET /documents/tree au profit de /spaces/tree | main | C | **Gardée, reprend Sunset et le journal de #332.** Même dépréciation de `GET /documents/tree` au profit de `/spaces/tree` que #332. Ce qui diffère : #281 envoie `Deprecation: @1794873600` (RFC 9745) et a son propre fichier de test ; #332 envoie `Deprecation: true`, un `Sunset` au 31/03/2027 (validé par O et le PO) et un log. **Doublon à trancher** : laquelle garder ? |
+| #281 | feat(api): déprécier GET /documents/tree au profit de /spaces/tree | main | C | **Gardée, reprend Sunset et le journal de #332.** Même dépréciation de `GET /documents/tree` au profit de `/spaces/tree` que #332. Ce qui diffère : #281 envoie `Deprecation: @1794873600` (RFC 9745) et a son propre fichier de test ; #332 envoie `Deprecation: true`, un `Sunset` au 31/03/2027 (validé par O et le PO) et un log. |
 | #282 | fix(analytics): volumes de stockage envoyés en nombres JSON | main | C | retard 257 commits sur main ; sans conflit ; 12 % de ses lignes ajoutées déjà sur main ; session : B/Q (5). |
 | #283 | feat(documents): lock and trash fields in DocumentRead (#274, #181) | main | C | retard 257 commits sur main ; en conflit sur `backend/app/schemas/document.py` ; 0 % de ses lignes ajoutées déjà sur main ; session : B (14). #293 en dépend. |
 | #284 | feat(ocr): failed state and low_confidence on GET /documents/{id}/ocr (#276) | main | C | retard 257 commits sur main ; sans conflit ; 7 % de ses lignes ajoutées déjà sur main ; session : B (21). |
