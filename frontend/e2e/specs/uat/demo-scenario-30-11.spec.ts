@@ -172,11 +172,12 @@ test.describe('Démo 30/11 — le classement automatique, de bout en bout', () =
     expect((await download).suggestedFilename()).toMatch(/\.csv$/);
   });
 
-  test('7. Rapports : le manager ne voit que « Traitement & délais » et « Services », pas « Synthèse »', async ({ page, loginAs }) => {
+  test('7. Rapports : le manager voit la synthèse de son service, puis « Traitement & délais » et « Services »', async ({ page, loginAs }) => {
     await loginAs('manager');
     await page.getByRole('button', { name: 'Rapports' }).click();
     await expect(page).toHaveURL(/\/reports/);
-    await expect(page.getByRole('tab', { name: /Synthèse/ })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /Synthèse/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^Votre service/ })).toBeVisible();
     await page.getByRole('tab', { name: /Traitement & délais/ }).click();
     await page.getByRole('tab', { name: /Services/ }).click();
     await expect(page.getByRole('tabpanel')).toBeVisible();

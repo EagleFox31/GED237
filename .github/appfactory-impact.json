@@ -54,5 +54,105 @@
       "gates": ["container-scan"],
       "dependsOn": ["ci-platform", "dependencies"]
     }
+  },
+  "uatSpecs": {
+    "specDir": "frontend/e2e/specs/uat",
+    "scope": ["frontend/**", "docker-compose.e2e.yml"],
+    "nightlyOnly": ["frontend/e2e/specs/uat/trash-empty.spec.ts"],
+    "sharedOnly": [
+      "frontend/e2e/specs/uat/audit-export.spec.ts",
+      "frontend/e2e/specs/uat/audit-trail.spec.ts",
+      "frontend/e2e/specs/uat/header-help-escape.spec.ts",
+      "frontend/e2e/specs/uat/notification-bell.spec.ts",
+      "frontend/e2e/specs/uat/search-excerpt.spec.ts"
+    ],
+    "all": [
+      ".github/workflows/ci.yml",
+      ".github/appfactory-impact.json",
+      "scripts/select_uat_specs.py",
+      "docker-compose.e2e.yml",
+      "frontend/App.tsx",
+      "frontend/index.tsx",
+      "frontend/index.html",
+      "frontend/types.ts",
+      "frontend/constants.tsx",
+      "frontend/constants/**",
+      "frontend/content/**",
+      "frontend/utils/**",
+      "frontend/lib/**",
+      "frontend/hooks/**",
+      "frontend/stores/**",
+      "frontend/services/**",
+      "frontend/components/ui/**",
+      "frontend/components/Header*",
+      "frontend/components/Sidebar*",
+      "frontend/components/HighlightedExcerpt*",
+      "frontend/components/HelpHint*",
+      "frontend/components/DocumentDetailModal*",
+      "frontend/components/UploadDocumentModal*",
+      "frontend/components/ClassificationSlideOver*",
+      "frontend/components/preview/**",
+      "frontend/components/workflow/**",
+      "frontend/components/classification/**",
+      "frontend/components/Dashboard*",
+      "frontend/profiles/*/menuConfig*",
+      "frontend/profiles/*/pages/*Dashboard*",
+      "frontend/profiles/collaborator/pages/DraftWorkspace*",
+      "frontend/profiles/manager/pages/ValidationHub*",
+      "frontend/profiles/reader/pages/LibraryView*",
+      "frontend/profiles/auditor/pages/AuditLogs*",
+      "frontend/package.json",
+      "frontend/package-lock.json",
+      "frontend/vite.config.ts",
+      "frontend/tsconfig.json",
+      "frontend/playwright.config.ts",
+      "frontend/e2e/fixtures/**",
+      "frontend/e2e/pages/**",
+      "frontend/e2e/data/**",
+      "frontend/e2e/*.ts",
+      "frontend/e2e/specs/uat/trashApi.ts"
+    ],
+    "rules": [
+      {
+        "paths": ["frontend/components/Documents*"],
+        "specs": ["archive", "auth-2fa", "demo-scenario-30-11", "responsive", "validation-cycle"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/DirectoryIngestion*"],
+        "specs": ["directory-import", "demo-scenario-30-11"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/ClassementPage*", "frontend/profiles/tenant-admin/pages/gedrules/**"],
+        "specs": ["classification-admin", "rule-classification", "demo-scenario-30-11", "v11-lots"]
+      },
+      {
+        "paths": ["frontend/components/DuplicatesPage*"],
+        "specs": ["duplicates"]
+      },
+      {
+        "paths": ["frontend/components/TrashPage*"],
+        "specs": ["trash", "duplicates"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/SpacesPage*"],
+        "specs": ["header-search-typing", "spaces-context-menu", "spaces-filters", "spaces-keyboard", "spaces-manager", "trash", "demo-scenario-30-11", "responsive"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/ReportsPage*", "frontend/profiles/tenant-admin/pages/reports/**"],
+        "specs": ["manager-reports", "demo-scenario-30-11"]
+      },
+      {
+        "paths": ["frontend/profiles/tenant-admin/pages/ClassificationReviewPage*"],
+        "specs": ["manual-review", "demo-scenario-30-11"]
+      },
+      {
+        "paths": ["frontend/components/WorkflowTasks*"],
+        "specs": ["validation-cycle", "task-badge", "atelier-resubmit"]
+      },
+      {
+        "paths": ["frontend/e2e/specs/*.spec.ts", "frontend/e2e/visual/**", "frontend/e2e/unit/**"],
+        "specs": []
+      }
+    ]
   }
 }

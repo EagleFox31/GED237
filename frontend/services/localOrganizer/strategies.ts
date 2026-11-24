@@ -17,7 +17,7 @@ export const LOCAL_ARRANGEMENT_OPTIONS: Array<{
     value: 'by_business_rules',
     label: 'Classement intelligent (recommandé)',
     helper:
-      'Plan institutionnel 01–06 (dont Juridique) + règles GED : chemins contrôlés, le reste → 99_A_Verifier.',
+      'Dossiers par métier (Finances, RH, Juridique…). Le reste va dans 99_A_Verifier.',
   },
   {
     value: 'by_type',

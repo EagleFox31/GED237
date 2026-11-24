@@ -39,6 +39,8 @@ test.describe('contrôles avant envoi', () => {
     expect(formatFileSize(200)).toBe('1 Ko');
     expect(formatFileSize(850 * 1024)).toBe('850 Ko');
     expect(formatFileSize(12.34 * MB)).toBe('12,3 Mo');
+    // Dossier entier du rangement local : au-delà de 1024 Mo, en Go.
+    expect(formatFileSize(2.5 * 1024 * MB)).toBe('2,50 Go');
   });
   test('fichier refusé au-delà de la limite, accepté pile à la limite', () => {
     expect(fileTooLargeMessage(100 * MB, 100)).toBeNull();

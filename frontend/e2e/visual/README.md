@@ -56,5 +56,9 @@ docker run --rm --memory 2g --cpus 2 --log-opt max-size=1m -v "$PWD:/app" -w /ap
   bash -c "npm ci && npm run test:visual"
 ```
 
+Sans dossier de références pour ce système (copie neuve du dépôt), `expectReferenceShot` ne compare rien :
+la capture est jointe au rapport avec l'annotation « référence absente », et le test reste vert.
+Dès que le dossier existe, chaque capture est comparée, et une référence manquante fait échouer le test.
+
 En cas d'écart, le rapport donne l'image attendue, l'image obtenue et le diff dans `e2e-out/visual/results`.
 Lancer depuis `frontend/`. Le même conteneur pour A et B évite les écarts de polices du système.

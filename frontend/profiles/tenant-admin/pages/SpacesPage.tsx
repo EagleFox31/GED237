@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, type SpaceTreeNode } from '../../../services/api';
+import { useAuthStore } from '../../../stores/authStore';
 import type { Document } from '../../../types';
 import { formatDate, formatFileSize, getFileTypeLabel, getStatusLabel } from '../../../types';
 import { ClassificationSlideOver } from '../../../components/ClassificationSlideOver';
@@ -64,6 +65,9 @@ const SCOPE_LABELS: Record<string, string> = {
   subdirectorate: 'Sous-direction',
   directorate: 'Direction',
 };
+
+// L'arbre montre toute l'institution ; un Manager ou un Lecteur ne lit que son service.
+const SPACE_FORBIDDEN_MESSAGE = "Vous n'avez pas accès aux documents de ce service.";
 
 const flattenUnits = (
   nodes: SpaceTreeNode[],
@@ -219,11 +223,15 @@ const SpacesPage: React.FC = () => {
         setTreeData(treeResp);
         if (treeResp.length > 0) {
           const flattened = flattenUnits(treeResp);
-          setSelectedUnitId(flattened[0]?.id || '');
+          // Ouvre le service de l'utilisateur ; à défaut (admin d'institution), la racine de l'arbre.
+          const ownUnitId = useAuthStore.getState().userProfile?.orgUnitId;
+          const ownUnit = ownUnitId ? flattened.find((unit) => unit.id === ownUnitId) : undefined;
+          setSelectedUnitId((ownUnit ?? flattened[0])?.id || '');
         }
 
         const [usersResult, domainsResult, activitiesResult] = await Promise.allSettled([
-          api.getUsers(),
+          // Sans droit de lire les utilisateurs, la page affiche les identifiants : aucun message d'erreur.
+          api.getUsers({ silent: true }),
           api.getClassificationDomains(),
           api.getClassificationActivities(),
         ]);
@@ -322,6 +330,8 @@ const SpacesPage: React.FC = () => {
             offset: (page - 1) * SPACES_PAGE_SIZE,
           },
           controller.signal,
+          // Refus d'accès : bandeau de la page, en français, sans toast en double.
+          { handledStatuses: [403], statusMessages: { 403: SPACE_FORBIDDEN_MESSAGE } },
         );
         setDocuments(result.items);
         setTotalDocuments(result.total);
@@ -914,7 +924,7 @@ const SpacesPage: React.FC = () => {
               )}
 
               {error && selectedUnitId && (
-                <div className="rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-sm font-medium text-red-600">
+                <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-sm font-medium text-red-600">
                   {error}
                 </div>
               )}

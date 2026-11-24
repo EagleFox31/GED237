@@ -1,0 +1,51 @@
+Restauration n° 2 (critère 5) — 2026-11-23, 14:02 à 14:04 (heure locale)
+=========================================================================
+
+Release testée : d12c4c02abd134b235c225a9e7e5a08b3049cdcc (scripts ops/backup.sh et ops/restore.sh de cette révision)
+Opérateur : session B (ged-dev-backend)
+Cibles : jetables uniquement, aucune base edossier_* ni rec10.
+  - source  : conteneur ged-b-restore-src-pg (postgres:15-alpine, 512 Mo, 1 cpu), volume ged-b-restore-src-storage
+  - cible   : conteneur ged-b-restore-dst-pg (postgres:15-alpine, 512 Mo, 1 cpu), volume ged-b-restore-dst-storage (vide)
+  - redis   : ged-b-restore-redis (128 Mo), réseau ged-b-restore-net
+  - libellé com.docker.compose.project=ged-tests-b, conteneurs --rm, mot de passe aléatoire jamais journalisé
+Script : /c/tmp/b_restore/run.sh (hors dépôt). Journal : /c/tmp/b_restore/run.log, sorties counts-*, sample-*, files-*.
+
+1. Jeu de démonstration sur la source
+   alembic upgrade head && sh scripts/e2e_reset.sh demo   (image edossier-api:latest, 1,5 Go, 2 cpus)
+   -> code 0 en 33 s (« E2E seed done: 7 created, 2 updated, 0 unchanged »)
+
+2. Sauvegarde
+   PG_CONTAINER=ged-b-restore-src-pg STORAGE_VOLUME=ged-b-restore-src-storage BACKUP_DIR=/c/tmp/b_restore/backups bash ops/backup.sh
+   -> code 0 en 4 s (dump 1 s, stockage 1 s) ; ged237-20261123T130318Z : db.dump 300 Ko, storage.tar.gz 788 Ko, 415 fichiers
+   sha256sum -c SHA256SUMS -> db.dump: OK, storage.tar.gz: OK
+   Manifeste : alembic a7c8d9e0f1b2, tenants=3, users=8, documents=359, storage_files=415
+
+3. Restauration vers une cible vierge (autre conteneur, volume vide)
+   PG_CONTAINER=ged-b-restore-dst-pg STORAGE_VOLUME=ged-b-restore-dst-storage bash ops/restore.sh <sauvegarde>
+   -> code 0 en 8 s (script : 7 s, base 2 s, stockage 1 s) ; comptages identiques au manifeste
+
+4. Contrôles après restauration
+   - Compteurs des 30 tables publiques : identiques avant / après (diff vide).
+     Avant = après : alembic_version=1 audit_logs=17 authz_policy_version=1 casbin_rule=0
+     classification_activities=14 classification_domains=4 classification_reviews=53 classification_rules=10
+     document_categories=2 document_routing_decisions=2 document_versions=364 documents=359 import_job_items=420
+     import_jobs=4 local_organize_events=0 notifications=2 org_unit_closure=0 org_unit_types=7 org_units=7 roles=7
+     routing_rule_categories=1 routing_rule_org_units=1 routing_rules=1 tenants=3 user_local_arrangement_snapshots=0
+     users=8 workflow_actions=0 workflow_steps=4 workflow_template_steps=2 workflow_templates=1
+   - Échantillon de 12 documents (tri md5(id) ; id, tenant, titre, chemin, taille, statut, unité) : lignes identiques.
+   - Fichiers de l'échantillon dans le volume restauré : empreintes sha256 et tailles identiques, aucun absent.
+   - L'application lit la base restaurée : alembic current = a7c8d9e0f1b2 (head) = alembic heads.
+
+5. Second passage : écrasement d'une cible déjà remplie
+   UPDATE d'un titre sur la cible, puis bash ops/restore.sh <sauvegarde> --wipe --yes
+   -> code 0 en 14 s (script : 12 s, base 3 s, stockage 1 s) ; compteurs et échantillon identiques à la source,
+      la modification est effacée.
+
+Nettoyage : 0 conteneur, 0 volume restants (réseau supprimé). C: libre en fin d'exercice : 11 Go.
+
+Durée totale : 1 min 22 s de bout en bout (14:02:32 -> 14:03:54), dont sauvegarde 4 s et restauration 8 s.
+
+VERDICT : OK (rc=0). Sauvegarde puis restauration rejouées sur la release d12c4c02 : aucune perte de ligne ni de fichier.
+
+Hors périmètre de cet exercice : les étapes « docker compose down », « git checkout <tag précédent> » et
+« docker compose up -d --build » de la procédure de retour arrière (exercice en mode cible désignée, sans pile compose).
