@@ -67,6 +67,9 @@
       "frontend/e2e/specs/uat/search-excerpt.spec.ts"
     ],
     "all": [
+      ".github/workflows/ci.yml",
+      ".github/appfactory-impact.json",
+      "scripts/select_uat_specs.py",
       "docker-compose.e2e.yml",
       "frontend/App.tsx",
       "frontend/index.tsx",

@@ -59,10 +59,14 @@ def select(changed: list[str], cfg: dict, ignore: list[str], exists=lambda p: Pa
     spec_re = glob_to_regex(f"{cfg['specDir']}/*.spec.ts")
     for path in changed:
         path = path.strip().replace("\\", "/")
-        if not path or matches(path, ignore) or not matches(path, cfg["scope"]):
+        if not path or matches(path, ignore):
             continue
+        # `all` comes before `scope`: the files that build the uat run (ci.yml, this map, the selector)
+        # sit outside frontend/ and must still run the whole campaign.
         if matches(path, cfg["all"]):
             return "all"
+        if not matches(path, cfg["scope"]):
+            continue
         if spec_re.match(path):
             if path not in nightly and exists(path):
                 specs.add(path)

@@ -32,6 +32,13 @@ class Selection(unittest.TestCase):
         self.assertEqual(pick("frontend/lib/api.ts"), "all")
         self.assertEqual(pick("docker-compose.e2e.yml"), "all")
 
+    def test_files_that_build_the_uat_run_run_everything(self):
+        # Outside frontend/, yet a broken uat step or map would otherwise only show at night (review of #622).
+        self.assertEqual(pick(".github/workflows/ci.yml"), "all")
+        self.assertEqual(pick(".github/appfactory-impact.json"), "all")
+        self.assertEqual(pick("scripts/select_uat_specs.py"), "all")
+        self.assertEqual(pick(".github/workflows/backend.yml", "scripts/probe_c6.sh"), "none")
+
     def test_outside_scope_and_docs_run_nothing(self):
         self.assertEqual(pick("backend/app/main.py", "frontend/README.md", "DOCS/x.md"), "none")
 
