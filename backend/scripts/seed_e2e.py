@@ -301,14 +301,30 @@ class Seeder:
     async def _create_document(self, storage, item: dict) -> None:
         owner = await self.user(item["owner"])
         category = await self.by_code(DocumentCategory, item["category"])
-        directory = f"{self.tenant.id}/{owner.org_unit_id}"
-        filename = f"{item['code'].lower()}.pdf"
+        # The owner's service, or the one named: an administrator files for a service.
+        unit_id = (
+            (await self.org_unit(item["orgUnit"])).id
+            if item.get("orgUnit")
+            else owner.org_unit_id
+        )
+        directory = f"{self.tenant.id}/{unit_id}"
+        # The classification rules read the file name (keywords, year): a manifest may set it.
+        filename = item.get("filename", f"{item['code'].lower()}.pdf")
 
         document = None
         for index in range(item.get("versions", 1)):
             version_number = f"1.{index}"
+            body = item.get("body")
             upload = _pdf_upload(
-                filename, f"{item['title']} - version {version_number}"
+                filename,
+                f"{item['title']} - version {version_number}",
+                # A readable page: the title, then the body; a later version says so.
+                lines=(
+                    [item["title"], "", *body]
+                    + ([f"Version {version_number}"] if index else [])
+                    if body
+                    else None
+                ),
             )
             size = upload.size
             path, checksum = await storage.save_file_with_checksum(
@@ -326,7 +342,7 @@ class Seeder:
                     tags=item.get("tags", ["e2e"]),
                     owner_id=owner.id,
                     tenant_id=self.tenant.id,
-                    org_unit_id=owner.org_unit_id,
+                    org_unit_id=unit_id,
                     status="draft",
                     processing_mode="process",
                     extra_data={"e2e_seed": item["code"]},
@@ -370,22 +386,41 @@ class Seeder:
             await self.route(self.db, document.id)
 
 
-def _pdf_upload(filename: str, text: str) -> UploadFile:
-    """A one-page PDF whose text (hence checksum) is unique to the document and version."""
-    safe = (
+def _pdf_string(text: str) -> bytes:
+    return (
         text.encode("latin-1", "replace")
         .replace(b"\\", b"\\\\")
         .replace(b"(", b"\\(")
         .replace(b")", b"\\)")
     )
-    stream = b"BT /F1 14 Tf 72 720 Td (" + safe + b") Tj ET"
+
+
+def _pdf_upload(filename: str, text: str, lines: list[str] | None = None) -> UploadFile:
+    """A one-page PDF whose text (hence checksum) is unique to the document and version.
+
+    Without ``lines``, one line of ``text`` (the historical bytes, unchanged). With ``lines``, a
+    page of several lines in WinAnsi, so that accented letters read right in the viewer.
+    """
+    font = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    if lines is None:
+        stream = b"BT /F1 14 Tf 72 720 Td (" + _pdf_string(text) + b") Tj ET"
+    else:
+        font = (
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
+            b"/Encoding /WinAnsiEncoding >>"
+        )
+        stream = (
+            b"BT /F1 12 Tf 16 TL 72 720 Td "
+            + b" ".join(b"(" + _pdf_string(line) + b") '" for line in lines)
+            + b" ET"
+        )
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
         b"/Resources << /Font << /F1 5 0 R >> >> >>",
         b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        font,
     ]
     body = b"%PDF-1.4\n"
     offsets = []

@@ -8,7 +8,7 @@
 
 - Critère 1 : #614 est dans la release.
 - Critère 2 : gates du tag verts. L'uat 45351278854 donne 96 réussis et 1 sauté attendu (SC-V11-05), sans instable. La CI complète 45351244062 est verte. Le détail est dans `recette/uat-2026-11-23.md`.
-- Critères 3 et 4 : la remise à zéro et les mesures C2/C3 ont été faites le 23/11. Depuis, seul `frontend/services/localOrganizer/arrangement.ts` a changé (#617), sans effet sur les données ni sur le serveur.
+- Critères 3 et 4 : la remise à zéro et les mesures C2/C3 ont été faites le 23/11. Depuis, seul le code de `frontend/services/localOrganizer/arrangement.ts` a changé (#617), avec sa spec ; le reste est de la documentation, sans effet sur les données ni sur le serveur.
 - Critère 8 : #596 est fusionnée.
 
 ## Décisions du PO
