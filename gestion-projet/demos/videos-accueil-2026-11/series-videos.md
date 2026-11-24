@@ -84,12 +84,12 @@ T1, T2 et T3 sont les trois temps. Les estimations partent du guide par profil :
 
 | N° | Profil | Compte de démo | T1 | T2 | T3 | Caractères (≈) | Durée (≈) |
 |---|---|---|---|---|---|---|---|
-| B1 | Super Admin | **à relever** : aucun matricule de Super Admin n'est cité dans les documents de démo lus | 300 | 650 (10 entrées de menu, « ce qui se règle où ») | 750 (ouvrir une institution, « Utilisateurs », « Audit ») | 1 700 | 2 min 15 |
+| B1 | Super Admin | SUPER001 (institution MINFI choisie à la connexion) | 300 | 650 (10 entrées de menu, « ce qui se règle où ») | 750 (ouvrir une institution, « Utilisateurs », « Audit ») | 1 700 | 2 min 15 |
 | B2 | Admin Institution | MINFI001 (Marie) | 300 | 900 (13 entrées de menu, mise en service en 6 étapes) | 900 (« Ma bannette », « À distribuer », « Tableau de bord ») | 2 100 | 2 min 50 |
-| B3 | Admin Service | UNIT001 (**rôle à confirmer** : seul indice, le nom du compte) | 250 | 450 (5 entrées de menu, imports confiés à l'Admin Institution) | 600 (indicateurs du service, « Mes Documents », « Tâches & Suivi ») | 1 300 | 1 min 45 |
+| B3 | Admin Service | UNIT001 (Paul, administrateur d'unité de la DRH ; relevé dans `backend/scripts/seed_db.py`) | 250 | 450 (5 entrées de menu, imports confiés à l'Admin Institution) | 600 (indicateurs du service, « Mes Documents », « Tâches & Suivi ») | 1 300 | 1 min 45 |
 | B4 | Responsable | MGR001 (Célestin) | 250 | 550 (6 entrées, « l'action dépend du circuit », rapports limités au service) | 800 (viser, rejeter avec motif, « Rapports ») | 1 600 | 2 min 10 |
 | B5 | Collaborateur | MINFI002 (Rosine) | 250 | 450 (3 entrées, ne voit que ses documents, « déposer ne valide pas ») | 800 (déposer, soumettre, suivre) | 1 500 | 2 min |
-| B6 | Lecteur | READ001 | 250 | 350 (3 entrées, aucun bouton d'action) | 500 (chercher, ouvrir, « Ma Bibliothèque ») | 1 100 | 1 min 30 |
+| B6 | Lecteur | READ001 (Emmanuel, lecteur à la DSI) | 250 | 350 (3 entrées, aucun bouton d'action) | 500 (chercher, ouvrir, « Ma Bibliothèque ») | 1 100 | 1 min 30 |
 | B7 | Auditeur | AUDIT001 | 250 | 450 (6 entrées, lecture seule, limites de l'export) | 800 (filtrer, reconstituer, exporter) | 1 500 | 2 min |
 
 **Total série B : ≈ 10 800 caractères**, pour environ 14 min 20 de vidéo.
@@ -97,10 +97,13 @@ T1, T2 et T3 sont les trois temps. Les estimations partent du guide par profil :
 Points à vérifier avant d'écrire le texte de la série B :
 
 - **Version du guide.** Le guide décrit la `v1.0.0-rc.1`, et la V1.0 a changé depuis. Par exemple, le guide dit que la corbeille n'a pas d'écran, alors que `release/v1.0.0` en a un. Chaque menu et chaque libellé se relèvent sur `release/v1.0.0`, avec le compte du profil, avant d'écrire.
-- **Limites dites en T2.** Le T2 dit ce que le profil ne peut pas faire, sans montrer d'écran verrouillé ni de défaut. Deux cas :
-  - « Ranger / Importer » affiche « Bientôt disponible » pour l'Admin Service et l'Auditeur. La voix dit « les imports passent par l'administrateur », et l'écran verrouillé n'est pas filmé.
-  - Le guide signale que l'Admin Service voit les documents de toute l'institution, pas seulement ceux de son service. C'est un écart, pas une règle du produit. Il n'est donc ni dit ni montré. F vérifie ce point sur `release/v1.0.0`.
-- **B6, recherche du lecteur.** Le compte READ001 (DSI) ne trouve aucun résultat pour « transmission » (`roles-et-donnees.md`). Il faut relever un mot qui donne des résultats à ce compte.
+- **Limites dites en T2.** Le T2 dit ce que le profil ne peut pas faire, sans montrer d'écran verrouillé ni de défaut. Exemple : « Ranger / Importer » affiche « Bientôt disponible » pour l'Admin Service et l'Auditeur. La voix dit « les imports passent par l'administrateur », et l'écran verrouillé n'est pas filmé.
+- **Ce que chaque profil voit, en V1.0.** Relevé dans `backend/app/api/v1/endpoints/documents.py` (l. 107 à 109) sur `release/v1.0.0`, règle identique pour la recherche (`search.py`) :
+  - Super Admin et Admin Institution : toute l'institution ;
+  - Admin Service : son unité et les unités qui en dépendent. L'écart du guide rc.1 (« il voit toute l'institution ») est corrigé en V1.0, et B3 peut le dire ;
+  - Responsable et Lecteur : leur unité seulement ;
+  - Collaborateur : ses propres documents.
+- **B6, recherche du lecteur.** READ001 est rattaché à la DSI : il ne voit que les documents de la DSI. Il ne trouve aucun résultat pour « transmission », mais « courrier » lui en donne 4, déjà observés par B sur le lot « vidéos » (`roles-et-donnees.md`). On tourne donc avec « courrier ». Le corpus de la DSI (`backend/scripts/demo_dataset.py`) contient aussi des dossiers « maintenance » et « incidents » ; ces mots sont à essayer lors du tournage, sans garantie à ce stade.
 - **Données modifiées.** B1 (ouvrir une institution) et B2 (« À distribuer ») changent les données. On les tourne sur la pile jetable, puis on la remet à zéro.
 
 ### Recoupements entre les séries A et B
@@ -129,10 +132,10 @@ Le tournage est donc plus court que la somme des vidéos. Le quota de voix, lui,
 
 Le total dépasse aussi le plafond de 17 000 caractères fixé dans le message précédent de O, de ≈ 3 230 caractères.
 
-**Point à confirmer par O :** les voix définitives des vidéos 1 à 4 (5 263 caractères) sont-elles déjà générées et décomptées des 19 000 ?
+**Réponse de O (24/11) :** les voix des vidéos 1 à 4 sont déjà générées et décomptées. Les ≈ 19 000 caractères sont nets. O relit le compteur avant toute génération.
 
-- **Si oui :** le dépassement est de ≈ 1 230 caractères.
-- **Si non :** il faut les ajouter, et le besoin monte à ≈ 25 490 caractères, soit ≈ 6 490 de plus que le quota.
+- On garde 500 caractères de marge pour une réplique à refaire : il reste donc ≈ 18 500 caractères utilisables jusqu'au 6/12.
+- Le dépassement est de ≈ 1 230 caractères face au quota, et de ≈ 1 730 face à la part utilisable.
 
 Rien n'est raboté pour tenir le quota. L'ordre ci-dessous dit ce qui sort avant le 30/11, avant le 6/12, puis après.
 
@@ -140,7 +143,9 @@ Rien n'est raboté pour tenir le quota. L'ordre ci-dessous dit ce qui sort avant
 
 Principe : avant la démo du 30/11, on produit la vidéo d'ensemble et les profils joués pendant la démo (administratrice, chef de service, agent). Ensuite, on produit ce qui sert le plus au déploiement chez le client : l'import, la mise en service, l'auditeur.
 
-### Cas 1 : les voix des vidéos 1 à 4 sont déjà décomptées
+### Ordre retenu par O (24/11) : les voix des vidéos 1 à 4 sont déjà décomptées
+
+La vague 1 est une hypothèse, à faire valider par le PO. Avec 18 127 caractères à la fin de la vague 2, il reste ≈ 870 caractères avant le quota, dont les 500 de marge.
 
 | Vague | Vidéos | Caractères | Cumul |
 |---|---|---|---|
@@ -148,7 +153,9 @@ Principe : avant la démo du 30/11, on produit la vidéo d'ensemble et les profi
 | 2, du 30/11 au 6/12 | A6 Import et bannette ; A8 Mise en service ; A5 Déposer ; B7 Auditeur ; B1 Super Admin ; B3 Admin Service ; B6 Lecteur ; A7 Corbeille | 11 100 | 18 127 |
 | 3, après le 6/12 (nouveau quota) | A9 Journal des actions ; A10 Bibliothèque locale | 2 100 | — |
 
-### Cas 2 : les voix des vidéos 1 à 4 restent à générer
+### Ordre écarté (pour mémoire) : les voix des vidéos 1 à 4 restaient à générer
+
+Ce cas ne s'applique pas : O a confirmé le 24/11 que ces voix sont déjà générées.
 
 | Vague | Vidéos | Caractères | Cumul |
 |---|---|---|---|
@@ -156,7 +163,7 @@ Principe : avant la démo du 30/11, on produit la vidéo d'ensemble et les profi
 | 2, du 30/11 au 6/12 | A6 ; A8 ; B7 ; A5 | 5 900 | 18 190 |
 | 3, après le 6/12 | B1 ; B3 ; B6 ; A7 ; A9 ; A10 | 7 300 | — |
 
-Dans les deux cas :
+Dans l'ordre retenu :
 
 - **A9 passe après B7**, parce qu'elle en reprend les plans.
 - **A10 passe en dernier**, parce qu'elle est la plus proche de la vidéo 1.
@@ -165,10 +172,7 @@ Dans les deux cas :
 ### Charge de tournage, hors voix
 
 - Il faut les mêmes piles et les mêmes remises à zéro que pour les vidéos 2 à 4.
-- Il faut relever deux comptes avant de tourner :
-  - le compte de démonstration du Super Admin (B1) ;
-  - le rôle exact de UNIT001 (B3).
-- Il faut relever un mot de recherche qui donne des résultats au compte READ001 (B6).
+- Les comptes et le mot de recherche sont relevés (section 3) : SUPER001 pour B1, UNIT001 pour B3, « courrier » pour B6.
 
 ## 6. Questions pour le PO (via O)
 
