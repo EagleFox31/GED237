@@ -28,7 +28,7 @@ async def get_spaces_tree(
     # Reuse the workspace tree builder, which only builds the tenant-scoped tree.
     # Calling the org-units HTTP endpoint here would apply a second,
     # contradictory org_units:read authorization after spaces:read succeeded.
-    return await build_org_unit_tree(db, current_user.tenant_id)
+    return await build_org_unit_tree(db, current_user)
 
 
 @router.get("/documents", response_model=List[DocumentRead])
