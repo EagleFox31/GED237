@@ -190,3 +190,30 @@ test('auditeur : un compteur refusé (403) ne fait pas tomber la page', async ({
   await attachShot(page, testInfo, 'synthese-auditeur-1440.png');
   expectAllMocked(unmocked);
 });
+
+// Fenêtre « Générer un rapport » sur un écran de portable : sans hauteur bornée, le bas de la fenêtre
+// sortait de l'écran et Générer / Annuler n'étaient plus atteignables (aucun défilement possible).
+for (const size of [{ width: 1152, height: 720 }, { width: 1366, height: 768 }]) {
+  test(`fenêtre « Générer un rapport » ${size.width}×${size.height} : Générer et Annuler atteignables`, async ({ page }, testInfo) => {
+    await page.setViewportSize(size);
+    const unmocked = await mockReports(page);
+    await openSummary(page);
+    await page.getByRole('button', { name: 'Générer un rapport' }).click();
+    await expect(page.getByRole('heading', { name: 'Générer un rapport' })).toBeVisible();
+    for (const name of ['Générer', 'Annuler']) {
+      const button = page.getByRole('button', { name, exact: true });
+      await button.scrollIntoViewIfNeeded();
+      const box = await button.boundingBox();
+      expect(box, `${name} : position`).not.toBeNull();
+      if (!box) continue;
+      expect(box.y, `${name} : haut dans l'écran`).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, `${name} : bas dans l'écran`).toBeLessThanOrEqual(size.height);
+      // Rien ne recouvre le bouton : c'est lui qui reçoit un clic en son centre.
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const onTop = await button.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), center);
+      expect(onTop, `${name} : non recouvert`).toBe(true);
+    }
+    await attachShot(page, testInfo, `generer-rapport-${size.width}.png`);
+    expectAllMocked(unmocked);
+  });
+}
