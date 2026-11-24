@@ -65,13 +65,39 @@ export interface LocalLibraryRun {
   files_unranged: number;
 }
 
+/**
+ * Délai maximal d'ouverture de la base. Au-delà, on renonce à l'historique du navigateur
+ * plutôt que de laisser la page sur « Chargement… » (certains navigateurs ou modes privés
+ * ne répondent jamais).
+ */
+const OPEN_TIMEOUT_MS = 5000;
+
+/**
+ * Ouverture qui se termine toujours. Un onglet resté sur une version antérieure de la base
+ * bloque la mise à niveau sans fin (`onblocked`) : on rend la main avec une erreur claire.
+ * Chaque connexion se ferme d'elle-même quand un autre onglet demande une version plus
+ * récente, pour ne pas reproduire ce blocage chez les autres.
+ */
 const openDb = (): Promise<IDBDatabase> =>
   new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
       reject(new Error('IndexedDB indisponible dans cet environnement.'));
       return;
     }
+    let settled = false;
+    const fail = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    };
+    const timer = setTimeout(
+      () => fail(new Error("Historique du navigateur indisponible : délai d'ouverture dépassé.")),
+      OPEN_TIMEOUT_MS,
+    );
     const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onblocked = () =>
+      fail(new Error("Historique du navigateur bloqué par un autre onglet de l'application."));
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE_RUNS)) {
@@ -82,8 +108,19 @@ const openDb = (): Promise<IDBDatabase> =>
         db.createObjectStore(STORE_DEST_HANDLES, { keyPath: 'runId' });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error('Ouverture IndexedDB refusée.'));
+    req.onsuccess = () => {
+      const db = req.result;
+      if (settled) {
+        // Ouverture arrivée après abandon (délai ou blocage) : on libère la connexion.
+        db.close();
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    req.onerror = () => fail(req.error || new Error('Ouverture IndexedDB refusée.'));
   });
 
 /** Test de disponibilité — utile pour griser l'UI dans des modes restrictifs. */

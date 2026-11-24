@@ -74,8 +74,17 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
+
+      # Pull requests read the pip cache of their base branch and never write one: a cache
+      # written in a pull request serves that pull request alone and fills the free quota.
+      # A requirements change still restores the closest older cache (restore-keys).
+      - name: Restore pip cache
+        id: pip-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-
 
       - name: Install dependencies
         run: |
@@ -87,6 +96,13 @@ jobs:
           grep -E '^(torch|torchvision|torchaudio)==' requirements.txt \
             | xargs pip install --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
+
+      - name: Save pip cache
+        if: ${{ github.event_name != 'pull_request' && steps.pip-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
 
       - name: PostgreSQL client of the service's major (restore test)
         # The runner's pg_dump is newer than the postgres:15 service, and the
@@ -184,8 +200,17 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
+
+      # Pull requests read the pip cache of their base branch and never write one: a cache
+      # written in a pull request serves that pull request alone and fills the free quota.
+      # A requirements change still restores the closest older cache (restore-keys).
+      - name: Restore pip cache
+        id: pip-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-
 
       - name: Install dependencies
         run: |
@@ -194,6 +219,13 @@ jobs:
           grep -E '^(torch|torchvision|torchaudio)==' requirements.txt \
             | xargs pip install --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
+
+      - name: Save pip cache
+        if: ${{ github.event_name != 'pull_request' && steps.pip-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
 
       - name: PostgreSQL client of the service's major (restore test)
         # The runner's pg_dump is newer than the postgres:15 service, and the

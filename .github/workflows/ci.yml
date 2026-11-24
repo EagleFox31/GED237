@@ -94,8 +94,49 @@ jobs:
             echo "::error file=docker-compose.e2e.yml::Set the e2e image to mcr.microsoft.com/playwright:v${want}-noble (@playwright/test ${want} in frontend/package-lock.json)"
             exit 1
           fi
+      # LESSON-2026-091: uat specs only ran at night, so a page change broke one unseen.
+      # uatSpecs in the impact map links the changed pages to their specs; any doubt selects all.
+      - name: Select uat specs
+        id: uat
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 scripts/select_uat_specs.py --check
+          git fetch -q --depth=1 origin "$BASE"
+          specs=$(git diff --name-only "$BASE" HEAD | python3 scripts/select_uat_specs.py)
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+          echo "::notice::uat specs for this pull request: $specs"
+      # The API image is built here with the layer cache, then compose runs it as is (--no-build).
+      # Only push and manual runs write the cache: a pull request reads the cache of its base
+      # branch, and a cache written in a pull request would serve that pull request alone.
+      # Layer keys come from the Dockerfile instructions and the checksums of the copied files:
+      # a changed requirements.txt, Dockerfile or app file rebuilds from that layer on. A missing
+      # cache builds from scratch; an export error (quota, rate limit) only loses the cache.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build API image (layer cache)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          # Default compose image name: <project name in docker-compose.e2e.yml>-<service>.
+          tags: edossier-e2e-api:latest
+          load: true
+          cache-from: type=gha,scope=e2e-api
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=e2e-api,ignore-error=true' || '' }}
       - name: Run smoke suite
-        run: docker compose -f docker-compose.e2e.yml up --build --abort-on-container-exit --exit-code-from e2e
+        run: docker compose -f docker-compose.e2e.yml up --no-build --abort-on-container-exit --exit-code-from e2e
+      # Same stack, no second build: each uat spec seeds its own data through the API.
+      # uat-destructive (trash-empty) stays in the nightly run.
+      - name: Run selected uat specs
+        if: steps.uat.outputs.specs != '' && steps.uat.outputs.specs != 'none'
+        env:
+          SPECS: ${{ steps.uat.outputs.specs }}
+        run: |
+          args="--project=uat"
+          if [ "$SPECS" != all ]; then args="$args $SPECS"; fi
+          E2E_ARGS="$args" docker compose -f docker-compose.e2e.yml run --rm \
+            -e PLAYWRIGHT_HTML_OUTPUT_DIR=/out/uat-report e2e
       - name: API logs on failure
         if: failure()
         run: docker compose -f docker-compose.e2e.yml logs --tail=200 api
@@ -129,12 +170,21 @@ jobs:
       # Same script as the pre-commit hook: a gate name the map never emits would skip its job forever.
       - name: Impact map and workflow gates agree
         run: python3 scripts/check-impact-gates.py
+      # No browser, no network: changed paths → uat specs, and the map guard's mutations.
+      - name: uat spec selection
+        run: python3 scripts/test_select_uat_specs.py
       # Fake docker, no daemon: offline image import on containerd and overlay2 stores.
       - name: Offline images import (both image stores)
         run: bash scripts/test_images_import.sh
+      # Fake docker, ssh and scp, no network: resumable image push, no-op rerun, old image removed by id.
+      - name: Image push over ssh
+        run: bash scripts/test_push_image.sh
       # Fake gh and a throwaway repo, no network: the push-to-main reuse decision (one skip case, every doubt runs all).
       - name: CI reuse decision
         run: bash scripts/test_ci_reuse_validated_tree.sh
+      # Hand-written needs contexts: e2e red fails the gate, e2e skipped by the impact map passes.
+      - name: CI Gate decision
+        run: bash scripts/test_ci_gate_check.sh
 
   # Same script as the pre-commit hook: no case collisions, UTF-16, NUL, control characters or U+FFFD.
   tracked-files:
@@ -149,53 +199,22 @@ jobs:
   # ──────────────────────────────────────────────
   # Stage 2 — Gate (single required status check)
   # ──────────────────────────────────────────────
-  # e2e is deliberately absent from `needs`: non-blocking until 2026-11-21 (RAIDER-D waiver,
-  # DEC-2026-002), then add it here to make the smoke suite blocking.
+  # e2e is in `needs` since 2026-11-23: the RAIDER-D waiver of DEC-2026-002 (non-blocking until
+  # 2026-11-21) is closed. An e2e skipped because the change does not require it passes the gate;
+  # a failed or cancelled e2e fails it. Decision and tests: scripts/ci_gate_check.sh,
+  # scripts/test_ci_gate_check.sh.
   gate:
     name: CI Gate
     if: always()
-    needs: [impact, reuse, backend, frontend, security, workflows, tracked-files]
+    needs: [impact, reuse, backend, frontend, security, e2e, workflows, tracked-files]
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    # A checkout stalled by a network cut must not turn the required check red (run 45118089544:
+    # checkout cancelled at 2 min). The decision itself takes seconds.
+    timeout-minutes: 5
 
     steps:
+      - uses: actions/checkout@v7
       - name: Check pipeline results
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: |
-          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-
-          # If the analysis fails, every gated job is skipped and nothing was validated.
-          if [[ "$(echo "$NEEDS" | jq -r '.impact.result')" != "success" ]]; then
-            echo "::error::Change impact analysis did not succeed"
-            exit 1
-          fi
-
-          # The reuse decision must have run without error; its answer only matters for the summary.
-          if [[ "$(echo "$NEEDS" | jq -r '.reuse.result')" != "success" ]]; then
-            echo "::error::Reuse decision did not succeed"
-            exit 1
-          fi
-          if [[ "$(echo "$NEEDS" | jq -r '.reuse.outputs.skip // ""')" == "true" ]]; then
-            reason=$(echo "$NEEDS" | jq -r '.reuse.outputs.reason')
-            echo "::notice::Backend, frontend and e2e not re-run: $reason"
-            {
-              echo "### CI reused, not re-run"
-              echo "This push to main has the same content as the merged pull request head, whose CI Gate was already green."
-              echo "Backend, frontend and e2e were skipped on purpose. Secrets, SAST, workflow lint and file checks ran."
-              echo ""
-              echo "Reason: $reason"
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [[ "$(echo "$NEEDS" | jq -r '.reuse.outputs.skip // ""')" == "false" ]]; then
-            echo "### Full run: $(echo "$NEEDS" | jq -r '.reuse.outputs.reason')" >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-          # Skipped means its gate was not required by this change; anything else but success fails.
-          failed=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(" ")')
-          if [[ -n "$failed" ]]; then
-            echo "::error::Jobs did not succeed: $failed"
-            exit 1
-          fi
-
-          echo "All required pipelines passed"
+        run: bash scripts/ci_gate_check.sh

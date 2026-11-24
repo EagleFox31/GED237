@@ -107,6 +107,12 @@ class ReportsDocumentActivityResponse(BaseModel):
     validated_documents: int = 0
     archived_documents: int = 0
     reviewed_documents: int = 0
+    # Classified stock (classification_status == "classified"), trash excluded.
+    classified_documents: int = 0
+    # « En cours »: in a circuit or returned for correction (IN_PROGRESS_STATUSES).
+    in_progress_documents: int = 0
+    # « À ranger »: same value as signals.unclassified_documents.
+    to_classify_documents: int = 0
     by_status: list[ReportsDocumentActivityBreakdownItem] = Field(default_factory=list)
     by_file_type: list[ReportsDocumentActivityBreakdownItem] = Field(
         default_factory=list
@@ -148,6 +154,8 @@ class ReportsWorkflowActivityResponse(BaseModel):
     open_workflows: int = 0
     completed_workflows: int = 0
     blocked_workflows_estimated: int = 0
+    # Distinct documents with at least one circuit step, whatever its status.
+    validation_documents: int = 0
     by_step: list[ReportsWorkflowActivityBreakdownItem] = Field(default_factory=list)
     pending_actions: list[ReportsWorkflowActivityBreakdownItem] = Field(
         default_factory=list
@@ -177,4 +185,8 @@ class ReportsServiceActivityResponse(BaseModel):
     total_services: int = 0
     overloaded_services: int = 0
     services_with_reviews: int = 0
+    # Counted once over every listed unit and its sub-units: a parent unit's
+    # row already includes its sub-units, so adding the rows counts twice.
+    documents_in_progress_total: int = 0
+    estimated_delays_total: int = 0
     availability: dict[str, bool] = Field(default_factory=dict)
