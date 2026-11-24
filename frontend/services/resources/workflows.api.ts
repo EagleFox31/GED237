@@ -3,7 +3,7 @@
 // Domaine : workflows (étapes, actions, en attente, assignation, stats).
 // SRP : change uniquement si le contrat /workflows/* évolue.
 
-import { apiCall } from '../http/client';
+import { apiCall, type ApiCallOptions } from '../http/client';
 import type { PendingWorkflowTask, WorkflowValidator } from '../../types';
 
 // ── DTOs locaux ─────────────────────────────────────────────────────────────
@@ -53,6 +53,8 @@ export const workflowsApi = {
             `/workflows/document/${documentId}/steps`,
             { method: 'POST', body: JSON.stringify(steps) },
             'Création des étapes de workflow impossible',
+            // 409 (en anglais côté serveur) : circuit déjà ouvert, ou document qui n'est plus brouillon, rejeté ni renvoyé.
+            { statusMessages: { 409: "Ce document ne peut plus être soumis : il est déjà en validation ou a changé d'état." } },
         ),
 
     getWorkflowSteps: (documentId: string): Promise<any[]> =>
@@ -69,8 +71,8 @@ export const workflowsApi = {
             'Récupération de l\'historique des actions impossible',
         ),
 
-    getPendingWorkflows: (): Promise<PendingWorkflowTask[]> =>
-        apiCall<PendingWorkflowTask[]>('/workflows/pending', {}, 'Récupération des workflows en attente impossible'),
+    getPendingWorkflows: (options: ApiCallOptions = {}): Promise<PendingWorkflowTask[]> =>
+        apiCall<PendingWorkflowTask[]>('/workflows/pending', {}, 'Récupération des workflows en attente impossible', options),
 
     getWorkflowValidators: (): Promise<WorkflowValidator[]> =>
         apiCall<WorkflowValidator[]>('/workflows/validators', {}, 'Récupération des valideurs impossible'),

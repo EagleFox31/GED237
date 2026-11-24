@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.core.database import async_session_maker
 from app.core.events.dispatcher import dispatcher
 from app.models.document import Document
+from app.models.workflow import WorkflowStep
 from app.services.gedrules_service import ApplyRoutingRulesToDocumentUseCase
 
 logger = logging.getLogger(__name__)
@@ -23,6 +24,35 @@ async def _get_session():
     """
     async with async_session_maker() as db:
         yield db
+
+
+async def _announce_first_step(db: AsyncSession, document: Document) -> None:
+    """Tell the first assignee, as a circuit started by hand does (workflows.py).
+
+    Emitted after the commit, so a failed routing never notifies anybody. A step
+    waiting for a manual assignment has nobody to tell: no event.
+    """
+    result = await db.execute(
+        select(WorkflowStep)
+        .where(
+            WorkflowStep.document_id == document.id,
+            WorkflowStep.status == "current",
+        )
+        .order_by(WorkflowStep.step_order)
+        .limit(1)
+    )
+    first_step = result.scalar_one_or_none()
+    if first_step is None or not first_step.assigned_to:
+        return
+    await dispatcher.dispatch(
+        "WORKFLOW_ASSIGNED",
+        {
+            "user_id": str(first_step.assigned_to),
+            "tenant_id": str(document.tenant_id),
+            "document_title": document.title,
+            "step_name": first_step.label,
+        },
+    )
 
 
 async def _run_routing(db: AsyncSession, document_id: UUID) -> None:
@@ -45,6 +75,7 @@ async def _run_routing(db: AsyncSession, document_id: UUID) -> None:
         logger.info(
             "[GEDRules Listener] Routage appliqué au doc %s : %s", document_id, message
         )
+        await _announce_first_step(db, document)
     else:
         logger.info(
             "[GEDRules Listener] Pas de routage pour le doc %s : %s",

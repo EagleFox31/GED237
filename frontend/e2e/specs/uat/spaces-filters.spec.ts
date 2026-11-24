@@ -35,15 +35,15 @@ test.describe('SC-ESP-01 — Navigation dans les espaces', () => {
     await expect(page.getByText(/^\d+ documents?$/)).toBeVisible();
 
     // Descendre dans un sous-service, puis remonter.
-    const daf = page.getByRole('button', { name: /Direction des Affaires Financieres/ }).first();
+    const daf = page.getByRole('button', { name: /Direction des Affaires Financi[eè]res/ }).first();
     await daf.click();
     const back = page.getByRole('button', { name: /^Retour vers/ });
     await expect(back).toBeVisible();
     await back.click();
 
-    // Inclure les sous-services : le document classé reste visible depuis la racine.
+    // Sous-services inclus dès l'ouverture : le document classé est visible depuis la racine.
     const recursive = page.getByLabel('Inclure les sous-services');
-    if (!(await recursive.isChecked())) await recursive.check();
+    await expect(recursive).toBeChecked();
     await expect(page.getByLabel(new RegExp(`^${title} — `))).toBeVisible();
 
     // Recherche (paramètre q de l'URL) : seul le document cherché reste affiché.
@@ -129,5 +129,41 @@ test.describe('SC-ESP-01 — Filtres serveur sur GET /spaces/documents', () => {
 
     const invalid = await adminApi.getSpaceDocuments({ recursive: 'true', year: '1800' });
     expect(invalid.status()).toBe(422);
+  });
+});
+
+// Défaut vu sur la release (REC-04 instable) : changer de filtre avant la fin du premier chargement
+// annule la requête précédente ; cette annulation s'affichait comme « Une erreur inattendue est survenue. »
+// avec un toast « Erreur », alors que l'API ne renvoyait que des 2xx. Le premier chargement est retenu
+// ici pour rendre le cas certain.
+test.describe('SC-ESP-01 — Filtre changé pendant le chargement', () => {
+  test("l'annulation du chargement précédent n'affiche aucune erreur", async ({ page, loginAs }) => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    await page.route(/\/api\/v1\/spaces\/documents/, async (route) => {
+      if (calls++ === 0) await gate;
+      await route.continue().catch(() => undefined); // requête déjà annulée par la page
+    });
+
+    await loginAs('tenant_admin');
+    const toasts = page.getByRole('status');
+    const before = await toasts.count();
+    const firstLoad = page.waitForRequest((r) => r.url().includes('/spaces/documents'));
+    await page.goto('spaces');
+    await firstLoad;
+
+    const filtered = page.waitForResponse((r) => r.url().includes('/spaces/documents') && r.url().includes('status=draft'));
+    await page.getByLabel('Filtre statut du document').selectOption('draft');
+    expect((await filtered).ok()).toBe(true);
+    release();
+
+    await expect(page.getByText(/^\d+ documents?$/)).toBeVisible();
+    await page.waitForTimeout(1_500); // laisse au bus le temps d'afficher un message éventuel
+    await expect(page.getByText('Une erreur inattendue est survenue.')).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(toasts).toHaveCount(before);
   });
 });

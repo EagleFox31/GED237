@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     # AUTH_LOCKOUT_SECONDS, password not even checked. Counted per user in Redis.
     AUTH_OTP_MAX_FAILURES: int = 3
     AUTH_LOCKOUT_SECONDS: int = 900
+    # Development only. True: the OTP comes back in the login response and the screen
+    # fills it in. False (demo in front of an audience): the code is only written to
+    # the API log, for the presenter (gestion-projet/innovateur/parcours-demo.md).
+    LOGIN_DEMO_HINTS: bool = True
     # True only when the API is reachable exclusively through a reverse proxy
     # that sets X-Forwarded-For (nginx/nginx.conf). Otherwise the header is
     # client-controlled and ignored.
@@ -65,6 +69,9 @@ class Settings(BaseSettings):
     # Storage
     STORAGE_TYPE: str = "local"  # local | s3
     STORAGE_PATH: str = "./storage/files"
+    # Cache disque des miniatures (#610), donnée dérivée qu'on peut vider à tout moment.
+    # Vide : répertoire temporaire du système (le cache se reconstruit après un redémarrage).
+    THUMBNAIL_CACHE_DIR: str = ""
     # Per-file upload cap, enforced by the storage layer on every upload path
     # (documents, versions, bulk imports). Operators set MAX_UPLOAD_SIZE_MB; the
     # byte value is derived from it and is what the code reads.
@@ -87,7 +94,26 @@ class Settings(BaseSettings):
     INGEST_WATCH_PROTECTED_DIRS_STR: str = Field(
         default="", alias="INGEST_WATCH_PROTECTED_DIRS"
     )
+    # Trash retention: trashed documents older than this are purged for good by the
+    # worker. 0 (default) disables the automatic purge and its beat entry.
+    TRASH_RETENTION_DAYS: int = Field(default=0, ge=0, le=36500)
+    TRASH_PURGE_INTERVAL_SECONDS: int = Field(default=3600, ge=60)
+    # Documents purged per transaction (automatic purge) and per bulk-purge call.
+    TRASH_PURGE_BATCH: int = Field(default=200, ge=1, le=1000)
     DEFAULT_TENANT_STORAGE_QUOTA_MB: int = 5120  # 5 GB default per tenant
+
+    # Scheduled backup (post-rc1 lot 13): run by the worker's beat, off by default.
+    # Same layout as ops/backup.sh, so ops/restore.sh restores it. Local storage only.
+    SCHEDULED_BACKUP_ENABLED: bool = False
+    SCHEDULED_BACKUP_HOUR: int = 2  # local time (Africa/Douala)
+    SCHEDULED_BACKUP_DIR: str = "/var/backups/ged237"
+    SCHEDULED_BACKUP_KEEP_DAILY: int = 7
+    SCHEDULED_BACKUP_KEEP_WEEKLY: int = 4
+    # Alert when the last successful backup is older than this.
+    SCHEDULED_BACKUP_MAX_AGE_HOURS: int = 24
+    # Must have the database server's major version (checked before each run):
+    # e.g. /usr/lib/postgresql/15/bin/pg_dump.
+    SCHEDULED_BACKUP_PG_DUMP: str = "pg_dump"
 
     # Celery
     CELERY_BROKER_URL: str = Field(default="redis://localhost:6379/1")
@@ -138,6 +164,37 @@ class Settings(BaseSettings):
         if value not in {"memory", "redis"}:
             raise ValueError("AUTHZ_METRICS_BACKEND must be one of: memory, redis")
         return value
+
+    # OCR engine tried first on photos, screenshots and forms: rapidocr (default,
+    # PP-OCRv5 latin ONNX, peak ~610-700 MB at 1600 px, ~630 MB at 1800), tesseract, or easyocr (torch,
+    # ~1.3 GB per worker child). Tesseract stays the fallback of rapidocr; clean PDF
+    # scans always start with Tesseract.
+    OCR_PRIMARY_ENGINE: str = "rapidocr"
+    # Kill switch: false routes everything to Tesseract without a rebuild.
+    OCR_RAPIDOCR_ENABLED: bool = True
+    # Longest side sent to RapidOCR. 1800 keeps the process peak near 630 MB in a
+    # 2 GB worker (2000 px measured 755-895 MB; recall -0.64 pt vs 2000 at 1800).
+    OCR_RAPIDOCR_MAX_SIDE: int = 1800
+    OCR_RAPIDOCR_TIMEOUT_SECONDS: float = 60
+    # Models baked into the image at build time; never downloaded at runtime.
+    RAPIDOCR_MODEL_DIR: str = "/opt/rapidocr"
+
+    @field_validator("OCR_PRIMARY_ENGINE", mode="before")
+    @classmethod
+    def validate_ocr_primary_engine(cls, v: Any) -> str:
+        if v is None or str(v).strip() == "":
+            return "rapidocr"
+        value = str(v).strip().lower()
+        if value not in {"rapidocr", "tesseract", "easyocr"}:
+            raise ValueError(
+                "OCR_PRIMARY_ENGINE must be one of: rapidocr, tesseract, easyocr"
+            )
+        return value
+
+    # Second-chance engine when the first result is empty or low-confidence. Off by
+    # default: EasyOCR (torch, ~1.3 GB) pushes a 2 GB worker over its limit and the
+    # task is killed, so the primary engine's text is kept as is.
+    OCR_FALLBACK_ENABLED: bool = False
 
     # Startup check that the database is at the Alembic head
     # fail : refuse to start (default) ; warn : log only ; off : skip

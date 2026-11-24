@@ -36,10 +36,10 @@ jobs:
           ruff check . --output-format github
           ruff format --check .
 
-  test:
-    name: Tests & Migrations
+  migrations:
+    name: Migrations
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
 
     services:
       postgres:
@@ -74,8 +74,17 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
+
+      # Pull requests read the pip cache of their base branch and never write one: a cache
+      # written in a pull request serves that pull request alone and fills the free quota.
+      # A requirements change still restores the closest older cache (restore-keys).
+      - name: Restore pip cache
+        id: pip-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-
 
       - name: Install dependencies
         run: |
@@ -88,25 +97,36 @@ jobs:
             | xargs pip install --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt
 
+      - name: Save pip cache
+        if: ${{ github.event_name != 'pull_request' && steps.pip-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
+
+      - name: PostgreSQL client of the service's major (restore test)
+        # The runner's pg_dump is newer than the postgres:15 service, and the
+        # backup's version guard refuses that pair. Same image as the service,
+        # no new apt source. /tmp is shared: pytest writes the dumps there.
+        run: |
+          bin="$RUNNER_TEMP/pg15/bin"
+          mkdir -p "$bin"
+          # One wrapper, named after the tool it runs in the container.
+          cat > "$bin/pg_dump" <<'EOF'
+          #!/bin/sh
+          exec docker run --rm --network host -e PGPASSWORD -u "$(id -u):$(id -g)" \
+            -v /tmp:/tmp postgres:15-alpine "$(basename "$0")" "$@"
+          EOF
+          chmod +x "$bin/pg_dump"
+          cp "$bin/pg_dump" "$bin/pg_restore"
+          "$bin/pg_dump" --version
+          echo "$bin" >> "$GITHUB_PATH"
+
       - name: Verify Alembic migrations
         run: |
           cd backend
           python -m alembic upgrade head
           python -m alembic check
-
-      - name: Run tests with coverage
-        run: |
-          cd backend
-          python -m pytest tests/ \
-            -v \
-            --tb=short \
-            --timeout=300 \
-            --junitxml=test-results.xml \
-            --cov=app \
-            --cov-report=xml:coverage.xml \
-            --cov-report=term-missing \
-            --cov-fail-under=70 \
-            -x
 
       - name: AuthZ benchmark gate (CSV vs SQL)
         run: |
@@ -130,6 +150,181 @@ jobs:
           else
             echo "No migration SQL generated — skipping squawk"
           fi
+
+  # The suite runs in 4 parts, balanced by the durations in backend/.test_durations
+  # (pytest-split). Each part has its own PostgreSQL and Redis: the conftest empties
+  # every table before each test, so two parts cannot share a database.
+  # Refresh the durations after large test changes:
+  #   python -m pytest tests/ --store-durations
+  # A test missing from the file still runs; it is counted at the average duration.
+  tests:
+    name: Tests (part ${{ matrix.group }}/4)
+    runs-on: ubuntu-latest
+    # About 4 min of tests plus 1.5 min of setup per part.
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_ged
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d test_ged"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # Pull requests read the pip cache of their base branch and never write one: a cache
+      # written in a pull request serves that pull request alone and fills the free quota.
+      # A requirements change still restores the closest older cache (restore-keys).
+      - name: Restore pip cache
+        id: pip-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
+          restore-keys: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-
+
+      - name: Install dependencies
+        run: |
+          cd backend
+          python -m pip install --upgrade pip
+          grep -E '^(torch|torchvision|torchaudio)==' requirements.txt \
+            | xargs pip install --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Save pip cache
+        if: ${{ github.event_name != 'pull_request' && steps.pip-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
+
+      # Same system tool as the API image (backend/Dockerfile): pdf2image needs pdftoppm to
+      # render the first page of a PDF (document thumbnails), so the PDF cases run here too.
+      - name: Install system tools (poppler-utils)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils
+          pdftoppm -v
+
+      - name: PostgreSQL client of the service's major (restore test)
+        # The runner's pg_dump is newer than the postgres:15 service, and the
+        # backup's version guard refuses that pair. Same image as the service,
+        # no new apt source. /tmp is shared: pytest writes the dumps there.
+        run: |
+          bin="$RUNNER_TEMP/pg15/bin"
+          mkdir -p "$bin"
+          # One wrapper, named after the tool it runs in the container.
+          cat > "$bin/pg_dump" <<'EOF'
+          #!/bin/sh
+          exec docker run --rm --network host -e PGPASSWORD -u "$(id -u):$(id -g)" \
+            -v /tmp:/tmp postgres:15-alpine "$(basename "$0")" "$@"
+          EOF
+          chmod +x "$bin/pg_dump"
+          cp "$bin/pg_dump" "$bin/pg_restore"
+          "$bin/pg_dump" --version
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Run tests (part ${{ matrix.group }}/4)
+        # The 70 % threshold applies to the merged coverage (job "Coverage"), not to a part.
+        env:
+          COVERAGE_FILE: .coverage.${{ matrix.group }}
+        run: |
+          cd backend
+          python -m pytest tests/ \
+            --splits 4 \
+            --group ${{ matrix.group }} \
+            --splitting-algorithm least_duration \
+            -v \
+            --tb=short \
+            --timeout=300 \
+            --junitxml=test-results-${{ matrix.group }}.xml \
+            --cov=app \
+            --cov-report= \
+            --cov-fail-under=0 \
+            -x
+
+      - name: Upload part results
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: backend-part-${{ matrix.group }}
+          path: |
+            backend/test-results-${{ matrix.group }}.xml
+            backend/.coverage.${{ matrix.group }}
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  coverage:
+    name: Coverage (merged)
+    needs: tests
+    # Also after a failed part: the merged test report shows every failure.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install tools
+        # Same coverage.py as the parts (pulled by the pinned pytest-cov).
+        run: pip install "$(grep -E '^pytest-cov==' backend/requirements.txt)" junitparser==5.0.3
+
+      - name: Download part results
+        uses: actions/download-artifact@v7
+        with:
+          pattern: backend-part-*
+          path: backend
+          merge-multiple: true
+
+      - name: Merge test results
+        run: |
+          cd backend
+          junitparser merge test-results-*.xml test-results.xml
+
+      - name: Combine coverage and apply the threshold
+        # fail_under (70) comes from backend/.coveragerc.
+        if: ${{ needs.tests.result == 'success' }}
+        run: |
+          cd backend
+          python -m coverage combine
+          python -m coverage xml -o coverage.xml
+          python -m coverage report
 
       - name: Upload test results
         uses: actions/upload-artifact@v7

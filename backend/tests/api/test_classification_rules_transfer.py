@@ -188,7 +188,7 @@ async def test_upsert_updates_and_create_only_skips_changed_rule(
     assert create_only.json()["items"][0] == {
         "code": "rh_conges",
         "action": "skip",
-        "reason": "existe deja",
+        "reason": "existe déjà",
     }
     assert upsert.json()["items"][0] == {
         "code": "rh_conges",
@@ -261,7 +261,7 @@ async def test_invalid_rule_and_duplicate_code_are_rejected(
 
     assert [item["action"] for item in report["items"]] == ["reject", "reject"]
     assert report["items"][0]["code"] == "mauvaise_regle"
-    assert "annee fixe" in report["items"][0]["reason"]
+    assert "année fixe" in report["items"][0]["reason"]
     assert "plusieurs fois" in report["items"][1]["reason"]
 
 
@@ -440,3 +440,103 @@ async def test_two_existing_rules_with_the_same_normalized_code_refuse_the_impor
     reason = report["items"][0]["reason"]
     assert "E2E-RULE-DEMO, e2e_rule_demo" in reason and "renommez" in reason
     assert await _rule_count(test_engine, db_seed["tenant_id"]) == 2
+
+
+async def _seed_rule_with_empty_lists(test_engine, db_seed) -> None:
+    """A rule saved from the UI keeps [] for its id lists; the export writes null."""
+    session_factory = async_sessionmaker(
+        test_engine, class_=AsyncSession, expire_on_commit=False
+    )
+    async with session_factory() as session:
+        session.add(
+            ClassificationRule(
+                tenant_id=db_seed["tenant_id"],
+                code="factures_daf",
+                name="Factures DAF",
+                priority=20,
+                is_active=True,
+                source_scope="service",
+                source_org_unit_ids=[],
+                source_org_unit_excluded_ids=[],
+                source_user_ids=[],
+                document_category_ids=[],
+                target_scope="service",
+                target_org_unit_id=db_seed["org_unit_id"],
+                year_strategy="current",
+            )
+        )
+        await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_reimport_of_rule_with_empty_lists_is_identical(
+    admin_client: AsyncClient, test_engine, db_seed
+):
+    """REC-11: the first re-import after a reload must not report updates."""
+    await _seed_rule_with_empty_lists(test_engine, db_seed)
+    exported = await _export(admin_client)
+    assert exported["rules"][0]["source_org_unit_codes"] is None
+
+    report = (
+        await admin_client.post(f"{BASE}/import?dry_run=true", json=exported)
+    ).json()
+
+    assert (report["created"], report["updated"], report["skipped"]) == (0, 0, 1)
+    assert report["items"][0]["reason"] == "identique"
+
+
+@pytest.mark.asyncio
+async def test_filled_list_over_empty_list_is_still_an_update(
+    admin_client: AsyncClient, test_engine, db_seed
+):
+    await _seed_rule_with_empty_lists(test_engine, db_seed)
+    exported = await _export(admin_client)
+    exported["rules"][0]["source_org_unit_codes"] = [
+        (await _export(admin_client))["rules"][0]["target_org_unit_code"]
+    ]
+
+    report = (
+        await admin_client.post(f"{BASE}/import?dry_run=false", json=exported)
+    ).json()
+
+    assert (report["created"], report["updated"], report["skipped"]) == (0, 1, 0)
+    rule = (await _export(admin_client))["rules"][0]
+    assert rule["source_org_unit_codes"] == [rule["target_org_unit_code"]]
+
+
+@pytest.mark.asyncio
+async def test_reimport_with_reordered_id_list_is_identical(
+    admin_client: AsyncClient, test_engine, db_seed
+):
+    """The id lists are sets for the engine: their order must not count as a change."""
+    await _seed_rule_with_empty_lists(test_engine, db_seed)
+    session_factory = async_sessionmaker(
+        test_engine, class_=AsyncSession, expire_on_commit=False
+    )
+    async with session_factory() as session:
+        session.add(
+            OrgUnit(
+                tenant_id=db_seed["tenant_id"],
+                parent_id=db_seed["org_unit_id"],
+                code="DIR-SOUS",
+                name="Sous-direction",
+                level=2,
+                is_active=True,
+            )
+        )
+        await session.commit()
+    exported = await _export(admin_client)
+    root_code = exported["rules"][0]["target_org_unit_code"]
+    exported["rules"][0]["source_org_unit_codes"] = [root_code, "DIR-SOUS"]
+    first = (
+        await admin_client.post(f"{BASE}/import?dry_run=false", json=exported)
+    ).json()
+    assert (first["created"], first["updated"], first["skipped"]) == (0, 1, 0)
+
+    exported["rules"][0]["source_org_unit_codes"] = ["DIR-SOUS", root_code]
+    report = (
+        await admin_client.post(f"{BASE}/import?dry_run=true", json=exported)
+    ).json()
+
+    assert (report["created"], report["updated"], report["skipped"]) == (0, 0, 1)
+    assert report["items"][0]["reason"] == "identique"

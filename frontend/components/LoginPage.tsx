@@ -1,9 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import CameroonMap from './CameroonMap';
 import DemoProfiles from './widgets/DemoProfiles';
+import { LOGIN_DEMO_HINTS } from '../constants';
 import { api, type AuthSession } from '../services/api';
 import { ApiError } from '../lib/errors';
 import { HelpHint } from './HelpHint';
+import { otpDigitsFromPaste, otpFocusAfterPaste, otpFromPaste } from '../lib/otp';
+import {
+  readStoredInstitution,
+  writeStoredInstitution,
+  readStoredMatricule,
+  forgetStoredMatricule,
+  shouldAutoFocusPassword,
+  persistLoginAttempt,
+  persistDemoSelection,
+} from '../lib/loginFast';
+import { clearSessionExpiredNotice, isSessionExpiredNoticePending } from '../services/http/session';
 
 const TOO_MANY_ATTEMPTS = 'Trop de tentatives, réessayez dans une minute.';
 const isRateLimited = (err: unknown) => err instanceof ApiError && err.status === 429;
@@ -55,6 +67,11 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
   const [error, setError] = useState<string | null>(null);
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
   const [lockSeconds, setLockSeconds] = useState(0);
+  // Session refusée par le serveur pendant le travail : annoncée une seule fois.
+  const [sessionExpired] = useState(isSessionExpiredNoticePending);
+  useEffect(() => {
+    clearSessionExpiredNotice();
+  }, []);
 
   useEffect(() => {
     if (lockedUntil === null) return;
@@ -83,7 +100,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
   };
 
   // Form controlled inputs
-  const [institution, setInstitution] = useState('');
+  const [institution, setInstitution] = useState(() => readStoredInstitution());
   const [tenantOptions, setTenantOptions] = useState<PublicTenant[] | null>(null);
   const [tenantsLoadError, setTenantsLoadError] = useState(false);
 
@@ -100,10 +117,43 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
     if (!tenantOptions || !institution) return;
     if (tenantOptions.some((t) => tenantLabel(t) === institution)) return;
     const label = tenantLabelForCode(tenantOptions, institution);
-    if (label) setInstitution(label);
+    if (label) {
+      setInstitution(label);
+      writeStoredInstitution(label);
+    }
   }, [tenantOptions, institution]);
-  const [matricule, setMatricule] = useState('');
+
+  const [matricule, setMatricule] = useState(() => readStoredMatricule());
+  const [rememberMatricule, setRememberMatricule] = useState(() => Boolean(readStoredMatricule()));
+  const [usedDemoProfile, setUsedDemoProfile] = useState(false);
   const [password, setPassword] = useState('');
+  const passwordInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (step === 'login' && shouldAutoFocusPassword(institution, matricule)) {
+      passwordInputRef.current?.focus();
+    }
+    // Focus initial déclenché uniquement au montage
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleInstitutionChange = (value: string) => {
+    setInstitution(value);
+    writeStoredInstitution(value);
+  };
+
+  const handleMatriculeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMatricule(e.target.value);
+    setUsedDemoProfile(false);
+  };
+
+  const handleRememberMatriculeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { checked } = e.target;
+    setRememberMatricule(checked);
+    if (!checked) {
+      forgetStoredMatricule();
+    }
+  };
 
   const handleDemoSelect = (profile: any) => {
     const creds = DEMO_CREDENTIALS[profile.id];
@@ -111,7 +161,9 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
     const label = tenantOptions ? tenantLabelForCode(tenantOptions, creds?.tenantCode ?? '') : creds?.tenantCode;
     if (creds && label) {
       setInstitution(label);
+      persistDemoSelection(label);
       setMatricule(creds.matricule);
+      setUsedDemoProfile(true);
       setPassword(creds.password);
       setError(null);
       return;
@@ -131,9 +183,21 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
       const matricule = formData.get('matricule') as string;
       const password = formData.get('password') as string;
 
+      writeStoredInstitution(institution);
+      if (!rememberMatricule) {
+        forgetStoredMatricule();
+      }
+
       const response = await api.login({ institution, matricule, password });
 
       if (response.session_token) {
+        persistLoginAttempt({
+          institution,
+          matricule,
+          rememberMatricule,
+          loginSucceeded: true,
+          isDemo: usedDemoProfile,
+        });
         setTempToken(response.session_token);
         setStep('otp');
         if (response.otp && typeof response.otp === 'string' && response.otp.length === 6) {
@@ -185,6 +249,24 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
   };
 
 
+
+  const handleOtpPaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+    const text = event.clipboardData.getData('text');
+    if (otpDigitsFromPaste(text).length === 0) return;
+    event.preventDefault();
+    setOtp(otpFromPaste(text));
+    document.getElementById(`otp-${otpFocusAfterPaste(text)}`)?.focus();
+  };
+
+  // Retour arrière sur une case vide : on revient à la précédente en l'effaçant.
+  const handleOtpKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Backspace' || otp[index] || index === 0) return;
+    event.preventDefault();
+    const next = [...otp];
+    next[index - 1] = '';
+    setOtp(next);
+    document.getElementById(`otp-${index - 1}`)?.focus();
+  };
 
   const handleOtpChange = (index: number, value: string) => {
     const sanitizedValue = value.replace(/\D/g, '');
@@ -259,8 +341,14 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                         Attendez la fin du décompte avant de réessayer ; saisir un nouveau code ne raccourcit pas le délai. Si vous ne pouvez pas attendre, demandez le déblocage à votre administrateur.
                       </HelpHint>
                     </p>
+                  ) : error ? (
+                    <p className="text-red-500 text-sm font-bold bg-red-50 p-3 rounded-xl">{error}</p>
                   ) : (
-                    error && <p className="text-red-500 text-sm font-bold bg-red-50 p-3 rounded-xl">{error}</p>
+                    sessionExpired && (
+                      <p role="status" className="text-amber-800 text-sm font-bold bg-amber-50 p-3 rounded-xl">
+                        Votre session a expiré, reconnectez-vous.
+                      </p>
+                    )
                   )}
                 </div>
 
@@ -278,14 +366,14 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                             name="institution"
                             type="text"
                             value={institution}
-                            onChange={(e) => setInstitution(e.target.value)}
+                            onChange={(e) => handleInstitutionChange(e.target.value)}
                             placeholder="Nom de votre institution..."
                             className="block w-full pl-16 pr-10 py-4 border-2 border-slate-50 rounded-2xl bg-slate-50/50 text-slate-900 transition-all focus:bg-white focus:ring-8 focus:ring-blue-500/5 focus:border-rdpc-blue/30 font-bold"
                             required
                           />
                         ) : (
                           <>
-                            <select id="institution" name="institution" value={institution} onChange={(e) => setInstitution(e.target.value)} className="block w-full pl-16 pr-10 py-4 border-2 border-slate-50 rounded-2xl bg-slate-50/50 text-slate-900 transition-all focus:bg-white focus:ring-8 focus:ring-blue-500/5 focus:border-rdpc-blue/30 appearance-none font-bold cursor-pointer" required disabled={tenantOptions === null}>
+                            <select id="institution" name="institution" value={institution} onChange={(e) => handleInstitutionChange(e.target.value)} className="block w-full pl-16 pr-10 py-4 border-2 border-slate-50 rounded-2xl bg-slate-50/50 text-slate-900 transition-all focus:bg-white focus:ring-8 focus:ring-blue-500/5 focus:border-rdpc-blue/30 appearance-none font-bold cursor-pointer" required disabled={tenantOptions === null}>
                               <option value="">
                                 {tenantOptions === null ? 'Chargement des institutions...' : 'Sélectionnez votre institution...'}
                               </option>
@@ -308,20 +396,35 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                         <div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none text-slate-500 group-focus-within:text-rdpc-blue transition-colors">
                           <span className="material-symbols-outlined">badge</span>
                         </div>
-                        <input id="matricule" name="matricule" type="text" value={matricule} onChange={(e) => setMatricule(e.target.value)} className="block w-full pl-16 pr-6 py-4 border-2 border-slate-50 rounded-2xl bg-slate-50/50 text-slate-900 focus:bg-white focus:ring-8 focus:ring-blue-500/5 focus:border-rdpc-blue/30 font-bold outline-none transition-all placeholder:text-slate-500" placeholder="EX: 752458-M" required />
+                        <input id="matricule" name="matricule" type="text" value={matricule} onChange={handleMatriculeChange} className="block w-full pl-16 pr-6 py-4 border-2 border-slate-50 rounded-2xl bg-slate-50/50 text-slate-900 focus:bg-white focus:ring-8 focus:ring-blue-500/5 focus:border-rdpc-blue/30 font-bold outline-none transition-all placeholder:text-slate-500" placeholder="EX: 752458-M" required />
+                      </div>
+                      <div className="flex items-center gap-3 px-1 pt-1">
+                        <input
+                          id="remember-matricule"
+                          name="remember-matricule"
+                          type="checkbox"
+                          checked={rememberMatricule}
+                          onChange={handleRememberMatriculeChange}
+                          className="w-4 h-4 rounded text-rdpc-blue border-slate-300 focus:ring-rdpc-blue focus:ring-2 cursor-pointer"
+                        />
+                        <label
+                          htmlFor="remember-matricule"
+                          className="text-xs font-semibold text-slate-600 cursor-pointer select-none"
+                        >
+                          Mémoriser mon matricule sur ce poste
+                        </label>
                       </div>
                     </div>
 
                     <div className="space-y-2 group">
                       <div className="flex justify-between px-1">
                         <label htmlFor="password" className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-500">Mot de Passe</label>
-                        <button type="button" className="text-[10px] font-black text-rdpc-blue uppercase hover:underline">Oublié ?</button>
                       </div>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none text-slate-500 group-focus-within:text-rdpc-blue transition-colors">
                           <span className="material-symbols-outlined">lock_open</span>
                         </div>
-                        <input id="password" name="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} className="block w-full pl-16 pr-16 py-4 border-2 border-slate-50 rounded-2xl bg-slate-50/50 text-slate-900 focus:bg-white focus:ring-8 focus:ring-blue-500/5 focus:border-rdpc-blue/30 font-bold outline-none transition-all placeholder:text-slate-500" placeholder="••••••••" required />
+                        <input ref={passwordInputRef} id="password" name="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} className="block w-full pl-16 pr-16 py-4 border-2 border-slate-50 rounded-2xl bg-slate-50/50 text-slate-900 focus:bg-white focus:ring-8 focus:ring-blue-500/5 focus:border-rdpc-blue/30 font-bold outline-none transition-all placeholder:text-slate-500" placeholder="••••••••" required />
                         <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-6 flex items-center text-slate-500 hover:text-rdpc-blue transition-colors">
                           <span className="material-symbols-outlined">{showPassword ? 'visibility_off' : 'visibility'}</span>
                         </button>
@@ -347,7 +450,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                 <form onSubmit={handleOtpSubmit} className="space-y-10">
                   <div className="flex justify-between gap-3">
                     {otp.map((digit, idx) => (
-                      <input key={idx} id={`otp-${idx}`} type="text" maxLength={1} value={digit} onChange={(e) => handleOtpChange(idx, e.target.value)} className="w-full h-16 text-center text-2xl font-black text-rdpc-blue bg-slate-50 border-2 border-slate-100 rounded-xl focus:border-rdpc-blue focus:ring-8 focus:ring-blue-500/5 outline-none transition-all" />
+                      <input key={idx} id={`otp-${idx}`} type="text" maxLength={1} value={digit} onChange={(e) => handleOtpChange(idx, e.target.value)} onPaste={handleOtpPaste} onKeyDown={(e) => handleOtpKeyDown(idx, e)} inputMode="numeric" autoComplete="one-time-code" aria-label={`Chiffre ${idx + 1} du code`} className="w-full h-16 text-center text-2xl font-black text-rdpc-blue bg-slate-50 border-2 border-slate-100 rounded-xl focus:border-rdpc-blue focus:ring-8 focus:ring-blue-500/5 outline-none transition-all" />
                     ))}
                   </div>
 
@@ -362,7 +465,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
               </div>
             )}
 
-            {step === 'login' && <DemoProfiles onSelect={handleDemoSelect} />}
+            {step === 'login' && LOGIN_DEMO_HINTS && <DemoProfiles onSelect={handleDemoSelect} />}
 
             <div className="mt-8 pt-8 border-t border-slate-50 opacity-30 group hover:opacity-100 transition-opacity">
               <p className="text-[9px] text-slate-500 font-bold text-center leading-relaxed italic">

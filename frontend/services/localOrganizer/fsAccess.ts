@@ -1,8 +1,4 @@
-import {
-  buildArrangementManifestCsv,
-  buildArrangementManifestJson,
-  type ArrangedTree,
-} from './arrangement';
+import type { ArrangedTree } from './arrangement';
 import { getExt, sanitizeName } from './paths';
 
 /** Chromium File System Access — absent des libs TS par défaut sur certains setups. */
@@ -117,21 +113,4 @@ export const writeArrangedToDirectory = async (
 
   onProgress?.({ written: tree.files.length, total: tree.files.length, current: '' });
   return { ok, errors };
-};
-
-/**
- * Écrit un manifeste JSON ou CSV à la racine du dossier d’écriture (FSA uniquement).
- */
-export const writeManifestToDirectory = async (
-  rootDir: FileSystemDirectoryHandle,
-  tree: ArrangedTree,
-  format: 'json' | 'csv',
-): Promise<void> => {
-  const fileName = format === 'json' ? 'arrangement_manifest.json' : 'arrangement_manifest.csv';
-  const payload =
-    format === 'json' ? buildArrangementManifestJson(tree) : buildArrangementManifestCsv(tree);
-  const fh = await rootDir.getFileHandle(fileName, { create: true });
-  const w = await fh.createWritable();
-  await w.write(payload);
-  await w.close();
 };

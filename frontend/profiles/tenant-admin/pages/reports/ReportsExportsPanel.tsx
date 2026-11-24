@@ -66,7 +66,7 @@ export const ReportsExportsPanel: React.FC<ReportsExportsPanelProps> = ({ viewMo
               <button
                 type="button"
                 onClick={() => {
-                  void exportReportsRowsExcel(rows, card.mode);
+                  void exportReportsRowsExcel(rows, card.mode, viewModel.exportFooterByMode[card.mode]);
                 }}
                 className="mt-5 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-black uppercase tracking-widest text-white transition-colors hover:bg-slate-800"
               >
