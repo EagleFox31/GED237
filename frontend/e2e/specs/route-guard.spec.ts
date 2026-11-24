@@ -11,10 +11,14 @@ import { TENANT_ADMIN_MENU } from '../../profiles/tenant-admin/menuConfig';
 
 const DENIED = 'Accès réservé aux administrateurs.';
 const USERS_API = /\/api\/v1\/users(\?|$)/;
+const REVIEWS_API = /\/api\/v1\/classification-reviews(\/|\?|$)/;
+const REVIEW_TITLE = 'Revue de classement';
+/** Message d'avant la garde (#599) : la page montée sans droit tombait en mode dégradé. */
+const DEGRADED = /mode dégradé|Impossible de charger les documents à classer/;
 /** Titre de la page de repli (route inconnue), frontend/App.tsx NotFoundPage. */
 const NOT_FOUND = 'Espace en Travaux';
 
-test.describe('Garde des routes d’administration (GUARD-01..07)', () => {
+test.describe('Garde des routes d’administration (GUARD-01..09)', () => {
   test('GUARD-01 — Given lecteur, When /users, Then retour à /documents avec message, page non montée', async ({ loginAs, page }) => {
     await loginAs('reader');
     await page.goto('users');
@@ -71,6 +75,36 @@ test.describe('Garde des routes d’administration (GUARD-01..07)', () => {
     await expect(page).toHaveURL(/\/documents$/);
     await page.waitForLoadState('networkidle');
     expect(usersCalls, 'la page /users ne doit jamais être montée pour un lecteur').toEqual([]);
+  });
+
+  // Revue de classement : garde par droit (classification_reviews:read, demandé au serveur), issue #599.
+  for (const [role, home] of [['manager', /\/tasks$/], ['auditor', /\/audit$/]] as const) {
+    test(`GUARD-08 — Given ${role}, When /classification-reviews, Then retour à l’accueil avec message, aucun appel à la revue`, async ({ loginAs, page }) => {
+      await loginAs(role);
+      const reviewCalls: string[] = [];
+      page.on('request', (r) => {
+        if (REVIEWS_API.test(r.url())) reviewCalls.push(r.url());
+      });
+      const permissionChecked = page.waitForResponse((r) => r.url().includes('/authz/me/permissions') && r.ok());
+      await page.goto('classification-reviews');
+      await permissionChecked;
+
+      await expect(page).toHaveURL(home);
+      await expect(page.getByText(DENIED)).toBeVisible();
+      await expect(page.getByRole('heading', { name: REVIEW_TITLE })).toHaveCount(0);
+      await expect(page.getByText(DEGRADED)).toHaveCount(0);
+      expect(reviewCalls, 'la revue ne doit jamais être montée sans le droit').toEqual([]);
+    });
+  }
+
+  test('GUARD-09 — Given admin tenant, When /classification-reviews, Then la page s’affiche sans message', async ({ loginAs, page }) => {
+    await loginAs('tenant_admin');
+    const reviewsLoaded = page.waitForResponse((r) => REVIEWS_API.test(r.url()) && r.ok());
+    await page.goto('classification-reviews');
+    await reviewsLoaded;
+    await expect(page).toHaveURL(/\/classification-reviews$/);
+    await expect(page.getByRole('heading', { name: REVIEW_TITLE })).toBeVisible();
+    await expect(page.getByText(DENIED)).toHaveCount(0);
   });
 
   test('GUARD-07 — Given admin tenant, When chaque entrée du menu, Then jamais la page introuvable', async ({ loginAs, page }) => {
