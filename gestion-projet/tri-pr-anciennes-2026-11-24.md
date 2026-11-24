@@ -66,6 +66,7 @@ Relevé du 24/11 sur la tête actuelle de chaque PR (une requête GraphQL, `stat
   - Aucun test ni conftest ne redéfinit la fixture `event_loop` (supprimée en 1.0) et aucune fixture `pytest_asyncio.fixture` ne prend de `scope` : tout reste dans une boucle par test, comme aujourd'hui.
   - À ajouter : `asyncio_default_fixture_loop_scope = function` dans `pytest.ini`. Sans cette option, 0.24 et suivantes émettent un avertissement à chaque session ; la valeur `function` garde le comportement actuel.
 - **PR existantes** : aucune PR ouverte ne monte pytest-asyncio. #451 et #495 changent la création du schéma de test : #495 crée une boucle asyncio privée pour sa fixture de session, sans toucher à pytest-asyncio. À recaler l'une sur l'autre si #112 passe.
+- **Décision (24/11)** : une nouvelle PR remplace #112 (pytest 9.2.0, pytest-asyncio 1.3.0, option de portée dans `pytest.ini`), poussée après la suite backend en conteneur, à la fin du tournage. #495 devra être recalée après sa fusion.
 - **Correctif proposé** : dans #112, monter ensemble `pytest==9.2.0` et `pytest-asyncio==1.3.0` (ou plus récent), et ajouter l'option ci-dessus. Les autres greffons ne bloquent pas l'installation (seul pytest-asyncio est cité par pip), mais la suite complète doit repasser.
 
 #### #192 : client PostgreSQL de la bonne version absent du job de tests
@@ -77,24 +78,26 @@ Relevé du 24/11 sur la tête actuelle de chaque PR (une requête GraphQL, `stat
 
 Les 16 sont des PR empilées sur une autre branche. `ci.yml` ne se déclenche que pour une PR vers `main`, `develop` ou `release/**` : leur CI tournera au recalage sur `main` ou à la fusion de leur base.
 
-| PR | Base |
-|---|---|
-| #194 | `feat/post-rc1-l9-quality-alerts` |
-| #205 | `feat/post-rc1-l7-my-documents` |
-| #209 | `feat/post-rc1-l9-scheduled-reports` |
-| #213 | `fix/v11-215-unit-admin-review-scope` |
-| #219 | `feat/post-rc1-l4-totp` |
-| #221 | `fix/post-rc1-202-unit-admin-by-id` |
-| #238 | `feat/v11-232-authz-sql-sync` |
-| #261 | `fix/post-rc1-202-unit-admin-by-id` |
-| #262 | `feat/post-rc1-l4-undo` |
-| #263 | `fix/post-rc1-202-unit-admin-by-id` |
-| #267 | `feat/post-rc1-vps-compose` |
-| #268 | `feat/post-rc1-vps-compose` |
-| #293 | `feat/post-rc1-274-lock-fields` |
-| #295 | `feat/274-lock-screen` |
-| #302 | `feat/151-explorer-delete-key` |
-| #303 | `feat/post-rc1-280-rights-grid` |
+Relevé du 24/11 : les 16 bases sont des PR **ouvertes**, aucune n'est fusionnée ni fermée, et toutes font partie des 70 PR de ce tri (classe C). Aucune PR empilée n'est donc à re-cibler maintenant. Chacune se re-cible vers `main` juste avant la fusion de sa base, pour ne pas être fermée avec la branche supprimée. Deux chaînes ont trois étages : #221, #261 et #263 reposent sur #213, elle-même sur #241 ; #295 repose sur #293, elle-même sur #283. #302 repose sur #301, hors du périmètre de cette session.
+
+| PR | Branche de base | PR de base | État de la base | Chaîne jusqu'à `main` |
+|---|---|---|---|---|
+| #194 | `feat/post-rc1-l9-quality-alerts` | #183 | ouverte | #183 → `main` |
+| #205 | `feat/post-rc1-l7-my-documents` | #165 | ouverte | #165 → `main` |
+| #209 | `feat/post-rc1-l9-scheduled-reports` | #180 | ouverte | #180 → `main` |
+| #213 | `fix/v11-215-unit-admin-review-scope` | #241 | ouverte | #241 → `main` |
+| #219 | `feat/post-rc1-l4-totp` | #193 | ouverte | #193 → `main` |
+| #221 | `fix/post-rc1-202-unit-admin-by-id` | #213 | ouverte | #213 → #241 → `main` |
+| #238 | `feat/v11-232-authz-sql-sync` | #235 | ouverte | #235 → `main` |
+| #261 | `fix/post-rc1-202-unit-admin-by-id` | #213 | ouverte | #213 → #241 → `main` |
+| #262 | `feat/post-rc1-l4-undo` | #179 | ouverte | #179 → `main` |
+| #263 | `fix/post-rc1-202-unit-admin-by-id` | #213 | ouverte | #213 → #241 → `main` |
+| #267 | `feat/post-rc1-vps-compose` | #248 | ouverte | #248 → `main` |
+| #268 | `feat/post-rc1-vps-compose` | #248 | ouverte | #248 → `main` |
+| #293 | `feat/post-rc1-274-lock-fields` | #283 | ouverte | #283 → `main` |
+| #295 | `feat/274-lock-screen` | #293 | ouverte | #293 → #283 → `main` |
+| #302 | `feat/151-explorer-delete-key` | #301 | ouverte | #301 → `main` |
+| #303 | `feat/post-rc1-280-rights-grid` | #294 | ouverte | #294 → `main` |
 
 ## Méthode
 
