@@ -96,7 +96,7 @@ Contrôles du 24/11 :
 - `git merge-base --is-ancestor origin/release/v1.0.0 origin/main` est vrai ;
 - le `merge-tree` ci-dessous ne liste plus aucun conflit.
 
-La suite de ce paragraphe décrit la préparation du 23/11. Elle reste la méthode pour un prochain report, par exemple après #642, ouverte sur la release.
+La suite de ce paragraphe décrit la préparation du 23/11. Elle reste la méthode pour un prochain report. Elle a resservi pour #642 : fusionnée dans la release (61a6da0e), puis reportée sur main par #646 (8512c8c6).
 
 **Répétée le 23/11** en local, sans push, deux fois. La première avec la release à `f0268440519d5d99d4f780b10d0e50588b9cadee`, la seconde avec la release figée, à `cae4834f1ccdfc44b202bd4572cf8f2a302ee5d7` (après #580, #586, #587, #588 et #589). Main est à `526e0ef235c1c19f3aee7bb8da69a310960cf24c` les deux fois. La base commune est `a1c15f61`. La seconde répétition retrouve les mêmes 10 conflits, résolus de la même façon. `lessons-learned.md` ne diffère de la première résolution que par le texte de #587.
 
@@ -187,7 +187,7 @@ Les deux vidéos ont été tournées le 24/11 sur la pile de tournage de B (port
   - #607 (fiche plein écran) ;
   - #609 (tuile de format) ;
   - #637 (aperçu PDF : cadre sans sandbox).
-- **Reprise de la vidéo 4 :** elle dépend de #642 (release, ouverte). Sans #642, les boutons de la fenêtre « Générer un rapport » sont coupés à 1152×720.
+- **Reprise de la vidéo 4 :** elle dépendait de #642, fusionnée dans la release (61a6da0e) puis reportée sur main par #646 (8512c8c6). Sans #642, les boutons de la fenêtre « Générer un rapport » sont coupés à 1152×720.
 
 ### Plan initial (23/11)
 
