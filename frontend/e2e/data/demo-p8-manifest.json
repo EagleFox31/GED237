@@ -50,13 +50,15 @@
       "code": "DEMO-VAL-VISA",
       "title": "Bordereau de mandatement - à viser",
       "owner": "MINFI002",
-      "category": "DEMO-CAT-WF"
+      "category": "DEMO-CAT-WF",
+      "tags": []
     },
     {
       "code": "DEMO-VAL-REJET",
       "title": "Bordereau de mandatement - à rejeter",
       "owner": "MINFI002",
-      "category": "DEMO-CAT-WF"
+      "category": "DEMO-CAT-WF",
+      "tags": []
     }
   ],
   "expected": {
