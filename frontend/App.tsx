@@ -5,6 +5,7 @@ import { useAuthStore } from './stores/authStore';
 import { DEFAULT_ROUTE_BY_PROFILE, defaultRouteForProfile } from './lib/defaultRoute';
 import { takePostLoginDestination, accountKeyOf } from './services';
 import { pushClientOperationError } from './lib/errors';
+import { REPORTS_DENIED_MESSAGE, REPORTS_PROFILES } from './lib/reportsAccess';
 
 import ErrorBoundary from './components/ErrorBoundary';
 import ErrorOverlay from './components/ErrorOverlay';
@@ -176,7 +177,7 @@ const AppLayout: React.FC = () => {
   const location = useLocation();
   const { userProfile, layoutMode, setLayoutMode, justLoggedIn, consumeJustLoggedIn } = useAuthStore();
 
-  // Tiroir de navigation (écrans < 768 px) : refermé après chaque navigation.
+  // Tiroir de navigation (écrans < 1024 px) : refermé après chaque navigation.
   const [menuOpen, setMenuOpen] = React.useState(false);
   React.useEffect(() => {
     setMenuOpen(false);
@@ -241,7 +242,7 @@ const AppLayout: React.FC = () => {
           onClose={() => setMenuOpen(false)}
         />
       )}
-      <main className={`flex-1 flex flex-col h-screen min-h-0 transition-all duration-500 ${layoutMode === 'sidebar' ? 'md:ml-72' : 'ml-0'}`}>
+      <main className={`flex-1 min-w-0 flex flex-col h-screen min-h-0 transition-all duration-500 ${layoutMode === 'sidebar' ? 'lg:ml-72' : 'ml-0'}`}>
         <Header
           userProfile={userProfile}
           layoutMode={layoutMode}
@@ -273,7 +274,7 @@ const AppLayout: React.FC = () => {
             <Route path="/ingestion" element={<RequireProfile allow={LOCAL_TOOLS_PROFILES} message={LOCAL_TOOLS_DENIED_MESSAGE}><DirectoryIngestion /></RequireProfile>} />
             <Route path="/local-library" element={<RequireProfile allow={LOCAL_TOOLS_PROFILES} message={LOCAL_TOOLS_DENIED_MESSAGE}><LocalLibraryPage /></RequireProfile>} />
             <Route path="/audit" element={<AuditLogs />} />
-            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/reports" element={<RequireProfile allow={REPORTS_PROFILES} message={REPORTS_DENIED_MESSAGE}><ReportsPage /></RequireProfile>} />
             <Route path="/trash" element={<TrashPage />} />
             <Route path="/duplicates" element={<DuplicatesPage />} />
             <Route path="/change-password" element={<ChangePassword />} />
