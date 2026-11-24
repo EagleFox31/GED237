@@ -1,0 +1,120 @@
+# Tri des PR ouvertes créées jusqu'au 17/11 — 24/11/2026
+
+## Contexte
+
+Liste de départ : les 70 PR ouvertes créées le 17/11 ou avant, toutes bases confondues (54 visent `main`, 16 sont empilées sur une autre PR). Source : `gestion-projet/innovateur/ordre-sortie-v11-2026-11-24.md` (#628).
+
+Classes :
+
+- **A** : contenu déjà sur `main`, la PR peut être fermée.
+- **B** : remplacée par une PR plus récente, la PR peut être fermée au profit de celle-ci.
+- **C** : encore utile, à recaler sur `main`.
+
+Aucune PR n'a été fermée, modifiée ni mise à jour pour ce tri.
+
+## Totaux
+
+| Classe | Nombre | PR |
+|---|---|---|
+| A | 0 | |
+| B | 6 | #29, #30, #110, #113, #245, #281 |
+| C | 64 | toutes les autres |
+
+## Cas à trancher
+
+- **#245 et #516** : même réglage `FRONTEND_ALLOWED_HOSTS`. #245 ajoute en plus `vite.allowedHosts.ts` et un test unitaire. L'une des deux est à fermer.
+- **#281 et #332** : même dépréciation de `/documents/tree`. #281 envoie `Deprecation: @1794873600` (format RFC 9745) ; #332 envoie `Deprecation: true`, un `Sunset` au 31/03/2027 et une ligne de journal. L'une des deux est à fermer.
+- **#121** (pour le PO) : classée C, mais le tag `v1.0.0-rc.1` a été posé sans elle (la version reste `0.0.0` au tag, sur la release et sur `main`). Elle est à fermer, ou à refaire pour la 1.0.0.
+
+## Méthode
+
+Lecture seule, sans Docker ni build. Mesures refaites sur `main` à `eee2e904`.
+
+1. **Fusion à blanc** : `git merge-tree --write-tree --name-only --no-messages origin/main <tête de la PR>`. Si l'arbre fusionné est égal à celui de `main`, la PR est en A. Aucune PR n'est dans ce cas.
+2. **Commits déjà repris** : `git cherry origin/main <tête>`.
+3. **Fichiers déjà repris** : patch inverse de chaque fichier appliqué sur un index temporaire chargé avec `main` (`git apply --cached -R --check`). Seul #243 ressort, et c'est un faux positif : le helper `workflowSteps` est sur `main` mais n'y est jamais appelé.
+4. **Lignes déjà reprises** : part des lignes ajoutées (20 caractères ou plus) déjà présentes dans le même fichier sur `main`. La plupart des PR sont entre 0 et 7 %. Les taux plus élevés (#237 43 %, #30 24 %, #240 25 %, #227 20 %, #29 20 %) viennent surtout de lignes de test génériques.
+5. **Nouveaux fichiers** : aucun fichier créé par ces PR n'existe sur `main`.
+6. **Remplacement** : PR plus récentes qui citent `#N` dans leur corps, puis recouvrement de fichiers avec les PR ouvertes plus récentes, vérifié à la main.
+7. **Session propriétaire** : nombre de citations de la PR dans les `PASSATION-*.md`. C'est une indication, pas une preuve.
+
+## Limites
+
+- Les mesures valent pour `main` à `eee2e904` ; chaque fusion peut déplacer une PR de C vers A.
+- Le recouvrement de fichiers est gonflé par les PR empilées : seules les citations explicites et les doublons vérifiés à la main ont donné un B.
+- Une PR en C n'est pas forcément à garder : C dit seulement que son contenu n'est ni sur `main` ni dans une PR plus récente.
+
+## Tableau
+
+| PR | Titre | Base | Classe | Preuve |
+|---|---|---|---|---|
+| #29 | chore(deps-dev): bump typescript from 5.8.3 to 7.0.2 in /frontend *(ready)* | main | B | Remplacée par #306 (TypeScript 6, étape vers 7, empilée sur #305). TypeScript 7 seul ne passe pas : typescript-eslint 8.73 exige `typescript <6.1`. #306 s'arrête donc à la version 6. |
+| #30 | chore(deps-dev): bump eslint from 8.57.1 to 10.15.0 in /frontend *(ready)* | main | B | Remplacée par #305 (ESLint 9, config flat). ESLint 10 seul ne passe pas : eslint-plugin-react, jsx-a11y et import s'arrêtent à ESLint 9. #305 s'arrête donc à la version 9. |
+| #110 | chore(deps): bump python from 3.11-slim to 3.15-slim in /backend *(ready)* | main | B | Remplacée par #481, qui le dit dans son corps (« Replaces #110 »). #481 passe le backend et sa CI à Python 3.13, au lieu de l'image 3.15-slim seule. |
+| #112 | build(deps): bump pytest from 8.0.2 to 9.2.0 in /backend *(ready)* | main | C | retard 280 commits sur main ; sans conflit ; lignes ajoutées trop courtes pour la mesure ; session : B/Q (1). PR Dependabot. Aucune PR ne la remplace ; elle est à recréer sur main (ou à laisser Dependabot la refaire). |
+| #113 | build(deps): bump starlette from 0.48.0 to 1.10.0 in /backend *(ready)* | main | B | Remplacée par #478, qui le dit dans son corps (« Replaces #113 »). #113 ne s'installe pas seule : fastapi 0.117.1 exige `starlette<0.49`. #478 monte starlette 1.10, fastapi 0.165 et pydantic 2.9 ensemble. |
+| #121 | chore(release): 1.0.0-rc.1 (version du frontend) *(ready)* | main | C | **Douteux, à soumettre au PO.** Elle devait passer en dernier avant le tag rc.1 (#160), mais le tag a été posé sans elle : `frontend/package.json` vaut `0.0.0` au tag, sur la release et sur main. Aucune PR plus récente ne la remplace. Elle est à fermer, ou à refaire pour la version 1.0.0. |
+| #147 | feat(health): post-rc1-L1 sonde de disponibilité /health/ready | main | C | retard 717 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (14). |
+| #153 | post-rc1-L3 : file de validation unifiée (GET /workflows/inbox) | main | C | retard 257 commits sur main ; en conflit sur `backend/app/api/v1/endpoints/workflows.py` ; 3 % de ses lignes ajoutées déjà sur main ; session : B/Q (12). #190 (écran) et #170 (e2e) s'appuient dessus. |
+| #154 | post-rc1-L4 : canal d'envoi du code de vérification (port + e-mail) et renvoi du code | main | C | retard 257 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : B/Q (48). |
+| #155 | post-rc1-L6 : notifications en temps réel sur plusieurs instances | main | C | retard 257 commits sur main ; sans conflit ; 1 % de ses lignes ajoutées déjà sur main ; session : B (47). Base de #471 (ticket WebSocket), qui en garde la règle « jeton d'accès seulement ». #471 est à recibler sur main avant la fusion de #155. |
+| #162 | post-rc1-L8 qualité documentaire (indicateurs et listes) | main | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : F (13). |
+| #165 | post-rc1-L7 favoris, récents, partagés (/me) | main | C | retard 257 commits sur main ; en conflit sur `backend/app/api/v1/endpoints/documents.py` ; 0 % de ses lignes ajoutées déjà sur main ; session : B/Q (37). |
+| #166 | docs(innovateur): carnet de la suite, protocole de charge 100k et lot L11+ | main | C | retard 666 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : I (17). |
+| #168 | test(e2e): passe post-rc1 L2 — cycle de vie de la corbeille | main | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : Q (16). |
+| #169 | test(e2e): passe post-rc1 L6 — authentification du WebSocket des notifications | main | C | retard 257 commits sur main ; sans conflit ; 1 % de ses lignes ajoutées déjà sur main ; session : I (12). |
+| #170 | test(e2e): passe post-rc1 L3 — file de validation, réglage activé et désactivé | main | C | retard 257 commits sur main ; en conflit sur `backend/app/api/v1/endpoints/workflows.py` ; 2 % de ses lignes ajoutées déjà sur main ; session : Q (17). |
+| #172 | test(e2e): passe post-rc1 L4 — renvoi du code et délai d'attente | main | C | retard 257 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : B/Q (9). |
+| #179 | feat(documents): annuler un déplacement par le même PATCH, reclassement audité | main | C | retard 257 commits sur main ; sans conflit ; 7 % de ses lignes ajoutées déjà sur main ; session : B (44). |
+| #180 | feat(reports): rapports officiels programmés (L9, tranche 1) | main | C | retard 248 commits sur main ; sans conflit ; 2 % de ses lignes ajoutées déjà sur main ; session : B (78). |
+| #182 | test(e2e): passe post-rc1 L4 — annuler une suppression ou un déplacement (#151) | main | C | retard 250 commits sur main ; sans conflit ; 2 % de ses lignes ajoutées déjà sur main ; session : Q (57). |
+| #183 | feat(analytics): alertes sur les indicateurs de qualité (L9 tranche 2, post-rc1) | main | C | retard 248 commits sur main ; sans conflit ; 2 % de ses lignes ajoutées déjà sur main ; session : B (54). |
+| #184 | feat(explorer): undo last trash or move from the explorer (#151) | main | C | retard 249 commits sur main ; sans conflit ; 3 % de ses lignes ajoutées déjà sur main ; session : Q/F (57). |
+| #186 | post-rc1-L14 : reprise d'un import de dossier interrompu | main | C | retard 257 commits sur main ; sans conflit ; 6 % de ses lignes ajoutées déjà sur main ; session : Q/B (16). |
+| #189 | docs(lessons): LESSON-2026-038, attribut ORM lu après un rollback (MissingGreenlet) | main | C | retard 650 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md` ; 7 % de ses lignes ajoutées déjà sur main ; session : I (2). La leçon 038 n'est pas sur main. Selon la règle du 24/11, elle doit passer dans `DOCS/engineering/lessons/` sous un nouveau numéro, au moins 097. |
+| #190 | feat(front): file de validation unifiée à onglets (#153) | main | C | retard 257 commits sur main ; en conflit sur `backend/app/api/v1/endpoints/workflows.py`, `frontend/components/WorkflowTasks.tsx`, `frontend/profiles/manager/pages/ValidationHub.tsx`, `frontend/services/resources/workflows.api.ts` ; 3 % de ses lignes ajoutées déjà sur main ; session : F (19). |
+| #192 | feat(backup): sauvegarde planifiée nocturne, rétention et alerte (lot 13) | main | C | retard 257 commits sur main ; en conflit sur `.github/workflows/backend.yml` ; 1 % de ses lignes ajoutées déjà sur main ; session : B (31). |
+| #193 | feat(auth): application d'authentification (TOTP), obligatoire pour les administrateurs, DEC-2026-004 (d) (L4) | main | C | retard 249 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : B (89). #518 reprend son scanner de libellés d'audit (le test seul) ; le reste de la PR (TOTP) n'est porté nulle part. |
+| #194 | feat(front): onglet Qualité des rapports et alertes de qualité (#162) | #183 | C | retard 248 commits sur main ; en conflit sur `frontend/profiles/tenant-admin/pages/ReportsPage.tsx` ; 1 % de ses lignes ajoutées déjà sur main ; session : F (57). |
+| #197 | feat(reports): official report as PDF (L5) | main | C | retard 249 commits sur main ; sans conflit ; 2 % de ses lignes ajoutées déjà sur main ; session : B (69). |
+| #205 | post-rc1 #165 UI : favoris, récents, partagés | #165 | C | retard 257 commits sur main ; en conflit sur `backend/app/api/v1/endpoints/documents.py`, `frontend/App.tsx` ; 0 % de ses lignes ajoutées déjà sur main ; session : Q (38). |
+| #209 | feat(front): official report copy screen (issue, register, reprint, schedules) | #180 | C | retard 248 commits sur main ; sans conflit ; 2 % de ses lignes ajoutées déjà sur main ; session : F (83). |
+| #212 | feat(config): production refuses to start on a public key or without a login-code channel | main | C | retard 257 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : B (21). |
+| #213 | fix(scope): unit_admin opens and changes documents only in its unit tree (#202) | #241 | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md`, `backend/app/services/workflow_service.py` ; 5 % de ses lignes ajoutées déjà sur main ; session : B (78). #221, #261 et #263 sont empilées dessus. |
+| #219 | feat(front): authenticator app screens for administrators (#193) | #193 | C | retard 250 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : F (18). |
+| #221 | feat(front): service dashboard for the unit tree (#213) | #213 | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md`, `backend/app/services/workflow_service.py` ; 6 % de ses lignes ajoutées déjà sur main ; session : Q/F (19). |
+| #222 | fix(users,usage): close the three B6 findings (#216) | main | C | retard 629 commits sur main ; sans conflit ; 16 % de ses lignes ajoutées déjà sur main ; session : B (42). |
+| #224 | feat(config): GET /config/features, the switches the client reads (#214) | main | C | retard 631 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : Q (10). #234 en dépend. |
+| #227 | feat(users): audit every PATCH /users change as user_updated | main | C | retard 257 commits sur main ; sans conflit ; 20 % de ses lignes ajoutées déjà sur main ; session : B (31). |
+| #234 | feat(ui): read feature switches from GET /config/features | main | C | retard 371 commits sur main ; en conflit sur `frontend/App.tsx` ; 1 % de ses lignes ajoutées déjà sur main ; session : F (16). |
+| #235 | feat(authz): additive, idempotent CSV to SQL policy sync | main | C | retard 257 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : B (21). #238 est empilée dessus. |
+| #237 | fix(users): answer 422, not 500, to a null or unknown role on update | main | C | retard 626 commits sur main ; sans conflit ; 43 % de ses lignes ajoutées déjà sur main ; session : B (8). |
+| #238 | fix(authz): write policy rules row by row, never rewrite the table | #235 | C | retard 257 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : B (25). |
+| #240 | fix(spaces): screen readers read every cell of the details view rows | main | C | retard 626 commits sur main ; sans conflit ; 25 % de ses lignes ajoutées déjà sur main ; session : F/Q (2). |
+| #241 | fix(authz): bound unit_admin reviews and workflows to its unit tree | main | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md`, `backend/app/services/workflow_service.py` ; 2 % de ses lignes ajoutées déjà sur main ; session : B (28). |
+| #243 | test(e2e): drop the unused workflowSteps helper from the UAT fixture | main | C | retard 626 commits sur main ; en conflit sur `frontend/e2e/fixtures/uat.fixture.ts` ; lignes ajoutées trop courtes pour la mesure ; session : Q (3). Le helper `workflowSteps` n'est toujours appelé nulle part sur main. Le conflit vient du fichier, réécrit à côté par 2e71022f. |
+| #245 | feat(frontend): configure the hosts accepted by the Vite server | main | B | Même réglage que #516 (`FRONTEND_ALLOWED_HOSTS` dans vite.config.ts, docker-compose.yml et .env.example). Ce qui diffère : #245 sépare l'analyse dans `vite.allowedHosts.ts`, avec un test unitaire ; #516 la garde dans vite.config.ts, sans test. **Doublon à trancher** : laquelle garder ? |
+| #248 | feat(deploy): docker-compose.vps.yml, pile réduite pour le VPS, accès VPN seulement | main | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (21). #267 et #268 sont empilées dessus. |
+| #253 | ci(scripts): run the tag_preflight.sh test and bash -n in CI | main | C | retard 257 commits sur main ; en conflit sur `.github/workflows/ci.yml` ; 0 % de ses lignes ajoutées déjà sur main ; session : Q (10). |
+| #261 | fix(documents): resolve-review target must be an active unit of the caller's tenant (#242) | #213 | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md`, `backend/app/services/workflow_service.py` ; 6 % de ses lignes ajoutées déjà sur main ; session : B (25). |
+| #262 | fix(audit): audit PATCH /documents changes as document_updated (#250) | #179 | C | retard 257 commits sur main ; sans conflit ; 6 % de ses lignes ajoutées déjà sur main ; session : B (30). |
+| #263 | fix(authz): 404 outside the caller's perimeter on every by-id document route (#247) | #213 | C | retard 257 commits sur main ; en conflit sur `DOCS/engineering/lessons-learned.md` ; 6 % de ses lignes ajoutées déjà sur main ; session : B (59). |
+| #266 | fix(org-units): climb the unit tree on parent_id, not on org_unit_closure (#201) | main | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (9). |
+| #267 | fix(deploy): en-têtes de sécurité sur le proxy du VPS (#252) | #248 | C | retard 257 commits sur main ; sans conflit ; 0 % de ses lignes ajoutées déjà sur main ; session : B (7). |
+| #268 | ci: gate compose config et nginx -t pour la surcouche VPS (#251) | #248 | C | retard 257 commits sur main ; en conflit sur `.github/workflows/ci.yml` ; 2 % de ses lignes ajoutées déjà sur main ; session : B (7). |
+| #281 | feat(api): déprécier GET /documents/tree au profit de /spaces/tree | main | B | Même dépréciation de `GET /documents/tree` au profit de `/spaces/tree` que #332. Ce qui diffère : #281 envoie `Deprecation: @1794873600` (RFC 9745) et a son propre fichier de test ; #332 envoie `Deprecation: true`, un `Sunset` au 31/03/2027 (validé par O et le PO) et un log. **Doublon à trancher** : laquelle garder ? |
+| #282 | fix(analytics): volumes de stockage envoyés en nombres JSON | main | C | retard 257 commits sur main ; sans conflit ; 12 % de ses lignes ajoutées déjà sur main ; session : B/Q (5). |
+| #283 | feat(documents): lock and trash fields in DocumentRead (#274, #181) | main | C | retard 257 commits sur main ; en conflit sur `backend/app/schemas/document.py` ; 0 % de ses lignes ajoutées déjà sur main ; session : B (14). #293 en dépend. |
+| #284 | feat(ocr): failed state and low_confidence on GET /documents/{id}/ocr (#276) | main | C | retard 257 commits sur main ; sans conflit ; 7 % de ses lignes ajoutées déjà sur main ; session : B (21). |
+| #285 | feat(users): my team, own chain and direct reports (#277) | main | C | retard 257 commits sur main ; sans conflit ; 1 % de ses lignes ajoutées déjà sur main ; session : B (11). |
+| #290 | feat(front): recognized text in the document detail | main | C | retard 371 commits sur main ; en conflit sur `frontend/components/DocumentDetailModal.tsx`, `frontend/services/index.ts`, `frontend/services/resources/documents.api.ts` ; 6 % de ses lignes ajoutées déjà sur main ; session : F (21). |
+| #293 | feat(front): document reservation in the detail header (#274) | #283 | C | retard 255 commits sur main ; en conflit sur `backend/app/schemas/document.py`, `frontend/components/DocumentDetailModal.tsx` ; 1 % de ses lignes ajoutées déjà sur main ; session : F (30). |
+| #294 | feat(authz): grille des droits en lecture pour l'admin d'organisation, audit des changements (#280) | main | C | retard 257 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : F (7). #303 en dépend. |
+| #295 | feat(front): new file version from the document history (#275) | #293 | C | retard 257 commits sur main ; en conflit sur `backend/app/schemas/document.py`, `frontend/components/DocumentDetailModal.tsx`, `frontend/services/resources/documents.api.ts` ; 1 % de ses lignes ajoutées déjà sur main ; session : F (26). |
+| #296 | fix(front): clear message when a document link is missing or out of scope (#263 follow-up) | main | C | retard 371 commits sur main ; en conflit sur `frontend/components/Documents.tsx`, `frontend/services/resources/documents.api.ts` ; 10 % de ses lignes ajoutées déjà sur main ; session : F (24). |
+| #297 | feat(users): reporting chain, my team page and profile refresh (#277) | main | C | retard 371 commits sur main ; en conflit sur `frontend/services/resources/users.api.ts`, `frontend/stores/authStore.ts` ; 2 % de ses lignes ajoutées déjà sur main ; session : F (23). |
+| #298 | feat(manager): service tiles on the manager home and read-only template detail (#278) | main | C | retard 257 commits sur main ; en conflit sur `frontend/profiles/manager/pages/ValidationHub.tsx` ; 0 % de ses lignes ajoutées déjà sur main ; session : F (18). |
+| #301 | feat(explorer): Suppr moves the focused document to the trash (#151) | main | C | retard 257 commits sur main ; sans conflit ; 8 % de ses lignes ajoutées déjà sur main ; session : F (16). |
+| #302 | feat(explorer): F2 renames the focused document (#151) | #301 | C | retard 257 commits sur main ; sans conflit ; 5 % de ses lignes ajoutées déjà sur main ; session : F (16). |
+| #303 | feat(authz): rights grid by role and action (#280, lot 8b front) | #294 | C | retard 257 commits sur main ; sans conflit ; 2 % de ses lignes ajoutées déjà sur main ; session : F (23). |
+| #304 | feat(explorer): drop a document on a folder to open Classer with that service (#299) | main | C | retard 257 commits sur main ; sans conflit ; 4 % de ses lignes ajoutées déjà sur main ; session : F (15). |
