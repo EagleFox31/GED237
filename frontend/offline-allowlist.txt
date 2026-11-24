@@ -6,5 +6,12 @@
 # Espaces de noms XML (attribut xmlns des SVG) : un identifiant, jamais téléchargé.
 ^http://www\.w3\.org/(2000/svg|1999/xlink|1999/xhtml)$
 
+# Page d'accueil publique (public/landing.html) : adresse canonique, Open Graph et
+# JSON-LD. Ce sont des métadonnées lues par les moteurs et les réseaux sociaux ; le
+# navigateur du visiteur ne télécharge ni le lien canonique, ni l'image de partage,
+# ni le contexte schema.org.
+^https://ged237\.trigenys\.com/(logo\.png)?$
+^https://schema\.org$
+
 # API locale de développement (repli de VITE_API_URL dans constants.tsx).
 ^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?(/|$)

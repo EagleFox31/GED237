@@ -25,6 +25,7 @@ os.environ["REDIS_URL"] = TEST_REDIS_URL
 os.environ.setdefault("AUTH_LOGIN_RATE_LIMIT", "1000/minute")
 os.environ.setdefault("AUTH_OTP_RATE_LIMIT", "1000/minute")
 os.environ.setdefault("AUTH_REFRESH_RATE_LIMIT", "1000/minute")
+os.environ.setdefault("DEMO_REQUEST_RATE_LIMIT", "1000/minute")
 
 import pytest
 import pytest_asyncio

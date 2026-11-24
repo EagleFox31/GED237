@@ -111,6 +111,17 @@ class Settings(BaseSettings):
     # Logging
     LOG_LEVEL: str = "INFO"
 
+    # SMTP / Demo requests (optional: if SMTP_HOST is empty, public demo form falls back to mailto)
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 465
+    SMTP_USE_SSL: bool = True
+    SMTP_USE_TLS: bool = False
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = "ged237@trigenys.com"
+    DEMO_REQUEST_TO: str = "ged237@trigenys.com"
+    DEMO_REQUEST_RATE_LIMIT: str = "5/minute"
+
     # Authorization backend
     # csv    : Casbin FileAdapter (policy.csv) source active
     # sql    : Casbin SQLAlchemyAdapter source active

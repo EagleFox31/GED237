@@ -4,10 +4,14 @@ Set RESEND_API_KEY, RESEND_FROM and EMAIL_ENABLED=true in .env to activate.
 When disabled, send_* helpers log the payload and return False without raising.
 """
 
+import asyncio
 import logging
+import smtplib
+from email.message import EmailMessage
 from typing import Optional
 
 from app.core.config import settings
+from app.core.errors.domain import ExternalServiceError
 
 logger = logging.getLogger(__name__)
 
@@ -94,3 +98,80 @@ def send_account_created(
     return send_email(
         to=to, subject="Votre compte E-Dossier — Identifiants de connexion", html=html
     )
+
+
+# ---------------------------------------------------------------------------
+# Public landing page: demonstration requests delivered over SMTP.
+# Independent from the transactional channel above (SMTP_* settings).
+# ---------------------------------------------------------------------------
+
+
+def _sanitize_header(value: str) -> str:
+    """Strip CR/LF characters to prevent SMTP header injection."""
+    return " ".join(value.replace("\r", " ").replace("\n", " ").split())
+
+
+def _deliver_smtp(msg: EmailMessage) -> None:
+    """Blocking SMTP send executed in a worker thread."""
+    if settings.SMTP_USE_SSL:
+        with smtplib.SMTP_SSL(
+            settings.SMTP_HOST, settings.SMTP_PORT, timeout=10
+        ) as client:
+            if settings.SMTP_USERNAME:
+                client.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+            client.send_message(msg)
+        return
+
+    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as client:
+        if settings.SMTP_USE_TLS:
+            client.starttls()
+        if settings.SMTP_USERNAME:
+            client.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+        client.send_message(msg)
+
+
+async def send_demo_request_email(
+    *,
+    name_role: str,
+    organization: str,
+    contact: str,
+    target_unit: str | None = None,
+) -> None:
+    """Send a demonstration request to the configured inbox (DEMO_REQUEST_TO).
+
+    Raises ExternalServiceError when SMTP is not configured or delivery fails,
+    so the landing page can offer its mailto / copy fallback.
+    """
+    if not settings.SMTP_HOST.strip() or not settings.DEMO_REQUEST_TO.strip():
+        raise ExternalServiceError(
+            "L'envoi automatique par email n'est pas configuré sur ce serveur."
+        )
+
+    safe_org = _sanitize_header(organization)
+    safe_name = _sanitize_header(name_role)
+    safe_contact = _sanitize_header(contact)
+    safe_unit = _sanitize_header(target_unit) if target_unit else "Non précisée"
+
+    msg = EmailMessage()
+    msg["Subject"] = f"[E-Dossier] Demande de présentation — {safe_org}"
+    msg["From"] = settings.SMTP_FROM_EMAIL
+    msg["To"] = settings.DEMO_REQUEST_TO
+    if "@" in safe_contact and " " not in safe_contact:
+        msg["Reply-To"] = safe_contact
+
+    msg.set_content(
+        "Nouvelle demande de présentation reçue depuis la page d'accueil E-Dossier :\n\n"
+        f"- Nom et fonction : {safe_name}\n"
+        f"- Ministère / Organisme : {safe_org}\n"
+        f"- Contact : {safe_contact}\n"
+        f"- Direction envisagée : {safe_unit}\n"
+    )
+
+    try:
+        await asyncio.to_thread(_deliver_smtp, msg)
+    except Exception as exc:
+        # Error type only: never log the requester's contact details.
+        logger.warning("SMTP delivery failed for demo request (%s)", type(exc).__name__)
+        raise ExternalServiceError(
+            "L'envoi automatique n'a pas abouti. Écrivez-nous directement par email."
+        ) from exc
