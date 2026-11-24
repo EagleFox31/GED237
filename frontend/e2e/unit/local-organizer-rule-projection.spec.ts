@@ -16,8 +16,8 @@ const rule = (code: string, pattern: string, domain: string, activity: string) =
     id: code, tenant_id: 't', code, name: code, priority: 1, is_active: true,
     source_scope: 'service', target_scope: 'service',
     filename_pattern: pattern, mime_type_pattern: null,
-    domain_name: domain, activity_name: activity, year_strategy: 'document_date',
-  }) as unknown as ClassificationRule;
+    domain_name: domain, activity_name: activity, year_strategy: 'from_metadata',
+  }) as ClassificationRule;
 
 const RULES = prepareBusinessRulesForLocalMatching([
   rule('R-FIN', 'facture;fournisseur', 'Finances et comptabilité', 'Factures fournisseurs'),
