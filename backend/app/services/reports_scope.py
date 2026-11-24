@@ -54,7 +54,12 @@ def _forbidden(detail: str) -> HTTPException:
 
 def unit_subtree_ids(root_id: UUID) -> Select:
     """Ids of ``root_id`` and of every unit below it, as a subquery."""
-    tree = select(OrgUnit.id).where(OrgUnit.id == root_id).cte(recursive=True)
+    return units_subtree_ids([root_id])
+
+
+def units_subtree_ids(root_ids: list[UUID]) -> Select:
+    """Ids of every unit in ``root_ids`` and below them, each once."""
+    tree = select(OrgUnit.id).where(OrgUnit.id.in_(root_ids)).cte(recursive=True)
     # UNION, not UNION ALL: a cycle in parent_id stops instead of looping.
     tree = tree.union(select(OrgUnit.id).where(OrgUnit.parent_id == tree.c.id))
     return select(tree.c.id)

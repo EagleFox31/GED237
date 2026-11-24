@@ -1,0 +1,32 @@
+query	run	took_ms	e2e_ms	total
+facture	1	20.45	29	18
+facture	2	10.98	18	18
+facture	3	9.07	15	18
+contrat	1	126.99	134	30
+contrat	2	12.64	22	30
+contrat	3	9.92	20	30
+bulletin de salaire	1	8.01	15	9
+bulletin de salaire	2	7.58	14	9
+bulletin de salaire	3	8.38	14	9
+mandat de paiement	1	9.18	16	8
+mandat de paiement	2	8.89	16	8
+mandat de paiement	3	11.61	19	8
+bon de commande	1	11.72	20	11
+bon de commande	2	10.44	20	11
+bon de commande	3	9.41	18	11
+arrete de nomination	1	9.13	17	9
+arrete de nomination	2	9.48	17	9
+arrete de nomination	3	10.46	19	9
+engagement budgetaire	1	10.7	19	15
+engagement budgetaire	2	10.81	18	15
+engagement budgetaire	3	9.58	17	15
+attestation formation	1	8.81	16	11
+attestation formation	2	9.77	17	11
+attestation formation	3	11.47	19	11
+devis	1	9.65	17	14
+devis	2	8.87	15	14
+devis	3	7.66	13	14
+facture	1	9.45	15	18
+facture	2	7.08	14	18
+facture	3	5.13	11	18
+C3 took_ms p50=9 p95=20 max=127 ; e2e p95=29 (30 mesures, max requete 1 = 20 ms) ; seuil 2000 ms : GO

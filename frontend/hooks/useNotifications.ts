@@ -17,10 +17,9 @@ export interface Notification {
 export const useNotifications = () => {
     // La liste passe par le cookie de session : il suffit qu'un utilisateur soit connecté.
     const userKey = useAuthStore((s) => s.userProfile?.matricule ?? null);
-    // Jeton legacy : plus écrit depuis les cookies HttpOnly, donc pas de WebSocket (V1.1).
-    const token = sessionStorage.getItem('token');
+    // Pas de WebSocket en 1.0 : son authentification passe le jeton dans l'URL, qui finit dans
+    // les journaux d'accès. La liste se rafraîchit par l'API (temps réel en V1.1).
     const [notifications, setNotifications] = useState<Notification[]>([]);
-    const ws = useRef<WebSocket | null>(null);
     // Utilisateur courant : une réponse arrivée après déconnexion ou changement de compte est ignorée.
     const currentUser = useRef<string | null>(null);
 
@@ -58,35 +57,6 @@ export const useNotifications = () => {
             window.removeEventListener('focus', refreshIfVisible);
         };
     }, [userKey, loadNotifications]);
-
-    useEffect(() => {
-        if (!token) return;
-
-        const API_WS_URL = import.meta.env.VITE_API_URL?.replace('http', 'ws') || 'ws://localhost:8000/api/v1';
-        ws.current = new WebSocket(`${API_WS_URL}/notifications/ws?token=${token}`);
-
-        ws.current.onopen = () => {
-            console.log('Notification WebSocket connected');
-        };
-
-        ws.current.onmessage = (event) => {
-            try {
-                const data = JSON.parse(event.data);
-                // Prepend new notification
-                setNotifications((prev) => [data, ...prev]);
-            } catch (err) {
-                console.error('Failed to parse WebSocket message', err);
-            }
-        };
-
-        ws.current.onclose = () => {
-            console.log('Notification WebSocket closed');
-        };
-
-        return () => {
-            ws.current?.close();
-        };
-    }, [token]);
 
     const markAsRead = async (id: string) => {
         try {
