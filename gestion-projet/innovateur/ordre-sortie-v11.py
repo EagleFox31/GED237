@@ -24,8 +24,10 @@ FIRST = [623, 624, 625, 622]
 LAST = [121]
 CLOSE = {603: "à fermer (décision de O)"}
 PO = {331, 471, 169, 469}
-GIVEN_DUPS = {(505, 528): "même correctif ; recommandation : garder #528",
-              (240, 400): "même ticket #167 ; recommandation : garder #240"}
+# Doublons tranchés par O le 24/11 : #505 et #400 fermées (au profit de #528 et
+# #240), retirées des entrées. Aucun doublon ouvert à signaler.
+GIVEN_DUPS = {}
+OUTSIDE = {631: "hors vagues, juste après #622 (report de la release, décision de O)"}
 # Paires vérifiées qui ne sont pas des doublons (530/554 et 466/508 : empilées,
 # déjà visibles dans « Dépend de »).
 NOTES = {404: "contient #370 et #372 : à mettre à jour depuis main après leur fusion",
@@ -57,7 +59,7 @@ SESS = {"PASSATION.md": "O", "PASSATION-dev-backend.md": "B",
 texts = {s: (REPO / f).read_text(encoding="utf-8", errors="replace")
          for f, s in SESS.items() if (REPO / f).exists()}
 owner = {}
-KNOWN = {625: "B"}
+KNOWN = {625: "B", 632: "B", 628: "I"}
 for n, pr in prs.items():
     if pr["author"].startswith("app/"):
         owner[n] = "dependabot"
@@ -116,6 +118,8 @@ for n in prs:
         held[n] = CLOSE[n]
     elif n in PO:
         held[n] = "décision du PO"
+    elif n in OUTSIDE:
+        held[n] = OUTSIDE[n]
     elif not prs[n]["draft"] and n not in LAST:
         held[n] = "hors brouillons (PR prête ou dépendance automatique)"
 changed = True
