@@ -1,15 +1,18 @@
+import logging
 from typing import Any, List, Dict
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 from uuid import UUID
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, get_current_user_ws
 from app.models.user import User
 from app.models.notification import Notification
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 # Simple In-Memory Connection Manager for WebSockets
@@ -18,8 +21,10 @@ class ConnectionManager:
         # Maps user_id strings to a list of active WebSockets
         self.active_connections: Dict[str, List[WebSocket]] = {}
 
-    async def connect(self, websocket: WebSocket, user_id: str):
-        await websocket.accept()
+    async def connect(
+        self, websocket: WebSocket, user_id: str, subprotocol: str | None = None
+    ):
+        await websocket.accept(subprotocol=subprotocol)
         if user_id not in self.active_connections:
             self.active_connections[user_id] = []
         self.active_connections[user_id].append(websocket)
@@ -39,21 +44,61 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 
+# Browsers cannot set an Authorization header on a WebSocket, so the client offers
+# the subprotocols ["ged.bearer", <access token>]. Only "ged.bearer" is echoed back:
+# the token never appears in the response, and never in a URL (proxy access logs).
+WS_SUBPROTOCOL = "ged.bearer"
+
+
+def token_from_subprotocols(websocket: WebSocket) -> str | None:
+    """Return the access token of an exact ["ged.bearer", <token>] offer, else None.
+
+    A request that still carries ?token= is refused: the token must not travel in a URL.
+    """
+    if "token" in websocket.query_params:
+        return None
+    offered = websocket.scope.get("subprotocols") or []
+    if len(offered) != 2 or offered[0] != WS_SUBPROTOCOL or not offered[1].strip():
+        return None
+    return offered[1]
+
+
+def origin_allowed(websocket: WebSocket) -> bool:
+    """A browser handshake must come from one of ALLOWED_ORIGINS (same list as CORS).
+
+    Browsers always send Origin on a WebSocket handshake, so an absent Origin is a
+    non-browser client (script, monitoring probe): it is let through, since it still
+    needs a valid token and could forge any Origin anyway.
+    """
+    origin = websocket.headers.get("origin")
+    if origin is None:
+        return True
+    allowed = {
+        o.strip().rstrip("/").lower() for o in settings.ALLOWED_ORIGINS if o.strip()
+    }
+    if origin.strip().rstrip("/").lower() in allowed:
+        return True
+    # The operator's clue when the bell never connects (address missing from the list).
+    logger.warning(
+        "Notifications WebSocket refused: Origin %r is not in ALLOWED_ORIGINS (%s). "
+        "Add this address to ALLOWED_ORIGINS in .env, then restart the api service.",
+        origin,
+        ", ".join(sorted(allowed)) or "empty",
+    )
+    return False
+
 
 @router.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket, token: str):
-    """
-    WebSocket endpoint for real-time notifications.
-    Client passes ?token=... for authentication.
-    """
-    # 1. Authenticate user from token
-    user = await get_current_user_ws(token)
+async def websocket_endpoint(websocket: WebSocket):
+    """Real-time notifications, authenticated by the ged.bearer subprotocol."""
+    token = token_from_subprotocols(websocket) if origin_allowed(websocket) else None
+    user = await get_current_user_ws(token) if token else None
     if not user:
         await websocket.close(code=1008)
         return
 
     user_id = str(user.id)
-    await manager.connect(websocket, user_id)
+    await manager.connect(websocket, user_id, subprotocol=WS_SUBPROTOCOL)
 
     try:
         while True:
