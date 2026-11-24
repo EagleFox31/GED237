@@ -128,3 +128,70 @@ Ils se font à partir de ce texte, sans transcription automatique. Deux cas :
 
 - **page d'accueil** : un fichier WebVTT, que le spectateur peut afficher ou masquer ;
 - **version messagerie** : sous-titres incrustés dans l'image, car la messagerie démarre aussi en muet.
+
+## Brouillon guidé des vidéos 2, 3 et 4 (24/11, en attente du PO)
+
+Calqué sur le texte guidé de la vidéo 1 validé par le PO (`voix/narration.json`, `s1-rangement-g01` à `g11`). Les répliques sont à la première personne. La connexion est montrée en une réplique, sans jamais dire de mot de passe. Les libellés viennent du code de main et des relevés du 22/11 : F doit les confirmer à l'écran. Aucune voix ne sera générée avant l'accord du PO.
+
+Repère de durée : la vidéo 1 compte 1 444 caractères pour 100 s de voix, soit environ 14,4 caractères par seconde. Avec les gestes muets, chaque vidéo vise 1 min 30 à 1 min 45.
+
+### Vidéo 2 — Recherche (Célestin, chef de service) : 1140 caractères, environ 79 s de voix
+
+| Réplique | Texte |
+|---|---|
+| g01 | « Dans cette vidéo, je retrouve un ancien courrier en quelques secondes. Dans mon service, des centaines de documents s'accumulent, et le bon est toujours long à trouver. » |
+| g02 | « Premièrement, j'ouvre l'application et je me connecte, avec mon compte de chef de service. » |
+| g03 | « Deuxièmement, dans le menu de gauche, j'ouvre la page Mes Documents. » |
+| g04 | « Cette page montre tous les documents de mon service. Je peux les filtrer par catégorie ou par statut, et les ouvrir d'un clic. En haut de l'écran, une barre de recherche fouille tous les titres à la fois. » |
+| g05 | « Ici, je cherche un courrier de transmission envoyé en 2024, pour relire son objet. » |
+| g06 | « Troisièmement, je clique dans la barre de recherche, en haut de l'écran. Je tape un seul mot : transmission. Puis j'appuie sur Entrée. » |
+| g07 | « Quatrièmement, la liste se réduit : il ne reste que les huit courriers de transmission. Tous les autres documents sont mis de côté. » |
+| g08 | « Cinquièmement, je clique sur le courrier de 2024. Sa fiche s'ouvre, avec l'aperçu du document. » |
+| g09 | « Enfin, je lis la date et l'objet : c'est bien le courrier que je cherchais. Sans fouiller une armoire, et sans rien imprimer. » |
+| fin | « Demandez une présentation. » |
+
+### Vidéo 3 — Validation (chef de service, puis responsable, puis Rosine) : 1271 caractères, environ 88 s de voix
+
+| Réplique | Texte |
+|---|---|
+| g01 | « Dans cette vidéo, je fais valider un document sans courir de bureau en bureau. D'habitude, le document attend sur un bureau, et personne ne sait où il en est. » |
+| g02 | « Premièrement, j'ouvre l'application et je me connecte comme chef de service : c'est moi qui vise les documents de mon équipe. » |
+| g03 | « Deuxièmement, dans le menu de gauche, j'ouvre la page Tâches & Suivi. » |
+| g04 | « Cette page rassemble les documents qui attendent ma décision. Pour chacun, je peux le lire, le viser ou le rejeter. » |
+| g05 | « Ici, je vais viser le bordereau de mandatement déposé par Rosine, pour qu'il parte à la signature. » |
+| g06 | « Troisièmement, je clique sur l'aperçu du document pour le lire. Tout est en ordre : je quitte la fiche. » |
+| g07 | « Quatrièmement, je clique sur Viser. Le document part tout seul chez la responsable. » |
+| g08 | « Cinquièmement, je me connecte comme responsable : c'est elle qui donne la signature finale. Le bordereau l'attend dans sa page Tâches & Suivi. » |
+| g09 | « Je clique sur Signer, puis je confirme en cliquant de nouveau sur Signer. » |
+| g10 | « Sixièmement, je me connecte comme Rosine, qui avait déposé le document. Je clique sur la cloche, en haut de l'écran : une notification m'annonce que mon document est approuvé. » |
+| g11 | « Enfin, personne n'a eu à relancer personne, et chacun sait où en est le document. » |
+| fin | « Demandez une présentation. » |
+
+### Vidéo 4 — Rapports (Marie, responsable) : 1203 caractères, environ 83 s de voix
+
+| Réplique | Texte |
+|---|---|
+| g01 | « Dans cette vidéo, je vois en un coup d'œil ce que mon service a traité. Sans tableau à remplir, et sans rien compter à la main. » |
+| g02 | « Premièrement, j'ouvre l'application et je me connecte comme responsable de l'organisation du service. » |
+| g03 | « Deuxièmement, dans le menu de gauche, j'ouvre la page Rapports. » |
+| g04 | « Cette page résume l'activité de tout l'organisme : les documents suivis, ceux qui sont traités et ceux qui sont en retard. Je peux aussi en tirer un rapport. » |
+| g05 | « Ici, je vais faire le point sur le mois, service par service, pour savoir où il faut agir. » |
+| g06 | « Troisièmement, sur l'onglet Synthèse, je lis les chiffres clés : les documents suivis, les documents traités, et les retards. » |
+| g07 | « Quatrièmement, je clique sur l'onglet Services : je compare la DRH, la DAF et la DSI. Chaque direction a sa ligne, avec ses propres chiffres. » |
+| g08 | « Cinquièmement, je clique sur l'onglet Traitement & délais : je vois tout de suite les documents qui attendent depuis trop longtemps. » |
+| g09 | « Sixièmement, je clique sur Générer un rapport. Je choisis le format, puis je clique sur Générer. Mon rapport est prêt à partager. » |
+| g10 | « Enfin, en quelques clics, je sais où en est chaque service, et ce qui reste à faire. » |
+| fin | « Demandez une présentation. » |
+
+### Points à trancher ou à vérifier
+
+- **Vidéo 3, changement de compte (hypothèse).** Les répliques g08 et g10 disent « je me connecte comme… ». Faut-il filmer une connexion par rôle, soit trois, ou une seule pour le chef de service, puis un passage à des fenêtres déjà ouvertes ? À faire trancher par le PO.
+- **Vidéo 3, g10.** La notification affichée dit « Le workflow pour votre document '…' a été approuvé et terminé. » La voix dit « approuvé », sans le mot « workflow ».
+- **Vidéo 4, g07.** Ne pas montrer l'onglet Services si le double comptage relevé le 22/11 (702 documents pour 351) est toujours là sur la pile de tournage.
+- **Libellés à confirmer par F à l'écran** :
+  - menus « Mes Documents », « Tâches & Suivi » et « Rapports » ;
+  - barre de recherche « Rechercher un document, un chemin… » ;
+  - boutons « Viser » et « Signer », et la confirmation « Signer ce document ? » ;
+  - menu de Marie : elle est administrateur, le libellé de ses tâches peut donc différer ;
+  - onglets « Synthèse », « Services » et « Traitement & délais » ;
+  - bouton « Générer un rapport », puis « Générer ».
