@@ -53,8 +53,8 @@ export const workflowsApi = {
             `/workflows/document/${documentId}/steps`,
             { method: 'POST', body: JSON.stringify(steps) },
             'Création des étapes de workflow impossible',
-            // 409 : un circuit est déjà ouvert sur ce document (le serveur répond en anglais).
-            { statusMessages: { 409: 'Ce document est déjà en cours de validation.' } },
+            // 409 (en anglais côté serveur) : circuit déjà ouvert, ou document qui n'est plus brouillon, rejeté ni renvoyé.
+            { statusMessages: { 409: "Ce document ne peut plus être soumis : il est déjà en validation ou a changé d'état." } },
         ),
 
     getWorkflowSteps: (documentId: string): Promise<any[]> =>

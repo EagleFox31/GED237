@@ -63,7 +63,7 @@ test('brouillon déjà en circuit (409) : message court en français, pas le tex
   await page.getByLabel('Valideur').selectOption(validator.id);
   await page.getByRole('button', { name: 'Soumettre au visa' }).click();
 
-  await expect(page.getByText('Ce document est déjà en cours de validation.')).toBeVisible();
+  await expect(page.getByText("Ce document ne peut plus être soumis : il est déjà en validation ou a changé d'état.")).toBeVisible();
   await expect(page.getByText(SERVER_DETAIL)).toHaveCount(0);
   expect(posted).toBe(1);
 
