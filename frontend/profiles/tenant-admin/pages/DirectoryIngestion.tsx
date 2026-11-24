@@ -10,6 +10,7 @@ import { IngestWatchNotice } from './IngestWatchNotice';
 import { UI_TOOLTIPS } from '../../../content/uiTooltips';
 // Tailles en français (Ko, Mo, Go) ; le formateur de `types` écrit KB et MB.
 import { formatFileSize } from '../../../lib/uploadFeedback';
+import { ingestionWizardSteps, type IngestionWizardStep } from '../../../lib/ingestionWizardSteps';
 import {
   ImportCommitResponse,
   ImportJobItem,
@@ -70,7 +71,7 @@ interface BatchProgress {
   detail: string;
 }
 
-type WizardStep = 'select' | 'context' | 'review' | 'confirm';
+type WizardStep = IngestionWizardStep;
 
 /**
  * Objectif d'import demandé à la première étape :
@@ -133,33 +134,6 @@ const PROCESSING_MODE_OPTIONS: Array<{ value: ImportProcessingMode; label: strin
     label: 'Les ranger et lancer le circuit',
     icon: 'settings',
     helper: 'Démarre automatiquement le circuit de traitement quand le classement est suffisant.',
-  },
-];
-
-const WIZARD_STEPS: Array<{ id: WizardStep; index: number; title: string; helper: string }> = [
-  {
-    id: 'select',
-    index: 1,
-    title: 'Choisir les documents',
-    helper: 'Sélectionnez un dossier complet ou seulement quelques fichiers.',
-  },
-  {
-    id: 'context',
-    index: 2,
-    title: 'Définir la destination',
-    helper: 'Précisez le niveau de classement, la destination et le mode de traitement.',
-  },
-  {
-    id: 'review',
-    index: 3,
-    title: 'Vérifier le classement',
-    helper: 'Contrôlez les propositions avant toute création de document définitif.',
-  },
-  {
-    id: 'confirm',
-    index: 4,
-    title: 'Importer',
-    helper: 'Lancez l’import des fichiers prêts et consultez le résultat.',
   },
 ];
 
@@ -274,6 +248,8 @@ const DirectoryIngestion: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<WizardStep>('select');
   // Choix forcé à l'étape 1 : null tant que l'utilisateur n'a pas tranché GED vs local.
   const [goal, setGoal] = useState<WizardGoal | null>(null);
+  /** Étape 4 : « Ranger » en rangement local, « Importer » vers le serveur (aucun objectif choisi : « Importer »). */
+  const wizardSteps = ingestionWizardSteps(goal === 'local' ? 'local' : 'ged');
 
   // États du mode local (rangement sur le poste). Aucune donnée n'est envoyée
   // au serveur dans ce mode — tout reste dans le navigateur de l'utilisateur.
@@ -683,7 +659,7 @@ const DirectoryIngestion: React.FC = () => {
   };
 
   const goToStep = (step: WizardStep) => {
-    const order = WIZARD_STEPS.map((item) => item.id);
+    const order = wizardSteps.map((item) => item.id);
     const targetIndex = order.indexOf(step);
     const currentIndex = order.indexOf(currentStep);
 
@@ -1034,8 +1010,8 @@ const DirectoryIngestion: React.FC = () => {
     : importableCount === 0
       ? UI_TOOLTIPS.directoryIngestion.commitDisabledNoImportable
       : UI_TOOLTIPS.directoryIngestion.commitReady;
-  const currentStepIndex = Math.max(0, WIZARD_STEPS.findIndex((step) => step.id === currentStep));
-  const currentStepMeta = WIZARD_STEPS[currentStepIndex] ?? WIZARD_STEPS[0]!;
+  const currentStepIndex = Math.max(0, wizardSteps.findIndex((step) => step.id === currentStep));
+  const currentStepMeta = wizardSteps[currentStepIndex] ?? wizardSteps[0]!;
   const selectStepError = validateStepSelect();
   const contextStepError = validateStepContext();
   const canContinueFromSelect = !selectStepError;
@@ -1179,9 +1155,9 @@ const DirectoryIngestion: React.FC = () => {
 
       <div className="rounded-[3rem] border border-slate-200 bg-white shadow-[0_18px_48px_rgba(15,23,42,0.06)] p-4 sm:p-8 md:p-10 space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          {WIZARD_STEPS.map((step) => {
+          {wizardSteps.map((step) => {
             const isCurrent = currentStep === step.id;
-            const isDone = WIZARD_STEPS.findIndex((item) => item.id === step.id) < currentStepIndex;
+            const isDone = wizardSteps.findIndex((item) => item.id === step.id) < currentStepIndex;
             return (
               <button
                 key={step.id}
@@ -1276,7 +1252,7 @@ const DirectoryIngestion: React.FC = () => {
               </div>
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
-                  Étape {currentStepMeta.index} sur {WIZARD_STEPS.length}
+                  Étape {currentStepMeta.index} sur {wizardSteps.length}
                 </p>
                 <h3 className="text-2xl font-black text-slate-900 tracking-tight italic uppercase">
                   {currentStepMeta.title}
