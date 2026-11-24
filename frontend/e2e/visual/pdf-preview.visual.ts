@@ -1,13 +1,10 @@
-// Aperçu PDF dans la fiche document, sur API simulée (Chromium).
-// 1. Un vrai PDF s'affiche : le cadre n'est pas remplacé par la page « blocked by Chromium ».
-// 2. Un fichier HTML servi pour un .pdf ne s'exécute pas : le cadre, sans sandbox, reçoit le type forcé.
+// Aperçu PDF dans la fiche document, sur API simulée.
+// 1. Un vrai PDF est dessiné par pdf.js (canvas), sans cadre ni lecteur du navigateur, worker servi en local.
+// 2. Un fichier HTML servi pour un .pdf ne s'exécute pas : message court et bouton « Télécharger ».
 import { expect, test, type Page } from '@playwright/test';
 import type { Document, PendingWorkflowTask } from '../../types';
 import { mockApi, signInAsTenantAdmin } from './api-mock';
 import { expectAllMocked } from './screen-guard';
-
-// Chromium complet, comme le navigateur des utilisateurs : le « headless shell » n'a pas de lecteur PDF.
-test.use({ channel: 'chromium' });
 
 const STAMP = '2026-01-15T09:00:00+00:00';
 const DOC_ID = 'visual-pdf-1';
@@ -73,9 +70,16 @@ const document = {
   updated_at: STAMP,
 } satisfies Document;
 
-/** Ouvre la fiche du document depuis « Tâches & Validations » et rend le cadre de l'aperçu. */
+/** Ouvre la fiche du document depuis « Tâches & Validations » ; relève les origines contactées et le worker pdf.js. */
 const openPdfPreview = async (page: Page, content: { body: Buffer | string; contentType: string }) => {
   const unmocked = await mockApi(page);
+  const origins = new Set<string>();
+  const workers: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (/^https?:$/.test(url.protocol)) origins.add(url.origin);
+    if (/pdf\.worker/.test(url.pathname)) workers.push(url.href);
+  });
   await page.route('**/api/v1/workflows/pending', (route) => route.fulfill({ json: [task] }));
   await page.route('**/api/v1/authz/me/permissions**', (route) => route.fulfill({ json: {} }));
   await page.route(`**/api/v1/documents/${DOC_ID}`, (route) => route.fulfill({ json: document }));
@@ -83,44 +87,43 @@ const openPdfPreview = async (page: Page, content: { body: Buffer | string; cont
   await signInAsTenantAdmin(page);
   await page.goto('tasks');
   await page.getByRole('button', { name: 'Voir le document' }).click();
-  const frame = page.getByRole('region', { name: 'Aperçu du document' }).locator('iframe');
-  await expect(frame).toHaveCount(1);
-  return { frame, unmocked };
+  const preview = page.getByRole('region', { name: 'Aperçu du document' });
+  await expect(preview).toBeVisible();
+  return { preview, unmocked, origins, workers };
 };
 
-/** URL du document chargé dans le cadre (« chrome-error:… » quand Chromium bloque le contenu). */
-const frameUrl = async (page: Page) => {
-  const handle = await page.getByRole('region', { name: 'Aperçu du document' }).locator('iframe').elementHandle();
-  return (await handle?.contentFrame())?.url() ?? '';
-};
+test('un PDF est dessiné par pdf.js, sans cadre ni lecteur du navigateur', async ({ page }, testInfo) => {
+  const { preview, unmocked, origins, workers } = await openPdfPreview(page, { body: minimalPdf(), contentType: 'application/pdf' });
+  const pages = preview.getByTestId('pdf-page');
+  await expect(pages).toHaveCount(1);
+  await expect(pages.first()).toHaveAccessibleName('Page 1 sur 1');
+  // Le canvas contient des pixels sombres (le texte « PDF visible ») : la page est réellement dessinée.
+  await expect.poll(() => pages.first().evaluate((canvas: HTMLCanvasElement) => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx || canvas.width === 0) return 0;
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let dark = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] < 128 && data[i + 3] > 0) dark += 1;
+    return dark;
+  }), { timeout: 15_000 }).toBeGreaterThan(50);
+  await expect(preview.locator('iframe, embed, object')).toHaveCount(0);
+  expect(workers.length).toBeGreaterThan(0);
+  // Une seule origine : l'application. Ni CDN pour pdf.js, ni requête externe.
+  expect([...origins]).toHaveLength(1);
 
-test('un PDF s\'affiche dans l\'aperçu (cadre non bloqué par Chromium)', async ({ page }) => {
-  const { frame, unmocked } = await openPdfPreview(page, { body: minimalPdf(), contentType: 'application/pdf' });
-  await expect.poll(() => frameUrl(page), { timeout: 10_000 }).toMatch(/^(blob:|chrome-error:)/);
-  // Laisse au lecteur le temps de remplacer le cadre s'il devait être bloqué.
-  await page.waitForTimeout(1500);
-  expect(await frameUrl(page)).toMatch(/^blob:/);
-  await expect(frame).toBeVisible();
-  await expect(frame).not.toHaveAttribute('sandbox');
+  const path = testInfo.outputPath('apercu-pdf.png');
+  await preview.screenshot({ path });
+  await testInfo.attach('apercu-pdf.png', { path, contentType: 'image/png' });
   expectAllMocked(unmocked);
 });
 
-test('un fichier HTML servi pour un .pdf ne s\'exécute pas dans l\'aperçu', async ({ page }) => {
-  const { frame, unmocked } = await openPdfPreview(page, { body: HOSTILE_HTML, contentType: 'text/html' });
-  await expect(frame).not.toHaveAttribute('sandbox');
-  await expect.poll(() => frameUrl(page), { timeout: 10_000 }).toMatch(/^blob:/);
-  await page.waitForTimeout(1500);
+test('un fichier HTML servi pour un .pdf ne s\'exécute pas : message court et « Télécharger »', async ({ page }) => {
+  const { preview, unmocked, origins } = await openPdfPreview(page, { body: HOSTILE_HTML, contentType: 'text/html' });
+  await expect(preview.getByText('Impossible d’afficher ce PDF.')).toBeVisible({ timeout: 15_000 });
+  await expect(preview.getByRole('button', { name: 'Télécharger' })).toBeVisible();
+  await expect(preview.locator('iframe, embed, object')).toHaveCount(0);
   expect(await page.evaluate(() => (window as { __pdfPreviewPwned?: boolean }).__pdfPreviewPwned)).toBeUndefined();
-
-  // Témoin : le même contenu avec son type HTML, dans un cadre sans sandbox, s'exécute bien.
-  // La sonde détecte donc une exécution ; son absence plus haut vient du type forcé.
-  await page.evaluate((html) => {
-    const witness = window.document.createElement('iframe');
-    witness.src = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    window.document.body.appendChild(witness);
-  }, HOSTILE_HTML);
-  await expect
-    .poll(() => page.evaluate(() => (window as { __pdfPreviewPwned?: boolean }).__pdfPreviewPwned))
-    .toBe(true);
+  // Une seule origine : l'application. Ni CDN pour pdf.js, ni requête externe.
+  expect([...origins]).toHaveLength(1);
   expectAllMocked(unmocked);
 });
