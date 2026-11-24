@@ -227,6 +227,14 @@ jobs:
           path: ~/.cache/pip
           key: pip-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-${{ hashFiles('backend/requirements.txt') }}
 
+      # Same system tool as the API image (backend/Dockerfile): pdf2image needs pdftoppm to
+      # render the first page of a PDF (document thumbnails), so the PDF cases run here too.
+      - name: Install system tools (poppler-utils)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils
+          pdftoppm -v
+
       - name: PostgreSQL client of the service's major (restore test)
         # The runner's pg_dump is newer than the postgres:15 service, and the
         # backup's version guard refuses that pair. Same image as the service,

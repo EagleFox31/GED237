@@ -134,6 +134,8 @@ services:
       SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
       STORAGE_TYPE: local
       STORAGE_PATH: /var/storage_data
+      # Thumbnail cache (derived, safe to wipe); empty = the container's temp directory.
+      THUMBNAIL_CACHE_DIR: ${THUMBNAIL_CACHE_DIR:-}
       INGEST_ALLOWED_ROOTS: /data/ingest
       # Watched folders: read here only for GET /documents/ingest-watch/status.
       INGEST_WATCH_FOLDERS: ${INGEST_WATCH_FOLDERS:-[]}
