@@ -251,13 +251,13 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
     <header className={`glass border-b border-slate-200/50 flex flex-col sticky top-0 z-40 shrink-0 transition-all duration-500 ${layoutMode === 'topbar' ? 'h-32' : 'h-20'}`}>
       {/* Top Section */}
       <div className="flex-1 flex items-center justify-between px-4 md:px-8">
-        <div className="flex items-center gap-3 md:gap-6">
+        <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-6 lg:flex-none">
           {layoutMode === 'sidebar' && onOpenMenu && (
             <button
               type="button"
               onClick={onOpenMenu}
               aria-label="Ouvrir le menu"
-              className="md:hidden flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600"
+              className="lg:hidden flex shrink-0 h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600"
             >
               <span className="material-symbols-outlined">menu</span>
             </button>
@@ -274,7 +274,7 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
             </div>
           )}
 
-          <div className="max-w-xl min-w-[200px] md:min-w-[400px] relative" ref={searchRef}>
+          <div className="max-w-xl min-w-0 flex-1 lg:flex-none lg:min-w-[400px] relative" ref={searchRef}>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 {isSearching ? (
@@ -349,7 +349,7 @@ const Header: React.FC<HeaderProps> = ({ userProfile, layoutMode, activeTab, onT
           </div>
         </div>
 
-        <div className="flex items-center gap-2 md:gap-6">
+        <div className="flex shrink-0 items-center gap-2 md:gap-6">
           <div className="flex items-center" ref={notifRef}>
             <div className="relative">
               <button

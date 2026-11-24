@@ -9,6 +9,12 @@ import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { ApiError } from '../../../lib/errors';
 import { notifyTasksChanged } from '../../../lib/taskCount';
 import { pushClientOperationError } from '../../../lib/errors/clientOperationError';
+import {
+  workflowActionLabel,
+  workflowConfirmLabel,
+  workflowConfirmTitle,
+  workflowDoneMessage,
+} from '../../../lib/workflowAction';
 
 const ValidationHub: React.FC = () => {
   const [documents, setDocuments] = useState<PendingWorkflowTask[]>([]);
@@ -16,6 +22,7 @@ const ValidationHub: React.FC = () => {
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<PendingWorkflowTask | null>(null);
   const [accepting, setAccepting] = useState<PendingWorkflowTask | null>(null);
+  const [doneMessage, setDoneMessage] = useState<string | null>(null);
 
   useEffect(() => {
     fetchWorkflows();
@@ -34,11 +41,15 @@ const ValidationHub: React.FC = () => {
 
   const decide = async (task: PendingWorkflowTask, decision: WorkflowDecision, comment?: string) => {
     setProcessingId(task.id);
+    setDoneMessage(null);
     try {
       await api.decideWorkflowStep(task, decision, comment);
       setDocuments(prev => prev.filter(d => d.id !== task.id));
       notifyTasksChanged();
       setRejecting(null);
+      if (decision === 'accept') {
+        setDoneMessage(workflowDoneMessage(task.expected_action_type, task.document?.title || 'Document sans titre'));
+      }
     } catch (e) {
       // Les erreurs HTTP sont déjà affichées par le bus global ; reste le cas local (version absente).
       if (!(e instanceof ApiError)) {
@@ -46,16 +57,6 @@ const ValidationHub: React.FC = () => {
       }
     } finally {
       setProcessingId(null);
-    }
-  };
-
-  const getActionLabel = (type: string) => {
-    switch (type) {
-      case 'visa': return 'Viser';
-      case 'approval': return 'Approuver';
-      case 'final_signature': return 'Signer';
-      case 'read_ack': return 'J\'ai pris connaissance';
-      default: return 'Valider';
     }
   };
 
@@ -68,6 +69,12 @@ const ValidationHub: React.FC = () => {
         <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">Espace <span className="text-cam-yellow">Manager</span></h2>
         <p className="text-slate-500 mt-1 font-medium italic">Validez et signez les dossiers en attente de décision.</p>
       </div>
+
+      {doneMessage && (
+        <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800">
+          {doneMessage}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 overflow-y-auto p-1">
         {loading ? (
@@ -106,7 +113,7 @@ const ValidationHub: React.FC = () => {
                   disabled={processingId === item.id}
                   className="py-3 bg-rdpc-blue text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-200 transition-all hover:bg-blue-800 disabled:opacity-50"
                 >
-                  {processingId === item.id ? '...' : getActionLabel(item.expected_action_type)}
+                  {processingId === item.id ? '...' : workflowActionLabel(item.expected_action_type)}
                 </button>
               </div>
             </div>
@@ -115,9 +122,9 @@ const ValidationHub: React.FC = () => {
 
       <ConfirmationModal
         open={accepting !== null}
-        title={accepting ? getActionLabel(accepting.expected_action_type) : ""}
+        title={accepting ? workflowConfirmTitle(accepting.expected_action_type) : ""}
         message={accepting ? `« ${accepting.document?.title || "Document sans titre"} »` : ""}
-        confirmLabel="Confirmer"
+        confirmLabel={workflowConfirmLabel(accepting?.expected_action_type)}
         onCancel={() => setAccepting(null)}
         onConfirm={() => {
           const task = accepting;

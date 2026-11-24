@@ -41,7 +41,8 @@ const MB = 1024 * 1024;
 /** Taille lisible : « 850 Ko », « 12,3 Mo ». */
 export function formatFileSize(bytes: number): string {
   if (bytes < MB) return `${Math.max(1, Math.round(bytes / 1024))} Ko`;
-  return `${(bytes / MB).toFixed(1).replace('.', ',')} Mo`;
+  if (bytes < 1024 * MB) return `${(bytes / MB).toFixed(1).replace('.', ',')} Mo`;
+  return `${(bytes / (1024 * MB)).toFixed(2).replace('.', ',')} Go`;
 }
 
 /** Refus avant envoi d'un fichier au-delà de la limite (même calcul que l'API : Mo = 1024 × 1024 octets). */

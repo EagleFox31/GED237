@@ -6,7 +6,7 @@ Runs after `alembic upgrade head`, seed_db.py (accounts, org units) and seed_e2e
 (categories, domains, activities). Steps, all through the application itself (no import endpoint
 of its own):
 
-1. purge: documents, versions, import jobs and classification rules of the demo tenants
+1. purge: documents, versions, import jobs, classification rules and notifications of the demo tenants
    (MINFI, MINESUP), storage files included, so a second run rebuilds the same state;
 2. rules: manifest `rules` posted to POST /api/v1/classification-rules/rules as MINFI001;
 3. import: one analyze + commit per folder of the corpus (DRH and DSI as MINFI001, DAF as its
@@ -49,6 +49,7 @@ from app.models.document_version import DocumentVersion  # noqa: E402
 from app.models.classification_review import ClassificationReview  # noqa: E402
 from app.models.import_job import ImportJob  # noqa: E402
 from app.models.import_job_item import ImportJobItem  # noqa: E402
+from app.models.notification import Notification  # noqa: E402
 from app.models.org_unit import OrgUnit  # noqa: E402
 from app.models.tenant import Tenant  # noqa: E402
 from app.models.user import User  # noqa: E402
@@ -198,6 +199,13 @@ class Demo:
                 delete(ClassificationRule).where(
                     ClassificationRule.tenant_id.in_(tenant_ids)
                 )
+            )
+        ).rowcount
+        # Notifications only reference the tenant and the user: deleting documents leaves
+        # them, so the bells would not be empty after a reset (recette rec10, 22/11).
+        stats["notifications"] = (
+            await db.execute(
+                delete(Notification).where(Notification.tenant_id.in_(tenant_ids))
             )
         ).rowcount
         await db.commit()

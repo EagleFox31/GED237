@@ -52,6 +52,14 @@ Première version candidate d'E-Dossier Cameroun (GED237) pour la démonstration
 - Écrans des droits et de la revue de classement : plus de texte brut du serveur ni de code technique à l'écran (#286).
 - Menus : l'entrée d'administration qui ouvrait une page introuvable est retirée ; le bouton des permissions répond ; l'auditeur a son entrée « Audit » (#198, #233).
 - Exploitation : l'interface redémarre après un redémarrage du serveur (#200) ; `/health` et la documentation de l'API derrière un proxy (#120) ; installation du moteur OCR relancée en cas d'échec réseau (#129).
+- Rapports : « Documents en cours », « À ranger » et « Taux de traitement » sont calculés par le serveur. L'administrateur de service, le manager et l'auditeur ont l'entrée « Rapports » dans leur menu. La page de l'auditeur s'affiche sans le compteur des documents à revoir, car l'auditeur n'a pas accès à la revue. Un collaborateur ou un lecteur qui ouvre l'adresse des rapports revient à son accueil. Le bouton « Signer » n'apparaît qu'à l'étape de signature finale, avec le même libellé dans « Tâches & Validations » (#580).
+- Rapports : « En attente de… » ne compte que les étapes à traiter maintenant. Par exemple, un document qui attend encore le visa n'est plus compté « En attente de signature » (décision du PO du 23/11, #581).
+- Plan de classement : un domaine désactivé n'est plus une destination. Il disparaît des filtres, les règles ne rangent plus de fichiers vers lui, et le classement manuel le refuse. Un fichier importé qui avait été analysé avant la désactivation passe en revue au lieu d'y être rangé (#586).
+- La fiche « Voir le document » s'ouvre en plein écran, avec l'aperçu du fichier (#607).
+- Chaque carte de « Tâches & Validations » affiche une tuile du format du document (PDF, image…). L'affichage de la carte ne lit pas le document (#609).
+- Le bouton « Mettre à la corbeille » n'est plus affiché à une personne qui n'a pas le droit de supprimer le document (#612).
+- Espaces : changer de filtre avant la fin du chargement n'affiche plus « Une erreur inattendue est survenue. » ni de toast d'erreur. Une requête annulée par l'application n'est plus traitée comme une erreur (#614).
+- Rangement d'un dossier sur le poste : une seule arborescence de dossiers par thème. Les fichiers de finances ne sont plus répartis entre deux dossiers (décision du PO du 24/11, #617).
 
 ### Sécurité
 
@@ -77,7 +85,7 @@ Première version candidate d'E-Dossier Cameroun (GED237) pour la démonstration
 
 - Guide de test fonctionnel, exploitation (sauvegarde, données de démonstration), passations par rôle, dossiers de décision et fiches de lots (#3, #15, #24, #34, #36, #40, #43, #49, #57, #68, #72).
 - Guides utilisateur et d'installation alignés sur la rc.1 (#292) ; installation : navigateur sans Internet, lien vers l'accès HTTPS local (#114, #115, #139) ; clé publique et vérification de la signature (#124).
-- Plan et contrôles du tag rc.1 (#131, #158, #160, #226) ; recette : plan et checklists du 20 au 23/11, fiche UAT du 23/11, essai d'installation sans Internet du 25/11, checklist de démonstration (#90, #96, #119, #128, #217, #244).
+- Plan et contrôles du tag rc.1 (#131, #158, #160, #226) ; recette : plan et checklists du 20 au 23/11, fiche UAT du 23/11, essai d'installation sans Internet prévu le 25/11, checklist de démonstration (#90, #96, #119, #128, #217, #244).
 - Mémoire d'échecs du projet (#103, #125, #132, #178).
 
 ### Dépendances et outillage
@@ -86,7 +94,7 @@ Première version candidate d'E-Dossier Cameroun (GED237) pour la démonstration
 
 ### Limites connues
 
-Relevé des `fixme` encore ouverts dans `frontend/e2e/specs` (main 7ecde2b, 10/11) ; statut « corrigé avant le 19 » = une PR ouverte le couvre et doit être fusionnée avant la coupure du 19/11 18:00, sinon la ligne passe en V1.1 le 19 au soir.
+Relevé des `fixme` des specs e2e (`frontend/e2e/specs`, main 7ecde2b, 10/11), mis à jour à la coupe du 19/11 : toutes les lignes sont corrigées dans la rc.1.
 
 | Défaut (spec) | Ce que voit l'utilisateur | Statut |
 |---|---|---|
@@ -105,11 +113,68 @@ Limites hors `fixme` :
 
 - Cycle de vie manuel : corbeille, restauration et purge par l'administrateur ; pas de durée de conservation automatique.
 - Cloisonnement par profil : un collaborateur n'importe pas en masse et ne cherche que dans ses propres documents. L'import en masse, l'explorateur documentaire et la bannette de classement sont réservés à l'administrateur. C'est voulu : l'administrateur prépare, chacun ne voit que ce qui le concerne.
-- Les documents mis à la corbeille ne sont plus comptés au tableau de bord de l'institution (#260), mais le compteur des circuits de validation les compte encore ; corrigé en V1.1 (#220).
+- Les documents mis à la corbeille ne sont plus comptés au tableau de bord de l'institution (#260), mais le compteur des circuits de validation les compte encore. Correction prévue en V1.1 (#536).
+- Rangement d'un dossier sur le poste : un fichier dont le nom mêle deux thèmes (par exemple « devis climatisation salle réunion ») peut être proposé dans le mauvais dossier. Il porte alors la mention « à vérifier » : il suffit de le déplacer à la main (#617).
 - Renommer ou reclasser un document ne laisse pas encore de trace dans le journal d'audit. Correction prévue en V1.1 (#250).
+- Un administrateur peut désigner comme dossier de classement, à la résolution d'une revue, un dossier qui n'est pas vérifié comme appartenant à son institution. Correction prévue en V1.1 (#242).
+- Pour un manager ou un lecteur, un document hors de son service répond « accès refusé » au lieu de « introuvable » : la réponse confirme que le document existe. Correction prévue en V1.1 (#247).
+- Le simulateur du « Plan de classement » n'examine que les règles déjà actives (décision du PO du 22/11, SC-ADM-06 réduit en V1.0). Pour essayer une nouvelle règle : l'activer, simuler, puis la désactiver si besoin. Simuler une règle avant de l'activer est prévu en V1.1 (#547).
+- Un document déjà classé et renvoyé en revue après la désactivation de son domaine ou de son activité se voit encore proposer son ancien classement. L'accepter est refusé : il faut choisir une autre destination. Correction en V1.1 (#591).
+- Notifications sans temps réel (décision du PO, REC-03, #544) : la cloche se met à jour toutes les 60 secondes quand l'onglet est affiché, au retour sur l'onglet et à son ouverture. Une nouvelle notification peut donc mettre jusqu'à une minute à apparaître. Le temps réel revient en V1.1, avec une connexion qui ne fait plus passer le jeton d'accès dans l'adresse.
+- Navigateurs pris en charge : Chrome 109 et plus, Firefox 115 et plus, Edge. Internet Explorer affiche une page blanche ; avant Chrome 108 et Firefox 101, la fenêtre de dépôt est coupée à 1366×768. Sur un autre poste en HTTP (port 8080), le bouton « Copier » ne fait rien, car le navigateur réserve le presse-papiers aux connexions chiffrées : copier l'adresse à la main, ou passer en HTTPS. Correction proposée en V1.1 (#523).
 - Écran « Gestion AuthZ », onglet des règles : il ne montre pas les droits et indique qu'ils ne sont pas modifiables sur cette installation. Le serveur garde les droits dans un fichier (`AUTHZ_BACKEND=csv`) ; c'est la personne qui installe qui les règle. En V1.1, la grille s'affiche en lecture seule tant que le serveur reste dans ce mode, puis devient modifiable par le seul super admin quand il passe en base de données.
 - Reporté en V1.2 (décision du 17/11) : désigner un lecteur d'un autre service sans lancer de circuit ; alertes de qualité et onglet « Qualité » des rapports ; accès public en HTTPS sur un serveur distant.
 - OCR léger uniquement ; le moteur complet est hors budget machine (DEC-2026-003).
 - Traces de recette : l'artefact CI `e2e-smoke-report` (14 jours) conserve les traces Playwright des tests rejoués, donc les en-têtes d'autorisation d'un jeton e2e éphémère (30 min, environnement CI détruit après le run) ; aucun compte réel n'y figure.
-- Lots non fusionnés à la coupe du 19/11 (`release/v1.0.0` = `a1c15f61`) : aucune PR de la V1.1 n'est entrée. Ce qu'on peut voir à la démonstration et qui n'est pas livré : remplacement pendant une absence (#445, #453), recherche insensible aux accents (#436), mesure des 100 000 fichiers (#473, #497), lisibilité des badges de statut (#484), focus clavier à la connexion (#446), déblocage d'un compte par l'administrateur (#394, #405). Phrases d'écart : `plan-presentation.md` § 3.
-- Disponibilité (item CDC 29) : la C6 du 19/11 est **verte**, avec 7 relevés consécutifs de 21:35:19Z à 22:05:27Z, sans échec ni trou, sur une pile construite depuis `a1c15f61` (provenance vérifiée par le contenu, empreinte `9cd06f7b`). La lecture du 21/11 est à venir.
+- Lots non fusionnés à la coupe du 19/11 (`release/v1.0.0` = `a1c15f61`) : aucune PR de la V1.1 n'est entrée. Ce qu'on peut voir à la démonstration et qui n'est pas livré :
+  - remplacement pendant une absence (#445, #453) ;
+  - recherche insensible aux accents (#436) ;
+  - mesure des 100 000 fichiers (#473, #497) ;
+  - lisibilité des badges de statut (#484) ;
+  - focus clavier à la connexion (#446) ;
+  - déblocage d'un compte par l'administrateur (#394, #405).
+
+  Environ 100 PR restent en brouillon pour la V1.1, qui commence le 24/11. Les phrases d'écart sont dans `plan-presentation.md` § 3.
+
+### Écarts d'exploitation connus
+
+- **HTTPS (item CDC 27)** : l'accès chiffré `https://localhost:8443` utilise un certificat local (mkcert) installé sur le poste de démonstration ; aucun certificat public (pas de nom de domaine, démonstration sur place). Un autre poste affiche un avertissement tant que `mkcert -install` n'y a pas été lancé. Le HTTP sur le port 8080 reste disponible. Livré par #109 ; décision du PO du 16/11 : la démonstration se fait en HTTPS.
+- **Disponibilité (item CDC 29)** : mesurée par `scripts/probe_c6.sh` (#106) du 17 au 22/11 ; relevés bruts, sans arrondi. Mesuré à ce jour :
+  - **19/11, C6 verte** : 7 relevés verts consécutifs, de 21:35:19Z à 22:05:27Z, sans échec ni trou. Ils portent sur une pile construite depuis le SHA de coupe `a1c15f61`, provenance vérifiée par le contenu. Les séries lues plus tôt dans la journée mesuraient la pile de démonstration du 16/11 (`7898387b`) : elles ne sont pas retenues.
+  - **20/11, trou de sonde** : aucun relevé de 06:29:52Z à 12:40:26Z sur la pile de démonstration (Docker arrêté, disque plein). Ce trou est compté comme un trou, pas comme un succès.
+  - **20/11, ajout du 22/11** : deux autres interruptions le même jour sur la pile de démonstration.
+    - Une coupure de 16:24:42Z à 16:30:21Z (compactage du disque Docker, accord du PO), avec un relevé en échec à 16:28:48Z (`health=000`).
+    - Un trou de veille de la machine, de 16:34:35Z au 21/11 01:33:05Z (environ 9 h).
+  - **21/11** : 139 relevés, tous verts (`health=200`), de 01:33:05Z à 13:18:27Z.
+    - Ils portent sur la pile de démonstration du 16/11 (`7898387b`, conteneurs créés le 16/11 à 22:05Z), pas sur une pile construite depuis la coupe.
+    - Le conteneur frontend a redémarré entre 11:03:05Z et 11:08:05Z, sans relevé en échec.
+    - Deux trous : de 04:09:06Z à 04:22:07Z (13 min, cause non identifiée), puis de 13:18:27Z au 22/11 10:30:28Z (1 272 min, machine en veille).
+    - Les trous sont comptés comme des trous, pas comme des succès.
+  - **Pile mesurée pour le tag** : la pile de démonstration passe sur la release après le verdict de la recette. Cette bascule ajoute une coupure, et les relevés retenus pour le tag sont ceux de la pile basculée.
+- **Déploiement sur serveur distant (item CDC 28)** : non livré dans la rc.1, décision du PO du 9/11 (démonstration sur place, mêmes conteneurs). La preuve d'installation retenue est l'essai d'installation sans Internet prévu le 25/11. La mise en service sur le serveur distant vient en V1.1, avec un accès par VPN seulement (#288) ; l'accès public en HTTPS suit en V1.2.
+- **Volumétrie (item CDC 8)** : 420 documents mesurés ; les 100 000 fichiers du cahier des charges sont mesurés en décembre.
+
+### Ce qui se règle où
+
+| À l'écran | Sur le serveur, par la personne qui installe |
+|---|---|
+| Institutions, leur organisation et leur premier administrateur (« Institutions ») | Mots de passe techniques et clé de sécurité |
+| Comptes (« Utilisateurs ») | Durée des sessions, nombre d'essais de connexion, taille maximale d'un envoi |
+| « Gestion AuthZ » : les droits ne s'y règlent pas dans cette version (voir les Limites connues) | Droits des rôles (fichier `policy.csv`) |
+| Affichage du menu (« Paramètres ») | Sauvegardes et restaurations |
+| Côté Admin Institution : plan de classement, règles de rangement, modèles, espaces | Adresse et port de l'application |
+
+Les mots de passe techniques ne passent jamais par l'écran. En V1.1, la durée des sessions, le nombre d'essais de connexion et la taille maximale d'un envoi passent à l'écran, et la grille des droits s'affiche ; elle devient modifiable par le seul super admin quand le serveur passe en base de données. Détail des réglages du serveur : `DOCS/exploitation/installation.md` § 3.
+
+### Dépendances
+
+Gel des dépendances jusqu'à la démonstration du 30/11 : les mises à jour proposées automatiquement (#110 à #113, #29, #30, #56) ne sont pas fusionnées ; reprise une par une après la démonstration (`plans/note-gel-dependances-rc1.md`).
+
+### Retour arrière (à valider par un rejeu avant le tag)
+
+1. Avant toute mise à jour : `bash ops/backup.sh` (dossier `backups/ged237-<horodatage>`).
+2. Revenir au tag précédent : `docker compose down`, `git checkout <tag précédent>`.
+3. Restaurer les données **de la sauvegarde d'avant la mise à jour** : `docker compose up -d postgres redis`, puis `bash ops/restore.sh backups/ged237-<horodatage> --wipe`, puis `docker compose up -d --build`.
+4. Contrôler : `curl -s http://localhost:8080/health` (version attendue = tag précédent) et `docker compose exec api alembic current`.
+
+On ne « descend » pas les migrations à la main : deux migrations de réparation (`a7d9e2f4c6b8`, `b8e1f3a5c7d9`) sont volontairement à sens unique (`downgrade` vide), la restauration de la sauvegarde est le seul retour arrière garanti. Cette procédure découle de `DOCS/exploitation/sauvegarde-restauration.md` et de `installation.md` § 6 ; la sauvegarde et la restauration (étapes 1 et 3) ont été rejouées le 23/11 sur la release d12c4c02 : comptages et fichiers identiques, restauration en 8 s ; l'enchaînement complet avec retour au tag précédent (étapes 2 et 4) n'a pas été rejoué.

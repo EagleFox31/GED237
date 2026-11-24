@@ -162,30 +162,36 @@ class SubmitWorkflowActionUseCase:
         await db.refresh(action_trace)
 
         # Dispatch d'événements de domaine
-        if (
-            action.outcome in [OutcomeType.accepted, OutcomeType.acknowledged]
-            and next_step is not None
-        ):
-            await self.dispatcher.dispatch(
-                "WORKFLOW_ASSIGNED",
-                {
-                    "user_id": str(next_step.assigned_to)
-                    if next_step.assigned_to
-                    else None,
-                    "tenant_id": str(document.tenant_id),
-                    "document_title": document.title,
-                    "step_name": next_step.label,
-                },
-            )
-        else:
-            await self.dispatcher.dispatch(
-                "WORKFLOW_COMPLETED_OR_RETURNED",
-                {
-                    "tenant_id": str(document.tenant_id),
-                    "document_id": str(document.id),
-                    "status": document.status,
-                },
-            )
+        # Contrat commun des événements adressés au déposant (voir listeners.py).
+        depositor_payload = {
+            "tenant_id": str(document.tenant_id),
+            "document_id": str(document.id),
+            "document_title": document.title,
+            "owner_id": str(document.owner_id) if document.owner_id else None,
+            "status": document.status,
+            "actor_id": str(actor.id),
+            "step_name": step.label,
+            "comment": action.comment,
+        }
+        if action.outcome in [OutcomeType.accepted, OutcomeType.acknowledged]:
+            if next_step is not None:
+                await self.dispatcher.dispatch(
+                    "WORKFLOW_ASSIGNED",
+                    {
+                        "user_id": str(next_step.assigned_to)
+                        if next_step.assigned_to
+                        else None,
+                        "tenant_id": str(document.tenant_id),
+                        "document_title": document.title,
+                        "step_name": next_step.label,
+                    },
+                )
+            else:
+                await self.dispatcher.dispatch("WORKFLOW_COMPLETED", depositor_payload)
+        elif action.outcome == OutcomeType.returned:
+            await self.dispatcher.dispatch("WORKFLOW_RETURNED", depositor_payload)
+        elif action.outcome == OutcomeType.rejected:
+            await self.dispatcher.dispatch("WORKFLOW_REJECTED", depositor_payload)
 
         return action_trace
 
@@ -217,11 +223,16 @@ class SubmitWorkflowActionUseCase:
     async def _cancel_pending_steps(
         self, db: AsyncSession, document_id: UUID, status: str = "cancelled"
     ):
-        """Annule ou rejette les prochaines étapes si le processus s'interrompt."""
+        """Annule ou rejette les prochaines étapes si le processus s'interrompt.
+
+        Les étapes sans destinataire (« pending_assignment ») sont closes aussi :
+        sinon elles restent dans les affectations à faire et, une fois affectées,
+        bloquent la soumission suivante du document.
+        """
         pending_result = await db.execute(
             select(WorkflowStep).where(
                 WorkflowStep.document_id == document_id,
-                WorkflowStep.status == "pending",
+                WorkflowStep.status.in_(("pending", "pending_assignment")),
             )
         )
         for pending_step in pending_result.scalars().all():

@@ -18,6 +18,7 @@ import {
 } from './session';
 import { buildApiError, buildNetworkError, type ApiErrorOptions } from './errorAdapter';
 import { refreshOutcome } from './refreshOutcome';
+import { isAbortError } from './abort';
 
 /** Session refusée par le serveur : déconnexion, avec le message « session expirée » à l'écran de connexion. */
 const expireSession = (): void => {
@@ -40,7 +41,10 @@ export const fetchWithRefresh = async (
     try {
         response = await fetch(url, options);
     } catch (err) {
-        // Erreur réseau (TypeError "Failed to fetch", abort, DNS…).
+        // Annulation voulue par l'appelant (filtre changé, page quittée) : relancée telle quelle,
+        // sans toast. L'appelant l'ignore en testant isAbortError / DOMException AbortError.
+        if (isAbortError(err)) throw err;
+        // Erreur réseau (TypeError "Failed to fetch", DNS…).
         // Pousse au bus (sauf appelant silencieux) ET rejette pour que le call site puisse aussi gérer.
         throw buildNetworkError(err, silent);
     }
@@ -93,6 +97,7 @@ export const fetchWithRefresh = async (
     try {
         return await fetch(url, { ...options, headers: newHeaders });
     } catch (err) {
+        if (isAbortError(err)) throw err;
         throw buildNetworkError(err);
     }
 };
