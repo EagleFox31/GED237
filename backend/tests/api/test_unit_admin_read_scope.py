@@ -176,8 +176,8 @@ async def test_every_listing_shows_the_same_scope(
     if role == "collaborator":
         assert workflows.status_code == 403
     else:
-        steps = len(active) + len(trashed)
-        assert workflows.json()["active_workflow_steps"] == steps
+        # Circuits on trashed documents are left out (#536).
+        assert workflows.json()["active_workflow_steps"] == len(active)
     assert readable == jobs
 
 
