@@ -148,7 +148,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
   };
 
   const handleRememberMatriculeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const checked = e.target.checked;
+    const { checked } = e.target;
     setRememberMatricule(checked);
     if (!checked) {
       forgetStoredMatricule();
