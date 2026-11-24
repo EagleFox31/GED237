@@ -53,6 +53,8 @@ export const workflowsApi = {
             `/workflows/document/${documentId}/steps`,
             { method: 'POST', body: JSON.stringify(steps) },
             'Création des étapes de workflow impossible',
+            // 409 : un circuit est déjà ouvert sur ce document (le serveur répond en anglais).
+            { statusMessages: { 409: 'Ce document est déjà en cours de validation.' } },
         ),
 
     getWorkflowSteps: (documentId: string): Promise<any[]> =>
