@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.authz import authorize_or_403
+from app.core.authz import authorize_or_403, can_perform
 from app.core.database import get_db
 from app.services.unit_admin_scope import is_unit_admin, unit_admin_scope_ids
 from app.core.dependencies import get_current_user
@@ -380,6 +380,17 @@ def _rule_column_values(payload, **dump_kwargs) -> dict:
     return values
 
 
+def _same_rule_value(field: str, current, incoming) -> bool:
+    """An empty id list and null both mean "no restriction" (REC-11).
+
+    Rows created from the UI keep [] while the export writes null, so a plain
+    equality reported unchanged rules as updates on every re-import.
+    """
+    if field in _RULE_JSONB_ID_LISTS:
+        return (current or None) == (incoming or None)
+    return current == incoming
+
+
 def _classification_rule_query():
     return select(ClassificationRule).options(
         selectinload(ClassificationRule.document_category),
@@ -432,13 +443,26 @@ async def _validate_simulation_context(
             raise HTTPException(status_code=400, detail="Utilisateur source invalide.")
 
 
+async def _authorize_taxonomy_read(user: User, *, include_inactive: bool) -> None:
+    """Domains and activities are the filters of the Spaces view (SC-LEC-02).
+
+    Anyone who can browse the spaces may read the active ones; inactive entries
+    and everything else under classification_rules (rules, export, simulate)
+    stay with the rule administrators.
+    """
+    if include_inactive or await can_perform(user, "classification_rules", "read"):
+        await authorize_or_403(user, "classification_rules", "read")
+        return
+    await authorize_or_403(user, "spaces", "read")
+
+
 @router.get("/domains", response_model=list[ClassificationDomainRead])
 async def list_classification_domains(
     include_inactive: bool = False,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await authorize_or_403(current_user, "classification_rules", "read")
+    await _authorize_taxonomy_read(current_user, include_inactive=include_inactive)
     stmt = select(ClassificationDomain).where(
         ClassificationDomain.tenant_id == current_user.tenant_id
     )
@@ -524,7 +548,7 @@ async def list_classification_activities(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await authorize_or_403(current_user, "classification_rules", "read")
+    await _authorize_taxonomy_read(current_user, include_inactive=include_inactive)
     stmt = (
         select(ClassificationActivity)
         .options(selectinload(ClassificationActivity.domain))
@@ -533,7 +557,14 @@ async def list_classification_activities(
     if domain_id:
         stmt = stmt.where(ClassificationActivity.domain_id == domain_id)
     if not include_inactive:
-        stmt = stmt.where(ClassificationActivity.is_active.is_(True))
+        # Deactivating a domain leaves its activities active: hide them with their domain.
+        stmt = stmt.join(
+            ClassificationDomain,
+            ClassificationDomain.id == ClassificationActivity.domain_id,
+        ).where(
+            ClassificationActivity.is_active.is_(True),
+            ClassificationDomain.is_active.is_(True),
+        )
     stmt = stmt.order_by(ClassificationActivity.name.asc())
     result = await db.execute(stmt)
     return result.scalars().all()
@@ -833,7 +864,10 @@ async def import_classification_rules(
             planned.append(("create", code, values))
             continue
         # A matched rule keeps its own code: the import never renames it.
-        if all(getattr(current, field) == value for field, value in values.items()):
+        if all(
+            _same_rule_value(field, getattr(current, field), value)
+            for field, value in values.items()
+        ):
             record(current.code, "skip", "identique")
         elif mode == "create_only":
             record(current.code, "skip", "existe déjà")

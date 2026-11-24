@@ -64,13 +64,13 @@ test.describe.serial('Feature: Cycle de validation (SC-VAL-01..04)', () => {
     }
   });
 
-  test('SC-VAL-02 - Given une tâche, When Valider, Then elle quitte la pile sans erreur', async ({ page }) => {
-    await card(page, TO_APPROVE).getByRole('button', { name: 'Valider' }).click();
+  test('SC-VAL-02 - Given une tâche de visa, When Viser, Then elle quitte la pile sans erreur', async ({ page }) => {
+    await card(page, TO_APPROVE).getByRole('button', { name: 'Viser', exact: true }).click();
     await expect(card(page, TO_APPROVE)).toHaveCount(0);
   });
 
   test('SC-VAL-03 - Given Rejeter, When motif vide puis motif saisi, Then confirmation bloquée puis tâche traitée', async ({ page }) => {
-    await card(page, TO_REJECT).getByRole('button', { name: 'Rejeter' }).click();
+    await card(page, TO_REJECT).getByRole('button', { name: 'Rejeter', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Rejeter le document' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Confirmer le rejet' })).toBeDisabled();

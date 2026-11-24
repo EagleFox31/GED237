@@ -982,3 +982,134 @@ Dans les deux cas, la documentation décrit un réglage qui ne fait rien en Dock
 **Prévention** — `verif-file.sh` contrôle maintenant, en 4e point, les LESSON ajoutées par chaque PR ouverte (`git diff origin/main...origin/<branche>`). Il sort en erreur si un même numéro désigne une autre leçon sur `main` ou dans une autre PR. Le même titre est permis dans des PR empilées. Il faut lancer `git fetch origin` avant le contrôle.
 **Leçon généralisée** — Un identifiant séquentiel attribué en parallèle par plusieurs branches entre en collision dès que deux branches partent du même état. Il faut soit le vérifier contre toutes les branches ouvertes, soit l'attribuer à la fusion.
 **Évolution de standard** — Avant de prendre un numéro de LESSON ou de DEC, lancer `verif-file.sh` ou demander le numéro à O, qui tient la file.
+
+### LESSON-2026-084 — Rôle × page : /spaces n'était testé qu'en admin, le Manager arrivait sur un service interdit
+
+- **Date :** 2026-11-22
+- **Catégorie :** testing / frontend
+- **Statut :** resolved (test `frontend/e2e/specs/uat/spaces-manager.spec.ts`)
+- **Liens :** REC-04 (recette rec10), `frontend/profiles/tenant-admin/pages/SpacesPage.tsx`, `backend/app/api/v1/endpoints/documents.py` (`list_workspace_documents`)
+
+**Contexte** — La page des espaces documentaires (/spaces) est ouverte à tous les rôles. Les tests UAT `spaces-*` se connectent tous en `tenant_admin`.
+**Échec / near miss** — En recette, le Manager (MGR001, rattaché à MINFI-DAF) arrive sur le Cabinet du Ministre, racine de l'arbre : la page affiche un refus d'accès en anglais, doublé d'un toast. L'appel à la liste des utilisateurs, que ce rôle ne peut pas lire, déclenche aussi un toast d'erreur.
+**Cause racine** — La page ouvre le premier nœud de l'arbre, qui montre toute l'institution, alors que le serveur limite le Manager et le Lecteur à leur service. Aucun test ne jouait la page avec un autre rôle que l'admin : le défaut n'apparaissait qu'en recette.
+**Résolution** — La page ouvre le service de l'utilisateur (`orgUnitId`) quand il figure dans l'arbre, sinon la racine. La liste des utilisateurs est chargée en mode silencieux. Un refus d'accès (403) s'affiche dans la page en français, sans toast. Le serveur n'est pas modifié.
+**Prévention** — `spaces-manager.spec.ts` se connecte en Manager. Il vérifie le service ouvert (MINFI-DAF), l'absence de bandeau, de toast et de réponse 4xx sur `/api/v1/spaces/*`, puis le message en français sur le service parent.
+**Leçon généralisée** — Une page ouverte à plusieurs rôles se teste avec chacun des rôles dont le serveur réduit la portée, pas seulement avec l'admin. Pour une nouvelle page, il faut au moins un test par rôle à portée réduite.
+
+### LESSON-2026-086 — `git archive` sous Windows : les scripts shell arrivent en CRLF sur le serveur et cassent le build
+
+- **Date :** 2026-11-23
+- **Catégorie :** ops / déploiement
+- **Statut :** resolved (commande d'archive fixée)
+- **Liens :** mise en ligne de la démo du 22-23/11
+
+**Contexte** — Pour la mise en ligne, le code est envoyé au serveur sous forme d'archive produite par `git archive` depuis un poste Windows, puis les images sont construites sur le serveur.
+**Échec / near miss** — Le build échoue sur le serveur : les scripts shell de l'archive se terminent par CRLF, et l'interpréteur refuse leur première ligne.
+**Cause racine** — Sur ce poste (Git for Windows 2.56, `core.autocrlf=true` au niveau système), `git archive` sort les fichiers texte en CRLF. Le `.gitattributes` du dépôt (`* text=auto eol=lf`, LESSON-2026-003) ne l'empêche pas : l'index et l'extraction sont en LF, mais l'archive ne l'est pas. Mesure du 23/11 sur `scripts/push_image.sh` (110 lignes), en comptant les CR dans l'archive :
+- 110 avec `core.autocrlf=true` ;
+- 110 avec `core.autocrlf=false` seul ;
+- 110 avec une règle supplémentaire `*.sh text eol=lf` ;
+- 110 avec `--worktree-attributes` ;
+- 0 avec `-c core.autocrlf=false -c core.eol=lf` ;
+- 0 avec `-c core.autocrlf=input`.
+**Résolution** — Archive refaite avec `git -c core.autocrlf=false -c core.eol=lf archive …`.
+**Prévention** — Toute archive destinée à un serveur Linux se produit avec `git -c core.autocrlf=false -c core.eol=lf archive`. Vérification avant l'envoi : `tar -xOzf <archive> <script.sh> | grep -c $'\r'` doit renvoyer 0.
+**Leçon généralisée** — Un artefact produit sous Windows pour Linux hérite des réglages du poste. Un `.gitattributes` correct ne suffit pas : il faut fixer les options de conversion dans la commande elle-même, puis contrôler l'artefact, pas le dépôt.
+
+### LESSON-2026-087 — `$$` dans une requête SQL passée en argument de ssh : remplacé par un numéro de processus
+
+- **Date :** 2026-11-23
+- **Catégorie :** ops / shell
+- **Statut :** resolved (requête envoyée par l'entrée standard)
+- **Liens :** mise en ligne de la démo du 22-23/11
+
+**Contexte** — Une requête SQL contenant un bloc entre `$$` (corps de fonction ou bloc `DO`) est lancée sur le serveur par `ssh <hôte> "docker exec <base> psql -c '…'"`.
+**Échec / near miss** — PostgreSQL répond « trailing junk » : la requête reçue n'est pas celle qui a été écrite.
+**Cause racine** — La commande traverse deux shells : le shell local, puis celui de l'hôte. Dans une chaîne entre guillemets doubles, `$$` est développé en numéro de processus avant même d'atteindre psql.
+**Résolution** — La requête passe par un heredoc protégé sur l'entrée standard de `docker exec -i <base> psql …`. Aucun `$` n'est interprété en route.
+**Prévention** — Une requête ou un script envoyé par ssh ne passe jamais en argument : il va sur l'entrée standard de `docker exec -i` (ou de `bash -s`), par un heredoc protégé. `scripts/push_image.sh` applique ce principe pour son étape distante.
+**Leçon généralisée** — Un texte qui contient `$` ne doit traverser aucun shell. Le faire passer par l'entrée standard plutôt que de l'échapper à la main pour deux niveaux d'interprétation.
+
+### LESSON-2026-088 — « CI Gate » vert alors que l'E2E tournait encore
+
+- **Date :** 2026-11-23
+- **Catégorie :** ci / process
+- **Statut :** resolved (#583 : `e2e` dans les `needs` du gate)
+- **Liens :** `.github/workflows/ci.yml` (job `gate`), DEC-2026-002, #579, #583, `scripts/ci_gate_check.sh`
+
+**Contexte** — Les fusions se décident sur le contrôle requis « CI Gate ».
+**Échec / near miss** — « CI Gate » était vert alors que des jobs « E2E smoke (Playwright) » tournaient encore. Une fusion à ce moment-là n'aurait pas attendu leur résultat.
+**Cause racine** — L'E2E est volontairement absent des `needs` du job `gate` : la dérogation RAIDER-D (DEC-2026-002) le rendait non bloquant jusqu'au 2026-11-21. Le commentaire du workflow prévoit de l'ajouter ensuite, mais cela n'a pas été fait à l'échéance. Un E2E rouge ne rend donc pas non plus le gate rouge.
+**Résolution** — Les fusions attendent qu'aucun contrôle ne soit en cours. Puis #583 (23/11) ajoute `e2e` aux `needs` du job `gate`, qui reste en `if: always()`. Un E2E en échec ou annulé fait échouer le gate ; un E2E écarté par la carte d'impact le laisse passer.
+**Prévention** — `scripts/test_ci_gate_check.sh`, joué en CI, couvre un E2E rouge, annulé et écarté. Avant une fusion, `gh pr checks <n>` ne doit toujours montrer aucun contrôle `pending` ni `fail`.
+**Leçon généralisée** — Une dérogation datée doit avoir une action de clôture suivie. Un contrôle agrégé ne garantit que ce dont il dépend vraiment : lire ses `needs` avant de s'y fier.
+
+### LESSON-2026-089 — Comportement décrit au PO sans lire le code : « Documents en cours » comptait aussi les brouillons
+
+- **Date :** 2026-11-23
+- **Catégorie :** process / communication
+- **Statut :** resolved (#576)
+- **Liens :** #573, #576, `backend/app/services/reports_service.py` (`IN_PROGRESS_STATUSES`)
+
+**Contexte** — Le PO demande ce que recouvre le chiffre « Documents en cours » des rapports.
+**Échec / near miss** — La réponse donnée est « les documents en validation seulement ». En réalité, le calcul comptait aussi les brouillons. Or tout document déposé naît brouillon : sur le jeu de démo, « en cours » valait le total des documents suivis.
+**Cause racine** — Le comportement a été décrit d'après le libellé et l'intention, sans lire la constante qui alimente le calcul.
+**Résolution** — Décision du PO (#573, option C). #576 limite « en cours » aux documents en validation ou revenus pour correction, et expose un chiffre séparé « À ranger ».
+**Prévention** — Avant de décrire un chiffre ou un comportement au PO, lire le calcul (fichier et ligne) et le citer dans la réponse. Sans lecture, le dire : « à vérifier dans le code ».
+**Leçon généralisée** — Une affirmation au PO sur le comportement du produit est une preuve comme une autre : elle s'appuie sur le code lu, pas sur le libellé.
+
+### LESSON-2026-090 — `push-image.sh` : l'ancienne image restait sur le serveur, et l'image chargée pouvait être retirée
+
+- **Date :** 2026-11-23
+- **Catégorie :** ops / déploiement
+- **Statut :** resolved (`scripts/push_image.sh`, test `scripts/test_push_image.sh` en CI)
+- **Liens :** `scripts/push_image.sh`, `scripts/test_push_image.sh`, `.github/workflows/ci.yml` (job `workflows`)
+
+**Contexte** — L'image de l'application est transférée au serveur de démonstration par un script local, hors dépôt. Il envoie l'archive par morceaux et reprend un transfert interrompu, puis exécute `docker load`, `docker tag <image> <tag distant>` et `docker rmi <image>`.
+**Échec / near miss** — Relecture du script :
+- `docker rmi <image>` retire seulement le nom de chargement. L'ancienne image du tag distant restait sur le disque, sans nom, à chaque mise en ligne.
+- Si le nom local et le tag distant étaient identiques, ce même `rmi` retirait l'image qu'on venait de charger.
+- Le découpage local était réutilisé sans vérifier qu'il correspondait encore à la même image.
+- Le script codait en dur l'hôte et la clé, et un nom d'image dans son affichage final.
+**Cause racine** — Le script a été écrit pour un seul transfert, sans test, en supposant que retirer un nom libère l'image.
+**Résolution** — `scripts/push_image.sh` :
+- l'hôte, la clé et la commande docker distante viennent de l'environnement ;
+- un second transfert identique ne fait rien ;
+- le découpage est refait si l'id de l'image change ;
+- le nom de chargement n'est retiré que s'il diffère du tag distant ;
+- l'ancienne image est supprimée par son id (`docker rmi` nominatif, jamais de prune) quand aucun conteneur ne l'utilise ; sinon, la commande à lancer après le redémarrage est affichée.
+**Prévention** — `scripts/test_push_image.sh` tourne en CI avec de faux docker, ssh et scp. Il couvre le premier transfert, le no-op au second passage, la reprise sans renvoi, le découpage périmé, l'ancienne image encore utilisée ou encore nommée, et le nom identique. Si l'ancienne image n'est plus supprimée, le test échoue (vérifié par mutation).
+**Leçon généralisée** — Un script d'exploitation qui touche un serveur entre dans le dépôt avec un test sans réseau. Il est réglé par l'environnement et n'efface que ce qu'il a lui-même remplacé, désigné par son id.
+
+### LESSON-2026-091 — Une PR validée a rendu périmé un test uat qui ne tourne que la nuit
+
+- **Date :** 2026-11-23
+- **Catégorie :** ci / tests e2e
+- **Statut :** open (correctif de la spec chez F ; garde-fou prévu après le tag)
+- **Liens :** #580 (commit `297998e0`), `frontend/e2e/specs/uat/manager-reports.spec.ts`, `.github/workflows/e2e-uat-nightly.yml`, `docker-compose.e2e.yml` (`E2E_ARGS`), run 45131072482
+
+**Contexte** — #580 donne volontairement l'onglet « Synthèse » des rapports au manager et à l'admin de service. Elle a été validée par Q, et sa CI était verte (E2E smoke compris). Elle a été fusionnée sur `release/v1.0.0` le 23/11 à 07:02Z.
+**Échec / near miss** — L'essai à blanc du tag, le 23/11 à 07:26Z, a fait tourner l'uat à la main sur la release : 93 réussis et 1 échec, reproduit à chaque reprise. `manager-reports.spec.ts:29` attend encore 0 onglet « Synthèse ». Le contrôle suivant ne s'exécute plus : aucun appel de toute l'institution côté manager (ligne 32), c'est-à-dire la garde de périmètre. Une veille de tag, le trou est donc double : un test rouge et une garde de sécurité muette.
+**Cause racine** — Les specs `e2e/specs/uat/` ne tournent que dans `e2e-uat-nightly.yml`. Ce workflow est programmé sur la branche par défaut seulement, et lancé à la main sur une release. Le job e2e des PR lance seulement `--project=smoke` (valeur par défaut d'`E2E_ARGS`). La carte d'impact ne relie aucun chemin du code aux specs uat. Une PR peut donc changer un écran couvert par l'uat sans qu'aucun contrôle de la PR ne lance ce test.
+**Résolution** — Spec mise à jour par F, après vérification des appels de la Synthèse côté manager. Un seul uat est relancé sur la tête corrigée avant le tag.
+**Prévention** — À vérifier après le tag :
+1. Le job e2e des PR lance aussi les specs uat que touche la PR, d'après une table déclarative chemins → specs dans `.github/appfactory-impact.json`. Un chemin frontend absent de la table lance tout l'uat.
+2. `scripts/check-impact-gates.py` échoue si une spec de `e2e/specs/uat/` n'est couverte par aucune entrée de la table.
+3. Mutation : une PR qui ne modifie que `ReportsPage.tsx` doit faire tourner `manager-reports.spec.ts` dans son job e2e.
+Jusque-là (règle de O du 23/11) : toute PR vers la release qui change un écran ou un droit passe, avant sa fusion, un uat complet lancé à la main sur sa tête (`gh workflow run e2e-uat-nightly.yml --ref <branche>`).
+**Leçon généralisée** — Un test qui ne tourne pas sur la PR ne protège pas la PR. Une suite planifiée qui garde un contrat (périmètre, droits) doit pouvoir être déclenchée par l'impact du changement. Sinon, elle n'arrête rien avant la fusion : elle constate après coup.
+
+### LESSON-2026-092 — Report de la release vers main : « prendre un côté » sur un conflit de doc a effacé des lignes de l'autre côté
+
+- **Date :** 2026-11-24
+- **Catégorie :** git / fusion de documentation
+- **Statut :** resolved (commit de correction sur #620)
+- **Liens :** PR #620, relecture de Q du 24/11, `gestion-projet/innovateur/plan-presentation.md`, `/c/tmp/report-lignes-perdues.md`
+
+**Contexte** — #620 reporte `release/v1.0.0` dans `main` par une fusion. Les 10 conflits étaient tous dans la doc. Ils ont été résolus fichier par fichier en gardant la version d'un côté (`--theirs` ou `--ours`), selon la table 6.1 du plan de release.
+**Échec / near miss** — Q a relevé que la tête perdait des lignes. Dans `plan-presentation.md`, 10 lignes de la release manquaient : section 3.1, lignes 18 à 21, note #614, versions release des points 17 et OCR. Dans les 7 fichiers résolus côté release, 89 lignes ajoutées sur `main` après la coupe disparaissaient. Les contrôles faits (0 marqueur, code identique à la release, suite serveur verte) ne voyaient rien.
+**Cause racine** — Un fichier en conflit n'est pas forcément une copie à remplacer : chaque côté peut avoir ajouté des lignes hors des blocs en conflit. Garder un côté efface tous les ajouts de l'autre, y compris ceux que git avait fusionnés sans conflit. La table de résolution disait quel côté garder, pas ce que ce choix effaçait.
+**Résolution** — Les lignes perdues ont été listées par fichier, en comparant à la base de fusion (lignes de chaque côté absentes de la base et de la tête). L'auteur de la doc a tranché ligne par ligne. La correction tient en un seul commit par-dessus la fusion, sans réécrire l'historique.
+**Prévention vérifiable** — Avant de pousser une fusion où un conflit est résolu en gardant un côté, compter pour chaque fichier les lignes de l'autre côté absentes de la base et du résultat : `comm -23 <(git show OTHER:f | sort -u) <(git show HEAD:f | sort -u) | comm -23 - <(git show BASE:f | sort -u)`. Tout compte non nul est écrit dans le corps de la PR, avec la décision de l'auteur de la doc.
+**Leçon généralisée** — « Aucun marqueur » et « code identique » ne prouvent pas une fusion de doc. La preuve est le compte des lignes que chaque choix efface, rendu avant de pousser.

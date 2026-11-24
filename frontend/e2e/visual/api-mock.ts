@@ -6,6 +6,7 @@ import type {
   ClassificationDomain,
   ClassificationRule,
   DocumentCategory,
+  PendingWorkflowTask,
   Tenant,
   TenantMetrics,
 } from '../../types';
@@ -67,6 +68,9 @@ const rules = [] satisfies ClassificationRule[];
 const categories = [] satisfies DocumentCategory[];
 
 const users = [] satisfies BackendUser[];
+// Coque : badge des tâches en attente et droits évalués par le serveur (aucun droit accordé, aucune tâche).
+const pendingTasks = [] satisfies PendingWorkflowTask[];
+const permissions = {} satisfies Record<string, boolean>;
 // Services encore typés `any[]` (org-units, gedrules) : une liste vide reste valable quel que soit le contrat.
 const untypedEmptyList: readonly unknown[] = [];
 
@@ -89,6 +93,9 @@ export const API_ROUTES: readonly ApiRoute[] = [
   apiRoute<ClassificationRule[]>(/^\/classification-rules\/rules$/, rules),
   apiRoute<DocumentCategory[]>(/^\/categories$/, categories),
   apiRoute<BackendUser[]>(/^\/users\/?$/, users),
+  apiRoute<PendingWorkflowTask[]>(/^\/workflows\/pending$/, pendingTasks),
+  // La requête porte `?checks=…` : le motif ne voit que le chemin.
+  apiRoute<Record<string, boolean>>(/^\/authz\/me\/permissions$/, permissions),
   apiRoute(/^\/org-units\/?$/, untypedEmptyList),
   apiRoute(/^\/gedrules\/templates$/, untypedEmptyList),
 ];
@@ -127,12 +134,17 @@ export async function mockApi(page: Page, { omit = [] }: MockApiOptions = {}): P
   return unmocked;
 }
 
-/** Session tenant_admin sans connexion réelle : mêmes clés que `persistAuthTokens`. */
-export async function signInAsTenantAdmin(page: Page): Promise<void> {
+/** Session sans connexion réelle pour un profil donné : mêmes clés que `persistAuthTokens`. */
+export async function signInAs(page: Page, userProfile: UserProfile): Promise<void> {
   await page.addInitScript((profile) => {
     for (const key of ['access_token', 'refresh_token', 'token']) {
       sessionStorage.setItem(key, 'visual-capture-token');
     }
     sessionStorage.setItem('user_profile', JSON.stringify(profile));
-  }, tenantAdminProfile);
+  }, userProfile);
+}
+
+/** Session tenant_admin sans connexion réelle. */
+export async function signInAsTenantAdmin(page: Page): Promise<void> {
+  await signInAs(page, tenantAdminProfile);
 }

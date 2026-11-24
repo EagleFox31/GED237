@@ -38,6 +38,7 @@ from app.models.classification_domain import ClassificationDomain
 from app.models.classification_rule import ClassificationRule
 from app.models.document import Document
 from app.models.document_category import DocumentCategory
+from app.services.notifications.listeners import register_all_listeners
 from app.models.document_version import DocumentVersion
 from app.models.gedrules import (
     AssignmentScope,
@@ -67,6 +68,8 @@ class Seeder:
         self.db = db
         self.tenant = tenant
         self.stats: Counter[str] = Counter()
+        # How a new document enters its circuit; the upload endpoint's path by default.
+        self.route = _run_routing
 
     # ── lookups ─────────────────────────────────────────────────────────────
     async def _one(self, stmt, what: str):
@@ -320,7 +323,7 @@ class Seeder:
                     file_size=size,
                     mime_type="application/pdf",
                     document_category_id=category.id,
-                    tags=["e2e"],
+                    tags=item.get("tags", ["e2e"]),
                     owner_id=owner.id,
                     tenant_id=self.tenant.id,
                     org_unit_id=owner.org_unit_id,
@@ -364,7 +367,7 @@ class Seeder:
         await self.db.commit()
         if not item.get("trashed"):
             # The upload endpoint routes through the DOCUMENT_CREATED listener: same use case.
-            await _run_routing(self.db, document.id)
+            await self.route(self.db, document.id)
 
 
 def _pdf_upload(filename: str, text: str) -> UploadFile:
@@ -448,6 +451,9 @@ def main() -> int:
     parser.add_argument("--profile", default="e2e")
     args = parser.parse_args()
     print(f"=== E2E seed: {args.manifest} (profile {args.profile}) ===")
+    # As at API start (app/main.py): without it, the routing's "new task" event has no listener
+    # and a seeded open step leaves its assignee's bell empty.
+    register_all_listeners()
     try:
         stats = asyncio.run(seed(load_manifest(args.manifest, args.profile)))
     except ManifestError as exc:

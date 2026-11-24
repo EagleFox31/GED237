@@ -8,8 +8,9 @@ import { Tooltip } from '../../../components/ui/Tooltip';
 import { ConfirmationModal } from '../../../components/ui/ConfirmationModal';
 import { IngestWatchNotice } from './IngestWatchNotice';
 import { UI_TOOLTIPS } from '../../../content/uiTooltips';
+// Tailles en français (Ko, Mo, Go) ; le formateur de `types` écrit KB et MB.
+import { formatFileSize } from '../../../lib/uploadFeedback';
 import {
-  formatFileSize,
   ImportCommitResponse,
   ImportJobItem,
   ImportJobItemStatus,
@@ -31,11 +32,10 @@ import {
   LocalWriteResult,
   pickLocalDirectory,
   prepareBusinessRulesForLocalMatching,
+  probableCopiesNotice,
   supportsFileSystemAccess,
   writeArrangedToDirectory,
-  writeManifestToDirectory,
 } from '../../../services/localOrganizer';
-import { SANS_DATE } from '../../../services/localOrganizer/constants';
 import {
   getLibraryDestinationHandle,
   getLibraryRun,
@@ -731,9 +731,11 @@ const DirectoryIngestion: React.FC = () => {
   // Chargement paresseux : règles métier + référentiel domaines / activités
   // (plan de classement) pour la stratégie « intelligent » — tout reste
   // évalué localement après coup ; seul ce fetch touche le réseau.
+  // `isLoadingLocalReference` n'est pas une dépendance : le passer à true relançait l'effet, dont le
+  // nettoyage annulait l'appel en cours ; la réponse était ignorée et « Chargement… » restait affiché.
+  // Une seule demande par entrée en mode local ; `localRules` renseigné clôt le chargement.
   useEffect(() => {
-    if (goal !== 'local') return;
-    if (localRules !== null || isLoadingLocalReference) return;
+    if (goal !== 'local' || localRules !== null) return;
     let cancelled = false;
     setIsLoadingLocalReference(true);
     Promise.allSettled([
@@ -768,9 +770,11 @@ const DirectoryIngestion: React.FC = () => {
         if (!cancelled) setIsLoadingLocalReference(false);
       });
     return () => {
+      // Sortie du mode local avant la réponse : la demande sera refaite au retour.
       cancelled = true;
+      setIsLoadingLocalReference(false);
     };
-  }, [goal, localRules, isLoadingLocalReference]);
+  }, [goal, localRules]);
 
   // Aperçu de l'arborescence proposée (recalculé quand la sélection, la
   // stratégie ou les règles changent). Mémoïsé pour éviter de retrier à
@@ -786,6 +790,11 @@ const DirectoryIngestion: React.FC = () => {
   const effectiveLocalTree = useMemo(
     () => (localTree ? applyLocalFolderPathOverrides(localTree, localPathOverrides) : null),
     [localTree, localPathOverrides],
+  );
+
+  const localCopiesNotice = useMemo(
+    () => (effectiveLocalTree ? probableCopiesNotice(effectiveLocalTree.files) : null),
+    [effectiveLocalTree],
   );
 
   const localAmbiguousFiles = useMemo(() => {
@@ -861,10 +870,8 @@ const DirectoryIngestion: React.FC = () => {
             writeRoot = await localDirHandle.getDirectoryHandle(safeWrapper, { create: true });
           }
         }
+        // Pas de fichier technique dans le dossier de l'utilisateur : la liste reste disponible dans la Bibliothèque.
         const result = await writeArrangedToDirectory(writeRoot, treeToWrite, (p) => setLocalProgress(p));
-        writeManifestToDirectory(writeRoot, treeToWrite, 'json').catch((manifestErr) => {
-          console.warn('Manifest rangement local non écrit :', manifestErr);
-        });
         setLocalResult(result);
         setLocalResultMode('fsa');
         mode = 'fsa';
@@ -1170,7 +1177,7 @@ const DirectoryIngestion: React.FC = () => {
         onConfirm={openDirectoryPicker}
       />
 
-      <div className="rounded-[3rem] border border-slate-200 bg-white shadow-[0_18px_48px_rgba(15,23,42,0.06)] p-8 md:p-10 space-y-8">
+      <div className="rounded-[3rem] border border-slate-200 bg-white shadow-[0_18px_48px_rgba(15,23,42,0.06)] p-4 sm:p-8 md:p-10 space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {WIZARD_STEPS.map((step) => {
             const isCurrent = currentStep === step.id;
@@ -1214,16 +1221,21 @@ const DirectoryIngestion: React.FC = () => {
             <span className="material-symbols-outlined text-base text-slate-400">inventory_2</span>
             {selectedFiles.length > 0 ? `${selectedFiles.length} fichier(s) • ${formatFileSize(totalSelectedSize)}` : 'Aucun fichier prêt'}
           </span>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-2 text-slate-600">
-            <span className="material-symbols-outlined text-base text-slate-400">place_item</span>
-            {SOURCE_SCOPE_OPTIONS.find((option) => option.value === sourceScope)?.label || sourceScope}
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-2 text-slate-600">
-            <span className="material-symbols-outlined text-base text-slate-400">domain</span>
-            {sourceScope === 'person'
-              ? (selectedUser?.full_name || 'Agent à choisir')
-              : (orgUnitsById.get(resolvedTargetOrgUnitId) || (requiresTargetOrgUnit ? 'Service à choisir' : 'Service de votre profil'))}
-          </span>
+          {/* Portée et service ne concernent que l'envoi au serveur : rien n'est envoyé en rangement local. */}
+          {goal !== 'local' && (
+            <>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-2 text-slate-600">
+                <span className="material-symbols-outlined text-base text-slate-400">place_item</span>
+                {SOURCE_SCOPE_OPTIONS.find((option) => option.value === sourceScope)?.label || sourceScope}
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-3 py-2 text-slate-600">
+                <span className="material-symbols-outlined text-base text-slate-400">domain</span>
+                {sourceScope === 'person'
+                  ? (selectedUser?.full_name || 'Agent à choisir')
+                  : (orgUnitsById.get(resolvedTargetOrgUnitId) || (requiresTargetOrgUnit ? 'Service à choisir' : 'Service de votre profil'))}
+              </span>
+            </>
+          )}
           {previewJob && (
             <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 border border-blue-100 px-3 py-2 text-blue-700">
               <span className="material-symbols-outlined text-base">rule</span>
@@ -1254,7 +1266,7 @@ const DirectoryIngestion: React.FC = () => {
           </div>
         )}
 
-        <div className="rounded-[2.5rem] border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.05)] p-8 md:p-10 space-y-8">
+        <div className="rounded-[2.5rem] border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.05)] p-4 sm:p-8 md:p-10 space-y-8">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-lg">
@@ -1837,16 +1849,40 @@ const DirectoryIngestion: React.FC = () => {
                   </p>
                 </div>
               ) : null}
-              <div className="rounded-[2rem] border-2 border-slate-100 bg-white p-5">
+              <div className="rounded-[2rem] border-2 border-slate-100 bg-white p-4 sm:p-5">
                 <div className="mb-3 flex items-start justify-between gap-4">
                   <div>
                     <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Étape 3 · Aperçu</p>
-                    <h3 className="mt-1 text-lg font-black uppercase italic tracking-tight text-slate-900">
+                    <h3 className="mt-1 text-base sm:text-lg font-black uppercase italic tracking-tight text-slate-900 break-words">
                       Arborescence proposée
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
                       {effectiveLocalTree.total} fichier(s) · {formatFileSize(effectiveLocalTree.totalBytes)} · {effectiveLocalTree.folders.length} dossier(s) à créer
                     </p>
+                    {localCopiesNotice ? (
+                      <Tooltip
+                        side="bottom"
+                        align="left"
+                        className="mt-1.5"
+                        content={
+                          <span>
+                            <span className="block font-bold text-slate-700">Copies probables :</span>
+                            {localCopiesNotice.names.map((name, index) => (
+                              <span key={`${name}-${index}`} className="block truncate" title={name}>{name}</span>
+                            ))}
+                          </span>
+                        }
+                      >
+                        <button
+                          type="button"
+                          data-testid="local-probable-copies"
+                          className="inline-flex items-start gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-left text-[11px] font-semibold text-amber-900 hover:border-amber-300"
+                        >
+                          <span className="material-symbols-outlined text-[14px] leading-4" aria-hidden>content_copy</span>
+                          <span>{localCopiesNotice.message}</span>
+                        </button>
+                      </Tooltip>
+                    ) : null}
                   </div>
                   <span className="material-symbols-outlined text-3xl text-slate-300">account_tree</span>
                 </div>
@@ -1927,10 +1963,10 @@ const DirectoryIngestion: React.FC = () => {
                 ) : (
                   <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white max-h-96 overflow-auto custom-scrollbar">
                     {effectiveLocalTree.folders.map((folder) => (
-                      <li key={folder.path} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                        <div className="flex items-center gap-2 min-w-0">
+                      <li key={folder.path} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5">
+                        <div className="flex min-w-[8rem] flex-1 items-center gap-2">
                           <span className="material-symbols-outlined text-slate-400 text-base shrink-0">folder</span>
-                          <span className="text-sm font-bold text-slate-700 truncate">{folder.path || '(racine)'}</span>
+                          <span className="text-sm font-bold text-slate-700 break-all sm:truncate">{folder.path || '(racine)'}</span>
                         </div>
                         <span className="text-xs text-slate-500 whitespace-nowrap">
                           {folder.count} fichier(s) · {formatFileSize(folder.bytes)}
@@ -2148,7 +2184,7 @@ const DirectoryIngestion: React.FC = () => {
                   </p>
                   <p className={`mt-1 text-xs ${effectiveLocalTree.filesUnranged > 0 ? 'text-amber-700' : 'text-slate-500'}`}>
                     {effectiveLocalTree.filesUnranged > 0
-                      ? 'Fichiers rangés dans « Autres » ou dossier année « Sans date » (segment Sans_date).'
+                      ? 'Fichiers placés dans les dossiers à vérifier, listés ci-dessous.'
                       : 'Aucun fichier en attente d\u2019arbitrage. '}
                   </p>
                 </div>
@@ -2162,16 +2198,10 @@ const DirectoryIngestion: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-black uppercase tracking-wide text-amber-800">À vous d&apos;arbitrer</p>
                       <p className="mt-1 text-sm text-amber-800">
-                        <span className="font-bold">{effectiveLocalTree.filesUnranged}</span> fichier(s) que le système n&apos;a pas su classer avec confiance se trouvent dans
-                        <span className="font-bold"> &laquo;&nbsp;Autres&nbsp;&raquo;</span>
-                        {effectiveLocalTree.folders.some((f) => f.path.includes(SANS_DATE)) ? ' ou ' : ''}
-                        {effectiveLocalTree.folders.some((f) => f.path.includes(SANS_DATE)) && (
-                          <span className="font-bold">&laquo;&nbsp;Sans date&nbsp;&raquo; ({SANS_DATE})</span>
-                        )}
-                        . Vous pouvez :
+                        <span className="font-bold">{effectiveLocalTree.filesUnranged}</span> fichier(s) que le système n&apos;a pas su classer avec confiance se trouvent dans les dossiers ci-dessous. Vous pouvez :
                       </p>
                       <ul className="mt-2 space-y-1 text-xs text-amber-800 list-disc pl-5">
-                        <li>les <span className="font-bold">déplacer</span> dans un des dossiers déjà créés (PDF, Tableurs, Images, etc.) ;</li>
+                        <li>les <span className="font-bold">déplacer</span> dans un des dossiers déjà créés ;</li>
                         <li>ou <span className="font-bold">créer un nouveau dossier</span> de votre choix sur votre poste et y déplacer les fichiers.</li>
                       </ul>
                       {effectiveLocalTree.folders.filter((f) => f.catchAll).length > 0 && (
@@ -2349,7 +2379,7 @@ const DirectoryIngestion: React.FC = () => {
       </div>
 
       {commitResult && (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <section aria-label="Compte rendu de l’import" className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <SummaryCard label="Importés" value={commitResult.imported_documents} icon="check_circle" color="bg-cam-green" />
             <SummaryCard label="À arbitrer" value={commitResult.pending_review_items} icon="rule" color="bg-amber-500" />
@@ -2411,7 +2441,7 @@ const DirectoryIngestion: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

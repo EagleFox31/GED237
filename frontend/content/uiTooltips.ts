@@ -30,6 +30,8 @@ export const UI_TOOLTIPS = {
       "Prépare un rapport plus structuré avec le type, le format et le niveau de détail de votre choix.",
     tabSynthese:
       "Vue d'ensemble de l'institution : état général, signaux utiles et points d'attention immédiats.",
+    tabSyntheseService:
+      "Vue d'ensemble de votre service : état général, signaux utiles et points d'attention immédiats.",
     tabDocuments:
       "Lecture des volumes documentaires, des évolutions et des points de vigilance liés aux documents.",
     tabWorkflows:

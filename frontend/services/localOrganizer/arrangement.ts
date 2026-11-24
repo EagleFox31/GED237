@@ -1,5 +1,5 @@
 import type { ClassificationRule } from '../../types';
-import { bestScoredBusinessRuleMatch, folderPathFromClassificationRule } from './businessRulePaths';
+import { bestScoredBusinessRuleMatch } from './businessRulePaths';
 import {
   AUTO_VALIDATE_MIN_CONFIDENCE,
   CATCH_ALL_FOLDER_NAMES,
@@ -14,18 +14,20 @@ import {
 import { tokenizeFilenameNormStrings } from './filenameTokens';
 import {
   computeOfficialLexiconCandidates,
+  remapTaxonomyWinnerToOfficialPath,
   scoreOfficialTargetFromFilename,
 } from './officialMatching';
 import { getExt, sanitizeFolderPath, sanitizeFolderSegment, sanitizeName, stripExtension } from './paths';
 import { yearInfoForFile, type YearSource } from './filenameYear';
 import { folderPathFor, type LocalArrangementStrategy } from './strategies';
+import { isSystemFile } from './systemFiles';
 import {
   MAX_TAXONOMY_CANDIDATES_SHOWN,
   TAXONOMY_AMBIGUITY_SCORE_MARGIN,
   type LocalClassificationLexicon,
   type TaxonomyCandidatePath,
 } from './taxonomy';
-import { normalize } from './text';
+import { normalize, stripCopyMarkers } from './text';
 
 /**
  * Un fichier est considéré « à arbitrer » uniquement si le PREMIER segment de
@@ -144,7 +146,8 @@ export const extractStatusTags = (filename: string): string[] => {
 
 const probableDuplicateKey = (file: File): string => {
   const ext = getExt(file.name);
-  const stem = normalize(stripExtension(file.name)).replace(/\s+/g, '_').slice(0, 96);
+  // Même nom aux marqueurs de copie près (« (1) », « Copie de »), même extension, même taille : doublon probable.
+  const stem = stripCopyMarkers(normalize(stripExtension(file.name))).replace(/\s+/g, '_').slice(0, 96);
   return `${ext}|${file.size}|${stem}`;
 };
 
@@ -233,8 +236,18 @@ const classifyByBusinessRulesFlow = (
 
   if (rules && rules.length > 0) {
     const br = bestScoredBusinessRuleMatch(file, rules);
-    if (br && br.score >= REVIEW_MIN_CONFIDENCE) {
-      const folderPath = folderPathFromClassificationRule(file, br.rule);
+    // Le domaine et l'activité d'une règle sont des libellés propres à l'institution :
+    // ils sont ramenés au plan 01–06 pour garder une seule nomenclature de racines.
+    // Sans dossier officiel pour l'activité, la règle n'impose pas son chemin et le
+    // fichier suit le circuit ci-dessous (nom de fichier, référentiel, puis 99_A_Verifier).
+    const folderPath =
+      br && br.score >= REVIEW_MIN_CONFIDENCE
+        ? remapTaxonomyWinnerToOfficialPath(
+            { domainName: br.rule.domain_name ?? '', activityName: br.rule.activity_name ?? '' },
+            file,
+          )
+        : null;
+    if (br && folderPath) {
       return {
         folderPath,
         decision: makeDecision({
@@ -462,6 +475,7 @@ export const arrangeFiles = (
   const arranged: ArrangedFile[] = [];
 
   for (const file of files) {
+    if (isSystemFile(file.name)) continue;
     if (strategy === 'by_business_rules') {
       const r = classifyByBusinessRulesFlow(file, rules, classificationLexicon);
       arranged.push({
