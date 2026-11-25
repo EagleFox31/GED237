@@ -30,7 +30,7 @@ test.describe('Feature: revue de classement — validation', () => {
   test.use({ viewport: { width: 1152, height: 720 } });
 
   test('Given formulaire vierge, When clic sans domaine, Then message après tentative seulement, titre lisible', async ({ loginAs, page }) => {
-    await page.route('**/classification-reviews', (route) => route.fulfill({ json: [review] }));
+    await page.route('**/api/v1/classification-reviews', (route) => route.fulfill({ json: [review] }));
     await loginAs('tenant_admin');
     await page.goto('classification-reviews');
 
@@ -46,5 +46,21 @@ test.describe('Feature: revue de classement — validation', () => {
     await expect(classer).toBeEnabled();
     await classer.click();
     await expect(page.getByText('Le domaine est obligatoire.').first()).toBeVisible();
+
+    // Mise en page à 1152×720 : aucune colonne coupée, bouton entièrement visible, pas de défilement latéral.
+    const rangee = await page.evaluate(() => {
+      const el = document.querySelector('main') as HTMLElement | null;
+      const doc = document.documentElement;
+      return { mainOverflow: el ? el.scrollWidth - el.clientWidth : 0, pageOverflow: doc.scrollWidth - doc.clientWidth };
+    });
+    expect(rangee.pageOverflow).toBeLessThanOrEqual(0);
+    expect(rangee.mainOverflow).toBeLessThanOrEqual(0);
+    const b = await classer.boundingBox();
+    expect(b).not.toBeNull();
+    expect(b!.x).toBeGreaterThanOrEqual(0);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(1152);
+    const liste = await page.getByRole('button').filter({ hasText: /Procès-verbal/ }).first().boundingBox();
+    expect(liste).not.toBeNull();
+    expect(liste!.x).toBeGreaterThanOrEqual(0);
   });
 });
