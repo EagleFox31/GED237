@@ -39,7 +39,7 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 
 - **p03 :** la voix décrit les quatre sections du menu sans dire leurs titres (« Configuration GED » est un terme interne). Les titres restent lisibles à l'écran.
 - **p04 :** une seule limite est dite, celle de la purge, parce qu'elle est décidée (DEC-2026-006). La création d'une institution, réservée au Super Admin, est laissée à la vidéo B1.
-- **p08 :** cas réel obtenu par les données seules : une note de MGR001 dont le circuit n'a qu'une étape, son propre visa. Marie se choisit elle-même (« Acteur Manuel »). Remplace l'écran vide (réplique de 193 caractères, non voicée). Proposée au PO le 25/11.
+- **p08 :** cas réel obtenu par les données seules : une note de MGR001 dont le circuit n'a qu'une étape, son propre visa. Marie se choisit elle-même (« Acteur Manuel »). Remplace l'écran vide (réplique de 193 caractères, non voicée). Validée par le PO le 25/11, voix générée.
 
 ## 3. Plans à tourner
 

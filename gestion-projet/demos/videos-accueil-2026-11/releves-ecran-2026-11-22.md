@@ -15,7 +15,7 @@ Relevés du 2026-11-22 22:04 sur l'aperçu en ligne, 1440 x 900, en lecture seul
 - MGR001 : menu « TÂCHES & SUIVI 2 tâches en attente », écran « Tâches & Validations », deux cartes « ÉTAPE 1 EN COURS · Visa du chef de service · Document : Bordereau de mandatement - à viser » et « … - à rejeter », boutons « Valider », « Rejeter », « VOIR LE DOCUMENT ».
 - MINFI002 : menu « TABLEAU DE BORD, MES DOCUMENTS, TÂCHES & SUIVI, CORBEILLE, DOUBLONS ». Le suivi de ses documents se lit dans « MES DOCUMENTS » (titre « EXPLORATEUR GED »), état « EN RÉVISION » ; « TÂCHES & SUIVI » lui affiche « Aucune tâche en attente ».
 - « EN RÉVISION » est aussi l'état entre le visa et la signature finale : à ne pas montrer.
-- Notification après validation, relevée sur l'environnement de recette avec le correctif : « Le workflow pour votre document '…' a été approuvé et terminé. » (texte remplacé par « Votre document '…' a été validé. » dans une version suivante). L'aperçu en ligne doit avoir reçu le correctif des notifications avant tournage.
+- Notification après validation, relevée sur l'environnement de recette avec le correctif : « Votre document '…' a été approuvé. » (texte de `notifications/listeners.py`, en ligne depuis #654). L'aperçu en ligne doit avoir reçu le correctif des notifications avant tournage.
 - Signature finale : MINFI001 n'a aucune tâche dans « TÂCHES & VALIDATIONS » alors que les rapports affichent « Signature finale 2 / En attente de signature 2 ». Le geste de signature reste à trouver en répétition.
 
 ## Vidéo 4 — rapports : chiffres incohérents, non tournable en l'état
