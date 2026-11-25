@@ -25,7 +25,7 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 | `sb1-super-p05` | « Troisièmement, j'ouvre Institutions, et je clique sur Nouvelle institution. J'indique son nom complet, son sigle et son domaine. » | 128 | T3 | « Institutions » ; « Nouvelle institution » ; « Nom complet », « Sigle », « Domaine » | À tourner (pile jetable) |
 | `sb1-super-p06` | « Quatrièmement, j'ouvre la nouvelle institution. Une liste d'étapes m'indique ce qui reste à faire pour qu'elle soit opérationnelle. » | 131 | T3 | « Configuration de l'institution » : liste d'étapes | À tourner (pile jetable) |
 | `sb1-super-p07` | « Cinquièmement, je crée son premier administrateur, avec son matricule et son rôle. Un accès sécurisé lui est envoyé. » | 116 | T3 | « Créer un utilisateur » ; « Matricule », « Rôle » | À tourner (pile jetable) |
-| `sb1-super-p08` | « Enfin, je suis l'audit de la plateforme. La purge définitive de la corbeille m'est aussi réservée. » | 98 | T3 | « Audit » ; « Corbeille » | À tourner |
+| `sb1-super-p08` | « Enfin, je suis l'audit de la plateforme. La purge définitive de la corbeille m'est aussi réservée. » | 98 | T3 | « Audit » ; corbeille ouverte par son adresse (aucune entrée de menu) | À tourner |
 | `sb1-super-p09` | « Ainsi, chaque institution démarre proprement, et je garde une vue d'ensemble. » | 77 | T3 | Retour au tableau de bord | Plan de p04 |
 | `sb1-super-p10` | « Demandez une présentation. » | 26 | Fin | Carton de fin commun | Carton |
 

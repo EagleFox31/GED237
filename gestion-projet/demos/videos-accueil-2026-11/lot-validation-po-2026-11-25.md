@@ -12,9 +12,9 @@ Version décrite : `release/v1.0.0`, commit **46617e38**. Aucune voix n'est gén
 | 2 | B7 Auditeur | `video-b7-auditeur.md` | 964 | 1 500 |
 | 2 | B1 Super Admin | `video-b1-super-admin.md` | 1 194 | 1 700 |
 | 2 | B3 Admin Service | `video-b3-admin-service.md` | 851 | 1 300 |
-| 2 | B6 Lecteur | `video-b6-lecteur.md` | 737 | 1 100 |
+| 2 | B6 Lecteur | `video-b6-lecteur.md` | 757 | 1 100 |
 | 2 | A7 Corbeille et doublons | `video-a7-corbeille-doublons.md` | 675 | 1 100 |
-| | **Total vague 2** | | **7 305** | 11 100 |
+| | **Total vague 2** | | **7 325** | 11 100 |
 | 3 | A9 Journal des actions | `video-a9-journal-des-actions.md` | 575 | 1 100 |
 | 3 | A10 Bibliothèque locale | `video-a10-bibliotheque-locale.md` | 644 | 1 000 |
 | | **Total vague 3** | | **1 219** | 2 100 |

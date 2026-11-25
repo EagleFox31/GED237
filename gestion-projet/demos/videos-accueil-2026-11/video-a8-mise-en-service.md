@@ -20,7 +20,7 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 |---|---|---|---|---|---|
 | `sa8-service-p01` | « Dans cette vidéo, je vous montre comment je prépare l'application pour mon institution. Je suis Marie, administratrice. Je décris mon organisation, j'ajoute mes agents, puis je règle le classement. » | 197 | T1 | Carton « Mise en service », puis « Mon Organisation » en fond | Carton ; à tourner |
 | `sa8-service-p02` | « Premièrement, j'ouvre l'application, puis je me connecte avec mon compte d'administratrice. » | 91 | T3 | Écran de connexion, identifiant MINFI001 | Réutilisable : vidéo 4 |
-| `sa8-service-p03` | « Deuxièmement, dans Mon Organisation, j'ouvre la Structure hiérarchique. Je clique sur Nouveau service racine, puis sur Ajouter sous-service, avec un code unique pour chacun. » | 173 | T3 | « Structure hiérarchique » ; « Nouveau service racine », « Ajouter sous-service » ; « Code Unité (Unique) » | À tourner (pile jetable) |
+| `sa8-service-p03` | « Deuxièmement, dans Mon Organisation, j'ouvre la Structure hiérarchique. Je clique sur Nouveau service racine, puis sur Ajouter sous-service, avec un code unique pour chacun. » | 173 | T3 | « Structure hiérarchique » ; fenêtre « Nouveau service racine » (champs « Nom du service », « Code », bouton « Créer ») ; « Ajouter sous-service » | À tourner (pile jetable) |
 | `sa8-service-p04` | « Troisièmement, j'ouvre Agents et Rôles. Je clique sur Nouvel agent, je le place dans son service, je lui donne un rôle, puis je clique sur Créer l'agent. » | 153 | T3 | « Agents & Rôles » ; « Nouvel agent » ; unité et rôle ; « Créer l'agent » | À tourner (pile jetable) |
 | `sa8-service-p05` | « Quatrièmement, dans Configuration GED, j'ouvre le Plan de classement. J'y retrouve les catégories de documents de mon institution, et je les adapte. » | 148 | T3 | « Plan de classement » : catégories | À tourner |
 | `sa8-service-p06` | « Cinquièmement, j'ouvre Traitement des documents. J'y règle la lecture automatique, et les règles qui classent ou orientent les documents. » | 137 | T3 | « Traitement des documents » : onglets des règles | À tourner |
@@ -41,5 +41,5 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 
 ## 4. Libellés relus dans `release/v1.0.0` (46617e38)
 
-- « Structure hiérarchique », « Agents & Rôles », « Code Unité (Unique) » : `frontend/profiles/tenant-admin/pages/OrganizationPage.tsx`
+- « Structure hiérarchique », « Agents & Rôles », fenêtre « Nouveau service racine » (« Nom du service », « Code », « Créer ») : `frontend/profiles/tenant-admin/pages/OrganizationPage.tsx`
 - « Plan de classement », « Traitement des documents » : `frontend/profiles/tenant-admin/menuConfig.ts`, `GEDRulesPage.tsx`
