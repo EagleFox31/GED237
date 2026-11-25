@@ -6,7 +6,7 @@ Version décrite : `release/v1.0.0`, commit **46617e38**. Aucune voix n'est gén
 
 | Vague | Vidéo | Fichier | Caractères | Budget |
 |---|---|---|---|---|
-| 2 | A6 Import + bannette | `video-a6-import-bannette.md` | 1 049 | 1 500 |
+| 2 | A6 Import + bannette | `video-a6-import-bannette.md` | 1 112 | 1 500 |
 | 2 | A8 Mise en service | `video-a8-mise-en-service.md` | 1 136 | 1 700 |
 | 2 | A5 Déposer | `video-a5-deposer.md` | 699 | 1 200 |
 | 2 | B7 Auditeur | `video-b7-auditeur.md` | 964 | 1 500 |
@@ -14,7 +14,7 @@ Version décrite : `release/v1.0.0`, commit **46617e38**. Aucune voix n'est gén
 | 2 | B3 Admin Service | `video-b3-admin-service.md` | 851 | 1 300 |
 | 2 | B6 Lecteur | `video-b6-lecteur.md` | 757 | 1 100 |
 | 2 | A7 Corbeille et doublons | `video-a7-corbeille-doublons.md` | 675 | 1 100 |
-| | **Total vague 2** | | **7 325** | 11 100 |
+| | **Total vague 2** | | **7 388** | 11 100 |
 | 3 | A9 Journal des actions | `video-a9-journal-des-actions.md` | 575 | 1 100 |
 | 3 | A10 Bibliothèque locale | `video-a10-bibliotheque-locale.md` | 644 | 1 000 |
 | | **Total vague 3** | | **1 219** | 2 100 |

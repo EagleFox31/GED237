@@ -20,19 +20,19 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 |---|---|---|---|---|---|
 | `sa6-import-p01` | « Dans cette vidéo, je vous montre comment j'importe des dizaines de documents d'un coup. Je suis Marie, administratrice de l'institution. Je range d'abord, puis je vérifie ce qui reste à classer. » | 194 | T1 | Carton « Import en masse », puis « Mon Travail » de MINFI001 | Carton ; à tourner |
 | `sa6-import-p02` | « Premièrement, j'ouvre l'application, puis je me connecte avec mon compte d'administratrice. » | 91 | T3 | Écran de connexion, identifiant MINFI001 | Réutilisable : vidéo 4 |
-| `sa6-import-p03` | « Deuxièmement, dans Configuration GED, je clique sur Import en masse. Je choisis sur mon ordinateur le dossier qui contient mes fichiers. » | 136 | T3 | Menu « Configuration GED », « Import en masse », choix du dossier | À tourner (pile jetable) |
-| `sa6-import-p04` | « Troisièmement, l'application vérifie tout, sans rien créer. Je lis le résumé : les fichiers prêts, ceux à vérifier, les copies probables et ceux qu'elle ignore. » | 160 | T3 | Aperçu : « Prêts à importer », « Copies probables », « Ignorés / doublons » | À tourner (pile jetable) |
-| `sa6-import-p05` | « Quatrièmement, je confirme la destination, puis je lance l'import. Les fichiers sont rangés, et les sous-dossiers sont créés tout seuls. » | 136 | T3 | « Destination finale », lancement, « Fichiers rangés » | À tourner (pile jetable) |
+| `sa6-import-p03` | « Deuxièmement, dans Configuration GED, je clique sur Import en masse. Je choisis la carte Importer dans le Serveur de l'Application, puis je clique sur Continuer vers la destination. » | 181 | T3 | Menu « Configuration GED », « Import en masse » ; carte « Importer dans le Serveur de l'Application » ; « Continuer vers la destination » | À tourner (pile jetable) |
+| `sa6-import-p04` | « Troisièmement, je choisis la destination, puis je clique sur Continuer vers la vérification. Je clique sur Vérifier le classement, puis sur Continuer vers l'import. » | 164 | T3 | Destination ; « Continuer vers la vérification » ; « Vérifier le classement » ; « Continuer vers l'import » | À tourner (pile jetable) |
+| `sa6-import-p05` | « Quatrièmement, je lis le résumé : les fichiers prêts, ceux à revoir, et les doublons ignorés. Je clique sur Importer les documents, et tout est rangé. » | 150 | T3 | « Résumé avant import » (« Fichiers analysés », « Prêts à importer », « À revoir », « Ignorés / doublons ») ; « Importer les documents » | À tourner (pile jetable) |
 | `sa6-import-p06` | « Cinquièmement, j'ouvre Ma bannette. Les documents que l'application n'a pas su classer m'y attendent, dans la Revue de classement. » | 130 | T3 | Menu « Mon Travail », « Ma bannette », « Revue de classement » | À tourner (pile jetable) |
 | `sa6-import-p07` | « Pour chacun, je choisis le domaine, l'activité et l'année, puis je clique sur Classer et relancer. » | 98 | T3 | Champs « Domaine », « Activité », « Année » ; « Classer et relancer » | À tourner (pile jetable) |
 | `sa6-import-p08` | « Ainsi, un gros lot est rangé en quelques minutes, et rien ne se perd en route. » | 78 | T3 | Retour à « Mon Travail » | Plan de p03 |
 | `sa6-import-p09` | « Demandez une présentation. » | 26 | Fin | Carton de fin commun | Carton |
 
-**Total : 1049 caractères** (budget 1500), soit ≈ 73 s de voix et ≈ 84 s de vidéo (repère : 14,4 caractères par seconde, vidéo = voix × 1,15).
+**Total : 1112 caractères** (budget 1500), soit ≈ 77 s de voix et ≈ 89 s de vidéo (repère : 14,4 caractères par seconde, vidéo = voix × 1,15).
 
 ### Choix d'écriture
 
-- Les mots de la vérification suivent l'écran : « Prêts à importer », « Copies probables », « Ignorés / doublons ».
+- L'ordre suit l'assistant relevé par F : choix de la source, destination, vérification, puis résumé à la dernière étape (« Importer »). La voix ne dit pas « copies probables ».
 - Le geste « À distribuer » n'est pas refait ici : il est montré dans B2 p08 (plan partagé A6/B2).
 
 ## 3. Plans à tourner
@@ -41,5 +41,5 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 
 ## 4. Libellés relus dans `release/v1.0.0` (46617e38)
 
-- « Import en masse », « Prêts à importer », « Copies probables », « Ignorés / doublons », « Destination finale », « Fichiers rangés » : `frontend/profiles/tenant-admin/pages/DirectoryIngestion.tsx`
+- « Importer dans le Serveur de l'Application », « Continuer vers la destination », « Continuer vers la vérification », « Vérifier le classement », « Continuer vers l'import », « Résumé avant import », « Importer les documents » : `frontend/profiles/tenant-admin/pages/DirectoryIngestion.tsx`
 - « Ma bannette », « Revue de classement », « Classer et relancer » : `ClassificationReviewPage.tsx`, `frontend/components/Sidebar.tsx`
