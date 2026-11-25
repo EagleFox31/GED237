@@ -677,7 +677,7 @@ const ClassificationReviewPage: React.FC = () => {
 
                 <button
                   onClick={handleResolve}
-                  disabled={submitting || Boolean(validationError)}
+                  disabled={submitting}
                   className="w-full py-3 bg-rdpc-blue text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-200 hover:bg-blue-800 transition-all disabled:opacity-50"
                 >
                   {submitting ? 'Traitement...' : 'Classer et relancer'}
