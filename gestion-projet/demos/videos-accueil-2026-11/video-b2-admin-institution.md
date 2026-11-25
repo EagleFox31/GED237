@@ -28,18 +28,18 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 | `sb2-admin-p05` | « Voici maintenant ma journée type. Premièrement, j'ouvre l'application, puis je me connecte avec mon compte d'administratrice. » | 125 | T3 | Écran de connexion, identifiant MINFI001 | **Réutilisable** : connexion de MINFI001, vidéo 4 (`s4-rapports-g02`) ou vidéo 3 (`s3-validation-g08`) |
 | `sb2-admin-p06` | « Deuxièmement, je lis mon tableau de bord. Il me donne les chiffres clés du ministère : les documents enregistrés, ceux en attente de visa, et les doublons refusés. » | 163 | T3 | « Tableau de bord » : cartes « Total enregistrés », « En Attente de Visa », « Doublons refusés » ; tenir 2 s | **À tourner** (MINFI001) |
 | `sb2-admin-p07` | « Troisièmement, j'ouvre Ma bannette. Elle contient les documents que l'application n'a pas su ranger seule. Pour l'un d'eux, je choisis le domaine, l'activité et l'année, puis je clique sur Classer et relancer. » | 209 | T3 | « Ma bannette » (page « Revue de classement ») : choisir une revue, remplir « Domaine », « Activité », « Année », cliquer « Classer et relancer » ; tenir le message de succès | **À tourner** (MINFI001, pile jetable, données modifiées) |
-| `sb2-admin-p08` | « Quatrièmement, j'ouvre À distribuer. Si une étape de validation reste sans destinataire, elle apparaît ici, et je choisis la bonne personne. Aujourd'hui, la liste est vide : tout est distribué. » | 193 | T3 | « À distribuer » : état vide | **À tourner** (MINFI001) |
+| `sb2-admin-p08` | « Quatrièmement, j'ouvre À distribuer. Une note de Célestin y est bloquée, car il ne peut pas viser son propre document. Je clique dessus, je me choisis comme valideuse, puis je clique sur Forcer l'Assignation. » | 208 | T3 | Carte « Bloqué » (note de service de MGR001) ; panneau « Débloquer l'Étape » ; liste « Acteur Manuel », choix de Marie Atangana ; « Forcer l'Assignation » | **À tourner** (MINFI001, pile jetable, données modifiées) |
 | `sb2-admin-p09` | « Cinquièmement, j'ouvre Tâches & Validations. Les documents qui attendent ma signature y sont réunis. Je lis le document, puis je clique sur Signer. » | 147 | T3 | « Tâches & Validations » : aperçu, « Signer », confirmation « Signer » | **Réutilisable** : vidéo 3, `s3-validation-g08` et `g09` |
 | `sb2-admin-p10` | « Ainsi, en quelques minutes, mon ministère reste en ordre, et chaque document avance. » | 84 | T3 | Retour au Tableau de bord | Plan de p06 |
 | `sb2-admin-p11` | « Demandez une présentation. » | 26 | Fin | Carton de fin commun | Carton |
 
-**Total : 1 782 caractères** (budget 2 100), soit ≈ 124 s de voix et ≈ 2 min 22 de vidéo (repère : 14,4 caractères par seconde, vidéo = voix × 1,15).
+**Total : 1 797 caractères** (budget 2 100), soit ≈ 124 s de voix et ≈ 2 min 22 de vidéo (repère : 14,4 caractères par seconde, vidéo = voix × 1,15).
 
 ### Choix d'écriture
 
 - **p03 :** la voix décrit les quatre sections du menu sans dire leurs titres (« Configuration GED » est un terme interne). Les titres restent lisibles à l'écran.
 - **p04 :** une seule limite est dite, celle de la purge, parce qu'elle est décidée (DEC-2026-006). La création d'une institution, réservée au Super Admin, est laissée à la vidéo B1.
-- **p08 :** le jeu de démo ne garantit aucune étape sans destinataire. Le texte décrit donc l'écran vide, qui est l'état normal. Si B prépare une étape bloquée, la réplique devient : « … et je choisis la bonne personne, puis je clique sur Forcer l'Assignation. »
+- **p08 :** cas réel obtenu par les données seules : une note de MGR001 dont le circuit n'a qu'une étape, son propre visa. Marie se choisit elle-même (« Acteur Manuel »). Remplace l'écran vide (réplique de 193 caractères, non voicée). Proposée au PO le 25/11.
 
 ## 3. Plans à tourner
 
@@ -49,7 +49,7 @@ Compte MINFI001, sur la pile jetable, remise à zéro après la prise (p07 modif
 2. Menu de gauche, les quatre sections (p02, p03).
 3. Corbeille, sans bouton de suppression définitive (p04).
 4. Ma bannette : une revue classée jusqu'au message de succès (p07). À vérifier avant la prise : le lot de démo laisse des revues ouvertes (`backend/scripts/seed_demo.py`, statut `needs_review`).
-5. À distribuer, état vide (p08).
+5. À distribuer : carte bloquée, « Débloquer l'Étape », choix de Marie, « Forcer l'Assignation » (p08). Pile jetable.
 
 Réutilisés : connexion de MINFI001 et signature dans « Tâches & Validations » (vidéo 3).
 
