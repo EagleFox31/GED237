@@ -377,7 +377,7 @@ const ClassificationReviewPage: React.FC = () => {
       </div>
 
       <div className="flex-1 flex flex-col lg:flex-row gap-4 overflow-hidden min-h-0">
-        <div className="w-full lg:w-52 xl:w-72 shrink-0 flex flex-col gap-2 overflow-y-auto pr-1 custom-scrollbar">
+        <div className="w-full lg:w-48 xl:w-72 shrink-0 flex flex-col gap-2 overflow-y-auto pr-1 custom-scrollbar">
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1 px-1">
             Documents à classer ({reviews.length})
           </p>
@@ -417,7 +417,7 @@ const ClassificationReviewPage: React.FC = () => {
           )}
         </div>
 
-        <div className="flex-1 min-w-0 lg:min-w-[280px] bg-white rounded-[2rem] border-2 border-slate-200 p-6 flex flex-col overflow-y-auto custom-scrollbar shadow-sm min-h-0">
+        <div className="flex-1 min-w-0 lg:min-w-[260px] bg-white rounded-[2rem] border-2 border-slate-200 p-6 flex flex-col overflow-y-auto custom-scrollbar shadow-sm min-h-0">
           {selectedReview ? (
             <>
               <h3 className="font-black text-lg text-slate-800 mb-1 tracking-tighter uppercase italic break-words">

@@ -55,10 +55,14 @@ test.describe('Feature: revue de classement — validation', () => {
     });
     expect(rangee.pageOverflow).toBeLessThanOrEqual(0);
     expect(rangee.mainOverflow).toBeLessThanOrEqual(0);
+    // La rangée des trois colonnes est en overflow-hidden : main et document ne voient jamais son débordement, on la mesure.
+    const ligne = classer.locator("xpath=ancestor::div[contains(@class,'lg:flex-row')][1]");
+    const mesure = await ligne.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, droite: el.getBoundingClientRect().right }));
+    expect(mesure.sw).toBeLessThanOrEqual(mesure.cw);
     const b = await classer.boundingBox();
     expect(b).not.toBeNull();
     expect(b!.x).toBeGreaterThanOrEqual(0);
-    expect(b!.x + b!.width).toBeLessThanOrEqual(1152);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(Math.min(1152, mesure.droite));
     const liste = await page.getByRole('button').filter({ hasText: /Procès-verbal/ }).first().boundingBox();
     expect(liste).not.toBeNull();
     expect(liste!.x).toBeGreaterThanOrEqual(0);
