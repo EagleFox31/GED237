@@ -93,6 +93,8 @@ const ClassificationReviewPage: React.FC = () => {
   const [loadingReviews, setLoadingReviews] = useState(false);
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Le message de validation n'apparaît qu'après une tentative d'envoi sur le document courant.
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [toast, setToast] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
 
   const showToast = (nextToast: NonNullable<typeof toast>) => {
@@ -193,6 +195,7 @@ const ClassificationReviewPage: React.FC = () => {
 
   useEffect(() => {
     const review = selectedReview;
+    setSubmitAttempted(false);
     if (!review) {
       setAuditLogs([]);
       setForm(defaultFormState);
@@ -304,6 +307,7 @@ const ClassificationReviewPage: React.FC = () => {
       return;
     }
     if (validationError) {
+      setSubmitAttempted(true);
       showToast({ tone: 'error', message: validationError });
       return;
     }
@@ -373,7 +377,7 @@ const ClassificationReviewPage: React.FC = () => {
       </div>
 
       <div className="flex-1 flex flex-col lg:flex-row gap-4 overflow-hidden min-h-0">
-        <div className="w-full lg:w-72 shrink-0 flex flex-col gap-2 overflow-y-auto pr-1 custom-scrollbar">
+        <div className="w-full lg:w-48 xl:w-72 shrink-0 flex flex-col gap-2 overflow-y-auto pr-1 custom-scrollbar">
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1 px-1">
             Documents à classer ({reviews.length})
           </p>
@@ -413,10 +417,10 @@ const ClassificationReviewPage: React.FC = () => {
           )}
         </div>
 
-        <div className="flex-1 bg-white rounded-[2rem] border-2 border-slate-200 p-6 flex flex-col overflow-y-auto custom-scrollbar shadow-sm min-h-0">
+        <div className="flex-1 min-w-0 lg:min-w-[260px] bg-white rounded-[2rem] border-2 border-slate-200 p-6 flex flex-col overflow-y-auto custom-scrollbar shadow-sm min-h-0">
           {selectedReview ? (
             <>
-              <h3 className="font-black text-lg text-slate-800 mb-1 tracking-tighter uppercase italic">
+              <h3 className="font-black text-lg text-slate-800 mb-1 tracking-tighter uppercase italic break-words">
                 {selectedReviewTitle}
               </h3>
               <div className="flex items-center gap-2 mb-5">
@@ -427,7 +431,7 @@ const ClassificationReviewPage: React.FC = () => {
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-5">
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
                   <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Document</p>
-                  <p className="text-sm font-bold text-slate-800">{selectedReviewCategoryName}</p>
+                  <p className="text-sm font-bold text-slate-800 break-words">{selectedReviewCategoryName}</p>
                   <p className="text-xs text-slate-500 mt-1">Statut : {selectedReviewWorkflowStatus}</p>
                   <p className="text-xs text-slate-500">Traitement : {selectedReviewProcessingMode}</p>
                 </div>
@@ -495,7 +499,7 @@ const ClassificationReviewPage: React.FC = () => {
           )}
         </div>
 
-        <div className="w-full lg:w-[360px] shrink-0 flex flex-col gap-4">
+        <div className="w-full lg:w-[300px] xl:w-[360px] shrink-0 flex flex-col gap-4">
           {selectedReview ? (
             <div className="bg-white rounded-[2rem] border-2 border-slate-200 shadow-sm flex flex-col overflow-hidden">
               <div className="h-1.5 bg-gradient-to-r from-rdpc-blue to-blue-400 shrink-0" />
@@ -665,7 +669,7 @@ const ClassificationReviewPage: React.FC = () => {
                   </div>
                 </label>
 
-                {validationError && (
+                {validationError && submitAttempted && (
                   <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-700">
                     {validationError}
                   </div>
@@ -673,7 +677,7 @@ const ClassificationReviewPage: React.FC = () => {
 
                 <button
                   onClick={handleResolve}
-                  disabled={submitting || Boolean(validationError)}
+                  disabled={submitting}
                   className="w-full py-3 bg-rdpc-blue text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-200 hover:bg-blue-800 transition-all disabled:opacity-50"
                 >
                   {submitting ? 'Traitement...' : 'Classer et relancer'}
