@@ -21,14 +21,14 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 | `sb7-audit-p01` | « Dans cette vidéo, je vous présente mon rôle. Je suis auditeur. Je contrôle que chaque action faite dans l'application laisse une trace, sans rien modifier moi-même. » | 164 | T1 | Carton « Auditeur », puis « Registre Des Actions » en fond | Carton ; à tourner |
 | `sb7-audit-p02` | « Dans l'application, je consulte le journal des actions de l'institution. Mon travail est de lire et de vérifier, pas de produire des documents. » | 143 | T2 | Menu de gauche de AUDIT001 | À tourner (AUDIT001) |
 | `sb7-audit-p03` | « Voici ma journée type. Premièrement, j'ouvre l'application, puis je me connecte avec mon compte d'auditeur. » | 107 | T3 | Écran de connexion, identifiant AUDIT001 | À tourner |
-| `sb7-audit-p04` | « Deuxièmement, j'ouvre le Registre Des Actions. Chaque ligne indique la date et l'heure, l'action, et la personne qui l'a faite. » | 127 | T3 | « Registre Des Actions » ; colonnes « Date et heure », « Action », matricule | Plan partagé A9/B7 |
-| `sb7-audit-p05` | « Troisièmement, je regarde les chiffres en haut : le nombre d'actions sur les documents, et le nombre de personnes différentes qui ont agi. » | 138 | T3 | Compteurs : « Actions sur documents », acteurs | Plan partagé A9/B7 |
+| `sb7-audit-p04` | « Deuxièmement, j'ouvre le Registre Des Actions. Chaque ligne indique la date et l'heure, l'action, et la personne qui l'a faite. » | 127 | T3 | « Registre Des Actions » ; colonnes « Date et heure », « Action », « Effectuée par » | Plan partagé A9/B7 |
+| `sb7-audit-p05` | « Troisièmement, je regarde les chiffres en haut : le nombre d'actions sur les documents, et les acteurs concernés. » | 113 | T3 | Compteurs : « Actions sur documents », « Acteurs concernés » | Plan partagé A9/B7 |
 | `sb7-audit-p06` | « Quatrièmement, si une action me semble étrange, je lis son détail. Les actions faites par l'application elle-même sont marquées comme telles. » | 141 | T3 | Ligne détaillée ; « Action système » | Plan partagé A9/B7 |
 | `sb7-audit-p07` | « Enfin, j'exporte le journal pour le joindre à mon rapport. » | 58 | T3 | Bouton d'export, aide sur l'export du journal | À tourner |
 | `sb7-audit-p08` | « Ainsi, chaque décision peut être expliquée, et rien ne se fait sans laisser de trace. » | 85 | T3 | Retour au registre | Plan de p04 |
 | `sb7-audit-p09` | « Demandez une présentation. » | 26 | Fin | Carton de fin commun | Carton |
 
-**Total : 989 caractères** (budget 1500), soit ≈ 69 s de voix et ≈ 79 s de vidéo (repère : 14,4 caractères par seconde, vidéo = voix × 1,15).
+**Total : 964 caractères** (budget 1500), soit ≈ 67 s de voix et ≈ 77 s de vidéo (repère : 14,4 caractères par seconde, vidéo = voix × 1,15).
 
 ### Choix d'écriture
 

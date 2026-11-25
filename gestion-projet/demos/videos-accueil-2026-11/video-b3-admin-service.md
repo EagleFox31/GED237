@@ -22,17 +22,17 @@ Caractères comptés par script (texte entre « », espaces compris, guillemets 
 | `sb3-service-p02` | « Dans l'application, je vois les documents de mon service, et ceux des services qui en dépendent. Je ne vois pas le reste de l'institution. » | 138 | T2 | Menu de gauche de UNIT001 | À tourner (UNIT001) |
 | `sb3-service-p03` | « Voici ma journée type. Premièrement, j'ouvre l'application, puis je me connecte avec mon compte. » | 96 | T3 | Écran de connexion, identifiant UNIT001 | À tourner |
 | `sb3-service-p04` | « Deuxièmement, j'arrive sur les Indicateurs du Service. J'y supervise les dossiers et la productivité de mon équipe. » | 115 | T3 | « Indicateurs du Service » | À tourner |
-| `sb3-service-p05` | « Troisièmement, je repère les dossiers qui traînent, et je vérifie que chacun de mes agents sait ce qu'il doit traiter. » | 118 | T3 | Liste des dossiers du service | À tourner (plan à relever) |
-| `sb3-service-p06` | « Quatrièmement, si un dossier doit changer de main, je le signale à l'administratrice de l'institution, qui règle les circuits. » | 126 | T3 | Retour aux indicateurs | Plan de p04 |
+| `sb3-service-p05` | « Troisièmement, j'ouvre la liste de mes documents, puis Tâches & Suivi pour voir ce qui est en attente. » | 102 | T3 | « Mes Documents », puis « Tâches & Suivi » | À tourner |
+| `sb3-service-p06` | « Quatrièmement, je m'appuie sur les trois chiffres du haut : les documents, les dossiers en attente et les dossiers terminés. » | 124 | T3 | Trois compteurs du tableau de bord ; tenir 2 s | À tourner |
 | `sb3-service-p07` | « Ainsi, mon service garde le rythme, et personne n'attend sans le savoir. » | 72 | T3 | Retour aux indicateurs | Plan de p04 |
 | `sb3-service-p08` | « Demandez une présentation. » | 26 | Fin | Carton de fin commun | Carton |
 
-**Total : 869 caractères** (budget 1300), soit ≈ 60 s de voix et ≈ 69 s de vidéo (repère : 14,4 caractères par seconde, vidéo = voix × 1,15).
+**Total : 851 caractères** (budget 1300), soit ≈ 59 s de voix et ≈ 68 s de vidéo (repère : 14,4 caractères par seconde, vidéo = voix × 1,15).
 
 ### Choix d'écriture
 
 - La portée suit la règle de `documents.py` (l. 107 à 109) : son unité et celles qui en dépendent.
-- Les gestes de la p05 sont à confirmer par B sur le tableau de bord réel : le texte est neutre tant que le plan n'est pas relevé.
+- Le tableau de bord n'a que trois compteurs (relu par B) : p05 et p06 n'inventent aucun geste. Le mot « Workflows » n'est jamais dit.
 
 ## 3. Plans à tourner
 
