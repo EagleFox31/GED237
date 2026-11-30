@@ -306,7 +306,7 @@ jobs:
         run: pip install "$(grep -E '^pytest-cov==' backend/requirements.txt)" junitparser==5.0.3
 
       - name: Download part results
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: backend-part-*
           path: backend
