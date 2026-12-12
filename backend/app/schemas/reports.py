@@ -87,6 +87,9 @@ class ReportsDocumentActivitySignals(BaseModel):
     documents_missing_information: int = 0
     documents_needing_review: int = 0
     imports_needing_review: int = 0
+    # Décisions de classement ouvertes (imports et documents) du périmètre du
+    # rapport. Lisible par l'auditeur, qui n'a pas accès à la file de revue.
+    open_reviews: int = 0
     # Compteurs anonymes du mode « Ranger sur mon poste » (rangement local).
     # Aucun fichier ni nom n'est stocké côté serveur, seulement les totaux
     # agrégés sur la période, alimentés par `local_organize_events`.
