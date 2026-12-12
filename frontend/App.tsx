@@ -2,6 +2,8 @@
 import React from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from './stores/authStore';
+import { api } from './services/api';
+import type { PermissionKey } from './services/resources/authz.api';
 import { DEFAULT_ROUTE_BY_PROFILE, defaultRouteForProfile } from './lib/defaultRoute';
 import { takePostLoginDestination, accountKeyOf } from './services';
 import { pushClientOperationError } from './lib/errors';
@@ -117,16 +119,15 @@ export const ACCESS_DENIED_MESSAGE = 'Accès réservé aux administrateurs.';
 export const LOCAL_TOOLS_PROFILES = ['super', 'tenant', 'unit', 'manager', 'audit'] as const satisfies ReadonlyArray<ProfileId>;
 export const LOCAL_TOOLS_DENIED_MESSAGE = "Cet outil n'est pas disponible pour votre profil.";
 
-// Rend la page seulement si le profil est autorisé ; sinon renvoie vers la page d'accueil du
-// profil (replace : Précédent ne ramène pas sur la route interdite) sans monter la page.
-const RequireProfile: React.FC<{ allow: ReadonlyArray<string>; message?: string; children: React.ReactElement }> = ({ allow, message = ACCESS_DENIED_MESSAGE, children }) => {
+// Route refusée : message, puis retour à la page d'accueil du profil (replace : Précédent ne ramène
+// pas sur la route interdite). La page demandée n'est jamais montée.
+const RouteDenied: React.FC<{ message: string }> = ({ message }) => {
   const navigate = useNavigate();
   const profileId = useAuthStore((s) => s.userProfile?.id);
-  const allowed = !!profileId && allow.includes(profileId);
   const notified = React.useRef(false);
 
   React.useEffect(() => {
-    if (allowed || notified.current) return;
+    if (notified.current) return;
     notified.current = true;
     pushClientOperationError(null, {
       fallbackDetail: message,
@@ -134,9 +135,39 @@ const RequireProfile: React.FC<{ allow: ReadonlyArray<string>; message?: string;
       severity: 'warning',
     });
     navigate(defaultRouteForProfile(profileId), { replace: true });
-  }, [allowed, profileId, navigate, message]);
+  }, [profileId, navigate, message]);
 
-  return allowed ? children : null;
+  return null;
+};
+
+// Rend la page seulement si le profil est autorisé.
+const RequireProfile: React.FC<{ allow: ReadonlyArray<string>; message?: string; children: React.ReactElement }> = ({ allow, message = ACCESS_DENIED_MESSAGE, children }) => {
+  const profileId = useAuthStore((s) => s.userProfile?.id);
+  const allowed = !!profileId && allow.includes(profileId);
+  return allowed ? children : <RouteDenied message={message} />;
+};
+
+// Rend la page seulement si le serveur accorde le droit (GET /authz/me/permissions), jamais déduit
+// d'un rôle codé en dur. Rien n'est monté avant la réponse : un profil refusé n'appelle pas l'API de
+// la page. Si la vérification elle-même échoue, la page s'affiche : l'API reste seule juge.
+const RequirePermission: React.FC<{ permission: PermissionKey; message?: string; children: React.ReactElement }> = ({ permission, message = ACCESS_DENIED_MESSAGE, children }) => {
+  const userId = useAuthStore((s) => s.userProfile?.userId);
+  const [decision, setDecision] = React.useState<{ key: string; allowed: boolean } | null>(null);
+  const key = `${userId ?? ''}|${permission}`;
+
+  React.useEffect(() => {
+    let cancelled = false;
+    api
+      .getMyPermissions([permission])
+      .then((granted) => !cancelled && setDecision({ key, allowed: granted[permission] === true }))
+      .catch(() => !cancelled && setDecision({ key, allowed: true }));
+    return () => {
+      cancelled = true;
+    };
+  }, [key, permission]);
+
+  if (decision?.key !== key) return null;
+  return decision.allowed ? children : <RouteDenied message={message} />;
 };
 
 const guarded = (path: keyof typeof ADMIN_ROUTES, element: React.ReactElement) => (
@@ -268,7 +299,7 @@ const AppLayout: React.FC = () => {
             <Route path="/rules" element={guarded('/rules', <GEDRulesPage />)} />
             <Route path="/classement" element={guarded('/classement', <ClassementPage />)} />
             <Route path="/users" element={guarded('/users', <UsersPage />)} />
-            <Route path="/classification-reviews" element={<ClassificationReviewPage />} />
+            <Route path="/classification-reviews" element={<RequirePermission permission="classification_reviews:read"><ClassificationReviewPage /></RequirePermission>} />
             <Route path="/needs-review" element={<Navigate to="/classification-reviews" replace />} />
             <Route path="/pending-assignments" element={<PendingAssignmentsInbox />} />
             <Route path="/ingestion" element={<RequireProfile allow={LOCAL_TOOLS_PROFILES} message={LOCAL_TOOLS_DENIED_MESSAGE}><DirectoryIngestion /></RequireProfile>} />
