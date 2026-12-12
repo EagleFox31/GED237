@@ -76,7 +76,8 @@ async def test_institution_roles_keep_tenant_wide_counters(
         analytics = await client.get(TENANT_ANALYTICS)
     assert (documents["total"], documents["trashed"]) == (5, 1)
     assert set(documents) == {"tenant_id", "total", "trashed", "by_status"}
-    assert workflows.json()["active_workflow_steps"] == 6
+    # The trashed document's circuit is left out (#536).
+    assert workflows.json()["active_workflow_steps"] == 5
     assert analytics.status_code == 200
 
 
@@ -93,7 +94,7 @@ async def test_unit_admin_counts_its_tree_and_keeps_tenant_analytics(
         workflows = (await client.get(WORKFLOW_STATS)).json()
         analytics = await client.get(TENANT_ANALYTICS)
     assert (documents["total"], documents["trashed"]) == (2, 1)
-    assert workflows["active_workflow_steps"] == 3
+    assert workflows["active_workflow_steps"] == 2
     assert analytics.status_code == 200
 
 
@@ -107,7 +108,7 @@ async def test_unit_roles_only_count_their_unit(client_as, db_seed, other_unit, 
         workflows = (await client.get(WORKFLOW_STATS)).json()
         analytics = await client.get(TENANT_ANALYTICS)
     assert (documents["total"], documents["trashed"]) == (2, 1)
-    assert workflows["active_workflow_steps"] == 3
+    assert workflows["active_workflow_steps"] == 2
     assert analytics.status_code == 403
 
 

@@ -77,27 +77,24 @@ async def get_workflow_stats(
     await authorize_or_403(current_user, "workflows", "read")
     is_super = await can_perform(current_user, "tenants", "manage")
     effective_tenant = tenant_id if (is_super and tenant_id) else current_user.tenant_id
-    scope = visible_document_scope(current_user)
+    # Documents in the trash leave the counters, as on the dashboard (#218, #536).
+    documents = (
+        Document.tenant_id == effective_tenant,
+        Document.deleted_at.is_(None),
+        *visible_document_scope(current_user),
+    )
 
     count_result = await db.execute(
         select(func.count(WorkflowStep.id))
         .join(Document, Document.id == WorkflowStep.document_id)
-        .where(
-            Document.tenant_id == effective_tenant,
-            WorkflowStep.status.in_(["current", "pending"]),
-            *scope,
-        )
+        .where(WorkflowStep.status.in_(["current", "pending"]), *documents)
     )
     active_steps = count_result.scalar_one()
 
     completed_result = await db.execute(
         select(func.count(WorkflowStep.id))
         .join(Document, Document.id == WorkflowStep.document_id)
-        .where(
-            Document.tenant_id == effective_tenant,
-            WorkflowStep.status == "completed",
-            *scope,
-        )
+        .where(WorkflowStep.status == "completed", *documents)
     )
     completed_steps = completed_result.scalar_one()
 
