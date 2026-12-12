@@ -219,7 +219,7 @@ Points encore ouverts :
 
 - **Vidéo 2, barre de recherche.** Sur « Mes Documents », la barre de l'en-tête est le filtre de la page. Son texte d'aide y est « Rechercher par titre, mot-clé ou catégorie… » (relevé de F dans le code de l'en-tête). « En haut de l'écran » est donc juste. Les huit courriers seront comptés sur la pile, une fois chargée avec le lot « vidéos ». La liste n'affiche pas de compteur : les « huit courriers » se voient aux lignes restantes. La fiche s'ouvre en plein écran, avec un onglet « Détails & Aperçu ».
 - **Vidéo 3, `g10`.**
-  - La notification affichée dit : « Le workflow pour votre document '…' a été approuvé et terminé. » Le mot « workflow » se voit à l'écran ; la voix dit seulement « approuvé ».
+  - La notification affichée dit : « Votre document '…' a été approuvé. » (texte de `notifications/listeners.py` sur la V1.0, en ligne depuis #654). La voix dit « approuvé ».
   - Le correctif est dans une PR V1.1 encore en brouillon, #562. Le PO en est informé, et le point n'est pas bloquant.
   - La carte de Rosine peut afficher « Signé » au lieu de « Validé » : F le vérifiera à la prise.
 - **Vidéo 4, `g07`.** À la recette du 22/11, l'onglet Services comptait chaque document deux fois (702 documents pour 351). Si c'est encore le cas sur la pile de tournage, ne pas montrer cet onglet. F le relèvera.
