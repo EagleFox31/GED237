@@ -717,8 +717,12 @@ class ClassificationReviewService:
 
         review.review_status = "open"
         review.arbitration_reason = arbitration_reason
-        review.suggested_domain_id = document.classification_domain_id
-        review.suggested_activity_id = document.classification_activity_id
+        (
+            review.suggested_domain_id,
+            review.suggested_activity_id,
+        ) = await self._active_plan_targets(
+            document.classification_domain_id, document.classification_activity_id
+        )
         review.suggested_year = document.classification_year
         review.suggested_scope = document.classification_scope
         review.suggested_target_org_unit_id = document.classification_target_org_unit_id
@@ -729,6 +733,37 @@ class ClassificationReviewService:
         self.db.add(review)
         await self.db.flush()
         return review
+
+    async def _active_plan_targets(
+        self, domain_id: Optional[UUID], activity_id: Optional[UUID]
+    ) -> tuple[Optional[UUID], Optional[UUID]]:
+        """The domain and activity still usable as a suggestion (#591).
+
+        A deactivated domain or activity is no longer a target (#586) and
+        accepting it is refused, so it is left out of the suggestion. An
+        activity of a deactivated domain counts as deactivated.
+        """
+        if domain_id is not None:
+            domain_id = await self.db.scalar(
+                select(ClassificationDomain.id).where(
+                    ClassificationDomain.id == domain_id,
+                    ClassificationDomain.is_active.is_(True),
+                )
+            )
+        if activity_id is not None:
+            activity_id = await self.db.scalar(
+                select(ClassificationActivity.id)
+                .join(
+                    ClassificationDomain,
+                    ClassificationDomain.id == ClassificationActivity.domain_id,
+                )
+                .where(
+                    ClassificationActivity.id == activity_id,
+                    ClassificationActivity.is_active.is_(True),
+                    ClassificationDomain.is_active.is_(True),
+                )
+            )
+        return domain_id, activity_id
 
     async def _resolve_arbitration_reason(self, document: Document) -> str:
         audit_query = (
