@@ -230,13 +230,18 @@ async def create_workflow_steps(
 
     created_steps: List[WorkflowStep] = []
     for index, step_in in enumerate(sorted_steps):
+        # Without assignee a step waits for the admin's assignment (assign_step_admin).
+        if step_in.assigned_to is None:
+            step_status = "pending_assignment"
+        else:
+            step_status = "current" if index == 0 else "pending"
         created_step = WorkflowStep(
             document_id=document_id,
             step_order=step_in.step_order,
             label=step_in.label,
             expected_action_type=step_in.expected_action_type,
             assigned_to=step_in.assigned_to,
-            status="current" if index == 0 else "pending",
+            status=step_status,
         )
         db.add(created_step)
         created_steps.append(created_step)
